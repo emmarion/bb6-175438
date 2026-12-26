@@ -69,7 +69,16 @@ Not done yet:
   The proof does not use universe polymorphism, SProp, rewrite rules or primitive projections; it does use nested and mutual fixpoints and,
   through BusyCoq, functors. We hope to port it to Rocq 9.3.1.
   That is more than a rebuild: our notes from the start of the work say that BusyCoq did not build with Rocq 9.1.
-- `coqchk` has not been run on the whole proof.
+
+Done since the release: on 26 December 2026 we ran `coqchk`, Coq's separate checker for compiled files, on the whole proof and everything it
+loads (8,968 libraries, standard library included). It ended with "Modules were successfully checked". After `make`, in this folder:
+
+    ulimit -s 65520
+    coqchk -bytecode-compiler yes -o -Q .. BusyCoq -Q e000_399 L3 -Q e400_up L3 -Q other L3 -Q x L3 -Q y L3 \
+      BusyCoq.M_1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_HHH0LC
+
+It took 1 hour 40 minutes and 12 GB. `-bytecode-compiler yes` lets `coqchk` use Coq's virtual machine, so that is still trusted.
+The axioms that `-o` lists are those of every library loaded, used or not; `Print Assumptions` shows that the theorem uses none.
 
 ## How it was made
 
