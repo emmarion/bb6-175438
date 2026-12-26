@@ -1,0 +1,85 @@
+From L3 Require lin3e223_place lin3e227_upper lin3e281_clear lin3e299_loose lin3e41_tow lin3e525_tick lin3e526_child lin3e529_join lin3e539_unwind lin3e540_cross lin3e540_touch lin3e540_visit lin3e544_head lin3e544_move.
+From Coq Require Import List Arith Lia NArith ZArith Bool.
+Import ListNotations.
+From BusyCoq Require Import Individual62 ES_v3.
+From L3 Require Import lin3e41_tow lin3e223_place lin3e281_clear.
+Local Open Scope nat_scope.
+Unset Lia Cache.
+Unset Nia Cache.
+Local Opaque lin3e227_relay.balanceAt lin3e9_inv.btoks.
+From BusyCoq Require Import Individual62 ES_v3.
+Require Import Coq.Lists.List.
+Require Import Coq.Arith.Arith.
+Require Import Coq.micromega.Lia.
+Require Import Coq.NArith.NArith.
+Require Import Coq.ZArith.ZArith.
+Require Import Coq.Bool.Bool.
+Local Open Scope Z_scope.
+Local Opaque lin3e237_value.price3 lin3e257_div.token lin3r13_psi.psi lin3e93_sweep.p4.
+Local Open Scope nat_scope.
+Local Opaque lin3e190_merge.mass lin3e529_amount.stopMass lin3e529_amount.stopValue lin3e230_cost.thirdGap lin3e366_drop.nextD lin3e366_drop.billD.
+Local Open Scope nat_scope.
+Local Opaque lin3e529_send.pricePair lin3e529_send.paidOut lin3e280_gap.coin lin3e258_forecast.forecast bigToken lin3e257_gate.outR.
+Local Open Scope nat_scope.
+Local Transparent lin3e529_send.paidOut.
+Local Opaque lin3e529_rows.quote.
+From L3 Require Import lin3e529_join lin3e525_tick lin3e526_child.
+Local Open Scope nat_scope.
+Local Transparent lin3e257_gate.outR.
+Local Opaque lin3e257_exit.exitR lin3e504_hist.due lin3e257_div.token lin3e257_div.bill lin3e507_seq.fee lin3e230_cost.thirdGap.
+Local Open Scope nat_scope.
+Local Transparent lin3e258_forecast.forecast lin3e280_gap.coin lin3e529_rows.quote.
+Local Opaque lin3e512_turn.refund lin3e512_range.payout.
+Local Open Scope nat_scope.
+Local Opaque lin3e280_gap.coin lin3e529_rows.quote lin3e258_forecast.forecast.
+Local Open Scope nat_scope.
+Local Open Scope Z_scope.
+Local Opaque lin3e229_hit.hitValue lin3e271_full.train_cost lin3e229_hit.hitY.
+Local Open Scope nat_scope.
+Local Open Scope Z_scope.
+Local Opaque lin3e271_full.train_cost lin3e229_hit.hitY lin3e229_hit.hitValue.
+From L3 Require Import lin3e227_upper lin3e299_loose.
+Local Open Scope Z_scope.
+Local Open Scope nat_scope.
+Local Transparent lin3e258_forecast.forecast.
+Local Open Scope nat_scope.
+Local Opaque lin3e258_forecast.forecast.
+From L3 Require Import lin3e539_unwind lin3e540_cross lin3e540_touch lin3e540_visit.
+Local Open Scope Z_scope.
+Local Open Scope nat_scope.
+Local Opaque lin3e9_unit.KR.
+From L3 Require Import lin3e544_head lin3e544_move.
+Local Open Scope nat_scope.
+Lemma root_lone ka Q v :
+ ~rootShape ka Q [loose (upperP ka) v].
+Proof.
+ intro A.
+ set (P:=upperP ka). set (g:=Z.to_N (v-tollL P)).
+ destruct (read_root ka Q [] (sixGap P) (Some g) None [] A) as [_ [L M]].
+ change (1=Q mod 4) in L. change (0=(Q+1)/2) in M.
+ pose proof (Nat.div_mod (Q+1) 2 ltac:(lia)).
+ pose proof (Nat.mod_upper_bound (Q+1) 2 ltac:(lia)).
+ pose proof (Nat.div_mod Q 4 ltac:(lia)). lia.
+Qed.
+Lemma root_contact ka Q P ds ss C x v y :
+ 6<=ka -> P=upperP ka -> descend P ds ss (atDate ka Q) C x v ->
+ rootShape ka Q (zoneT ds ss [loose C v]) ->
+ rootShape ka (S Q) (refill ds ss (atDate ka Q) y).
+Proof.
+ intros K E A. remember (atDate ka Q) as r eqn:R.
+ destruct A as [w x v G B T|w ds ss r rs G g gf C x v s H A];subst.
+ - cbn [zoneT]. rewrite E. intro J. exact (False_rect _ (root_lone _ _ _ J)).
+ - intro I. exact (charge_write ka Q w rs G g gf _ _ _ K E H I).
+Qed.
+Theorem visit_root ka Q a p z b e w :
+ 6<=ka -> visit ka Q a p z b e w ->
+ rootShape ka Q z -> rootShape ka (S Q) w.
+Proof.
+ intros K V. destruct V as [db p z w A|f ds row ss p r a b j e D Stop Scale|
+   ds ss C x v p r Scan Space].
+ - exact (root_rise _ _ _ _ _ K eq_refl A).
+ - destruct row as [[[rs G] [g|]] [gf|]];try solve [destruct ds;contradiction].
+   assert (H:charged f r rs G g gf) by (destruct ds;exact (proj1 Stop)). intro I. unfold newRows,a,b. cbn [cleared zoneT].
+   eapply (charge_write ka Q f rs G g gf);[exact K|exact D|exact H|exact I].
+ - exact (root_contact ka Q _ ds ss C x v _ K eq_refl Scan).
+Qed.

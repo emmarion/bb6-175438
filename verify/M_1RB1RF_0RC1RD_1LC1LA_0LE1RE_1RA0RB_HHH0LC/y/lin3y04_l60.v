@@ -1,0 +1,47 @@
+From BusyCoq Require BB62 TM.
+From L3 Require lin3i22_rear lin3v05_end lin3v19_floor lin3v23_chain lin3v23_head lin3v23_low lin3v23_rows.
+From BusyCoq Require Import Individual62 ES_v3.
+From L3 Require Import lin3r_rules.
+From Coq Require Import Arith List ZArith.
+Import ListNotations.
+From L3 Require lin3ya2_fast0.
+From L3 Require Import lin3e221_loop lin3e223_place lin3e35_kap lin3e699_guard lin3y03_num lin3y03_level lin3y03_kid.
+Local Open Scope nat_scope.
+Definition table : RegLevel := Build_RegLevel Full Void Paid
+ 283142915838052185519609444095321741
+ 275488653283648414156537166181201708
+ [68409828963505673816082311985128426;
+  17073803407650002556414788907927808;
+  4266663736332964533602357433287510;
+  1066554297808854761015064121508786;
+  266631598097833602814196307422200;
+  66657463516569702775691167003124;
+  16664338628872187821018915281568;
+  4166082954079638398116926650929;
+  1041520632073813460058852072127;
+  260380151365573206224713457466;
+  65095037425588304911909409859;
+  16273759330409264145212192379;
+  4068439830978077784372438834;
+  1017109957643004555398106209;
+  254277489404406458181880387;
+  63569372350705072003754577;
+  15892343087651484092081615;
+  3973085771911322028716840;
+  993271442977733695035235;
+  248317860744427372999808;
+  62079465186106465077512;
+  15519866296526592633598;
+  3879966574131646681161;
+  969991643532911577960;
+  242497910883227888717;
+  60624477720806971816;
+  15156119430201742929;
+  3789029857550435728]%Z.
+Lemma checked : kidT 55 53 0 table=true. Proof. apply lin3ya2_fast0.y03_kid_kidT_by. vm_cast_no_check (eq_refl true). Qed.
+Theorem sixty_from_entry (src:Q*tape) : let k:=level 56 in let q:=lastTurn k in let P:=lin3e223_place.upperP k in
+ c0 -[tm]->+ src -> lin3i22_rear.nextAt 55 53 false (lin3v05_end.Wk 56 53) src ->
+ exists dst,src -[tm]->+ dst /\
+  lin3v23_chain.childOutR lin3v23_rows.lowaS lin3v23_head.lowbZ 56 53 (20+4*q) (3*P+9) (3*PK k+8) (lin3v19_floor.resOf 56) dst /\
+  lin3v23_low.handOKR lin3v23_rows.lowaS lin3v23_head.lowbZ 56 53 (20+4*q) (3*P+9) (3*PK k+8).
+Proof. intros k q P Start Nx. exact (kid_level 55 53 0 table src Start Nx checked). Qed.

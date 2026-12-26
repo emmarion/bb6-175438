@@ -1,0 +1,82 @@
+From L3 Require lin3e267_class lin3e270_range lin3e27_geo lin3e288_reserve lin3e302_pure lin3e34_tr lin3e38_lvl lin3e39_inst lin3e40_x lin3e41_tow lin3e525_tick lin3e570_ready lin3e570_row lin3e581_range lin3e93_sweep lin3h17_e546_gate lin3h22_values lin3h30_ladder lin3h32_band lin3h32_line lin3h36_four lin3h42_rect lin3h50_bridge lin3h52_entry lin3h53_three lin3i27_rect lin3i31_base lin3i31_slack lin3x03_v_h63_point.
+From Coq Require Import Znumtheory Zpow_facts Lia.
+From BusyCoq Require Import Individual62 ES_v3.
+From Coq Require Import List Arith NArith ZArith Bool.
+From L3 Require Import lin3e93_sweep lin3e41_tow.
+Import ListNotations.
+From L3 Require Import lin3e288_reserve lin3h30_ladder lin3e39_inst lin3e34_tr lin3e27_geo lin3h17_e546_gate lin3e525_tick lin3h22_values lin3e302_pure lin3e38_lvl lin3h32_band lin3h32_line.
+Local Open Scope nat_scope.
+Local Open Scope Z_scope.
+Unset Nia Cache.
+Unset Lia Cache.
+Local Opaque lin3e38_k2.kap2K lam3 kap3K kapT lamT.
+From L3 Require Import lin3e581_range lin3e267_class lin3e270_range lin3h36_four lin3h42_rect.
+Local Open Scope Z_scope.
+Local Notation RL := (@lin3h17_e546_gate.rootLimit true).
+From L3 Require Import lin3i27_rect lin3i31_slack.
+Local Open Scope Z_scope.
+Local Notation rowRect := lin3h42_rect.rowRect.
+Local Notation cfL := lin3h32_line.cfL.
+Local Notation readyGap := lin3e525_tick.readyGap.
+Local Notation rich := lin3e288_reserve.rich.
+Local Notation childClock := lin3e570_ready.childClock.
+Local Notation rowList := lin3e570_row.rowList.
+Local Notation PL := lin3e38_lvl.PL.
+From L3 Require Import lin3i31_base.
+Theorem four_base ka w a b w' c0 x U3 K3 U' U5 K5 B :
+ let e:=e4 ka w in let e5:=lin3e267_class.d5K ka a b w' in let P:=dP e in let W:=W4 ka c0 in
+ let W5:=factor P (lamT 2)*(cfL (lamT 2) 4 1*W) in
+ (9<=ka<=26)%nat -> RL ka (4*U'+24)%nat -> RL ka (4*(U'+9)+24)%nat ->
+ rowRect e W x U3 K3 -> 0<=c0 -> (lam2^2 | c0) ->
+ (16+4*U5<=U3)%nat -> (6+2*U5<=K3)%nat -> (K5<=U5)%nat -> (4<=U5)%nat -> (1<=K5)%nat -> 1<=B ->
+ 2^40*lamT 2^8*(1*(cfL (lamT 3) U5 K5*(cfL (lamT 2) 4 1*c0)))<=wt U' ->
+ 2^40*lamT 2^8*(B*(cfL (lamT 3) 4 1*(cfL (lamT 2) 4 1*c0)))<=wt U' ->
+ rowRect e5 W5 (childClock e (x 0%nat)) U5 K5 /\
+ 1024*B*(cfL (lamT 3) 4 1*W5)<=(lamT 3-1)*(4^Z.of_nat (PL ka 3))^4.
+Proof.
+ intros e e5 P W W5 K HU HU9 R C0 D0 H3 HK3 HK5 HU4 HK1 HB Top TopB.
+ set (G:=Z.to_N (Z.max (4096*(p4 P*p4 P)) (B0of P (dM e)))).
+ pose proof (lin3h50_bridge.list_length e x 5) as Len. change (5/2)%nat with 2%nat in Len.
+ pose proof (lin3x03_v_h63_point.four_point ka w a b w' c0 x U3 K3 4 (rowList e (x 0%nat) 5) G U' U5 K5) as T.
+ cbv zeta in T. fold e e5 P W in T. rewrite Len in T. change (2-1)%nat with 1%nat in T. fold W5 in T.
+ assert (Ri:rich P G) by (unfold rich,G;lia).
+ assert (G0:readyGap e (rowList e (x 0%nat) 5,G,None,None)).
+ { unfold readyGap,lin3e34_tr.GI. fold P. unfold G. lia. }
+ destruct (T K HU HU9 R C0 D0 (lin3h50_bridge.ladder_list e W x U3 K3 R 4) ltac:(lia) ltac:(lia) ltac:(lia) Ri G0 HK5 Top)
+   as (R1 & Pt).
+ assert (R1':rowRect e5 W5 (childClock e (x 0%nat)) U5 K5).
+ { apply (lin3h53_three.rect_ext _ _ _ _ _ _ R1). intros m Hm.
+   exact (lin3h52_entry.xin_clock e W x U3 K3 R 0%nat m G ltac:(lia) ltac:(lia)). }
+ split;[exact R1'|].
+ pose proof (lin3h50_bridge.ladder_list e5 W5 _ U5 K5 R1' 4) as L1.
+ pose proof (lin3h50_bridge.list_length e5 (childClock e (x 0%nat)) 5) as Len1. change (5/2)%nat with 2%nat in Len1.
+ destruct (rowList e5 (childClock e (x 0%nat) 0%nat) 5) as [|v0 [|v1 rest]];[discriminate Len1|discriminate Len1|].
+ destruct L1 as (_ & M1 & _).
+ pose proof (Pt 4%nat 1%nat v1 B ltac:(lia) HU4 HK1 HB TopB M1) as Q.
+ unfold lin3h32_line.massG in M1. rewrite M1 in Q. exact Q.
+Qed.
+Theorem tower_rows ka w J U' (x:nat->Z) :
+ let e:=e4 ka w in
+ let W5:=factor (dP e) (lamT 2)*(cfL (lamT 2) 4 1*W4 ka (coefAt 4 1)) in
+ (9<=ka<=26)%nat -> (J<=19)%nat -> (19*4^(S (S J))<=U')%nat ->
+ RL ka (4*U'+24)%nat -> RL ka (4*(U'+9)+24)%nat ->
+ rowRect e (W4 ka (coefAt 4 1)) x (UfG (S J) 0) (KfG (S J) 0) ->
+ forall j, (j<=J)%nat ->
+ rectInv ka 2 lin3e40_x.ucf3A (ka+11) 0 0 0 (fun _=>0%nat) (fun _=>0%nat) (fun _=>0%nat)
+   W5 (childClock e (x 0%nat)) (UfG J) (KfG J) (BfG J) j.
+Proof.
+ intros e W5 K HJ HU RL1 RL2 R3.
+ pose proof (pow4_one J) as P1.
+ assert (E1:(4^(S J-0)=4*4^J)%nat) by (rewrite Nat.sub_0_r;apply Nat.pow_succ_r').
+ assert (E0:(4^(J-0)=4^J)%nat) by (rewrite Nat.sub_0_r;reflexivity).
+ destruct (four_base ka w 0 0 0 (coefAt 4 1) x (UfG (S J) 0) (KfG (S J) 0) U' (UfG J 0) (KfG J 0) (BfG J 0)
+   K RL1 RL2 R3 (Z.lt_le_incl _ _ (coef_pos 4 1)) (coef_div 4 1)
+   ltac:(unfold UfG;rewrite E1,E0;lia) ltac:(unfold UfG,KfG;rewrite E1,E0;lia)
+   ltac:(unfold UfG,KfG;rewrite E0;lia) ltac:(unfold UfG;rewrite E0;lia) ltac:(unfold KfG;rewrite E0;lia)
+   (bf_one J 0) (root_corner J U' HU) (root_slack J U' HU)) as (R4 & Sm).
+ apply (tower_chain ka 2 lin3e40_x.ucf3A (ka+11) 0 0 0 (fun _=>0%nat) (fun _=>0%nat) (fun _=>0%nat)
+   W5 (childClock e (x 0%nat)) (UfG J) (KfG J) (BfG J) J ltac:(lia) ltac:(lia) ltac:(lia)).
+ - split;[exact R4|exact Sm].
+ - intros j Hj. exact (step_ok ka _ _ _ _ _ _ _ _ J j Hj).
+ - apply unit_aligned. unfold lin3e581_range.childH,lin3e270_range.span. lia.
+Qed.

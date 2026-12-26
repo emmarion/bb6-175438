@@ -1,0 +1,103 @@
+(* lin3xx4_read (lin3xx4, 2026-12-25): lin3ya8_z_xt2_read.read_lead / read_even (the missing root at an EVEN date, lean rear) with the floor f (lin3xx3_fit.floorOK)
+   in place of 4^(P-10): the contact bound 100 x <= 1066 X becomes x + 8 L_f <= toll (and 867 X <= 100 x).  The markers come from lin3xx3_fall.lead_fit.  Copied; only the bound changed. *)
+From L3 Require lin3xx3_fit lin3xx3_fall lin3e38_sz lin3k_phi lin3e108_end lin3e111_int lin3e723_train lin3e723_intro lin3xs6_z_e734_frozen lin3e39_sz lin3xs6_z_v13_slot lin3xe3_bottom lin3xs6_z_xe3_bottom lin3exi_bottom lin3ya8_z_exi_bottom lin3e108_l1 lin3e24_law lin3xt2_walk lin3e9_unit.
+From Coq Require Import Arith List ZArith NArith Lia.
+From BusyCoq Require Import Individual62 ES_v3.
+From L3 Require Import lin3b2_rle lin3e17_val lin3e20_zone lin3e51_sweepv lin3e35_hcr lin3e105_skel lin3e111_marg lin3e123_tg lin3e227_upper lin3e525_tick lin3e707_cost lin3e714_reserve lin3xs6_z_e714_reserve lin3e714_step lin3xs6_z_e714_step lin3e714_train lin3xs6_z_e714_train lin3e718_object lin3e93_sweep lin3f10_guard lin3xs6_z_f10_guard lin3f23_read lin3xs6_z_f23_read lin3f27_link lin3xs6_z_f27_link lin3h97_link lin3xs6_z_h97_link lin3i03_meter lin3i42_link lin3xs6_z_i42_link.
+Import ListNotations.
+From L3 Require Import lin3xt2_read.
+Local Open Scope nat_scope.
+Unset Lia Cache.
+Unset Nia Cache.
+Local Opaque p4 BQ.
+Local Notation Lp := lin3k_phi.Lp.
+Local Notation endRes := lin3exi_bottom.endRes.
+Section Read.
+Variables (P f K:nat) (x:Z).
+Hypothesis Fo : lin3xx3_fit.floorOK P f.
+Hypothesis Rg0 : lin3e38_sz.RegSz P.
+Hypothesis Big : 976<=P.
+Hypothesis Lo : (3*lin3e227_upper.tollL P-3*x<=8*4^Z.of_nat P+100*Z.of_nat P)%Z.
+Hypothesis Hi : (867*4^Z.of_nat P<=100*x)%Z.
+Hypothesis HiF : (x+8*Z.of_N (lin3b1_jump.LpN f)<=tollL P)%Z.
+Hypothesis KP : 1<=K<P.
+Hypothesis Dk : (0<=lin3e108_end.UKg K-(lin3e108_end.UKg P-x))%Z.
+Local Notation D := (tollL P-x)%Z.
+Local Notation t := (Z.to_N (3*D+14)).
+Local Notation leadU := (lin3exi_bottom.leadU P K x).
+Definition tailGs : list N := lin3e108_l1.leanGs K (P-K-1) t.
+Lemma tail_ok : Forall (fun h=>(p4 f<=Z.of_N h<=64*p4 (Pnx P))%Z) (sixGap P::tailGs) /\ length tailGs=P-K+1 /\ (forall b,endRes b tailGs=2).
+Proof.
+ destruct (lin3xx3_fall.lead_fit P f K x Fo Rg0 Hi HiF KP Dk) as (Fl & _ & _). split;[exact Fl|].
+ unfold tailGs,lin3e108_l1.leanGs. split.
+ - rewrite length_app,length_map,length_rev. unfold lin3e24_law.frB. rewrite length_map,length_seq. cbn [length]. lia.
+ - intro b. rewrite (app_assoc _ [_] [_]:_ ++ [(t-2)%N;N.of_nat (6*Lp K)]=_). rewrite lin3exi_bottom.endRes_snoc,lin3xe3_bottom.six_as. exact (lin3e111_int.six_res K).
+Qed.
+Variable (G:N).
+Hypothesis KRb : (4^Z.of_nat P<=lin3e9_unit.KR P)%Z.
+Hypothesis Gl : (lin3e9_unit.KR P+tollL P<=Z.of_N G)%Z.
+Hypothesis Gh : (Z.of_N G<=64*p4 (Pnx P))%Z.
+Local Notation g := (Z.to_N (Z.of_N G-4*D-12)).
+Lemma rest_even : (p4 f<=Z.of_N g<=64*p4 (Pnx P))%Z /\ rN g=rN G.
+Proof.
+ destruct (lin3exi_bottom.size_facts P Big) as (w & E & Ew & Wp & T1 & T2 & S0). rewrite <-p4_eq in Lo,Hi,KRb. pose proof (lin3xx3_fit.floor_le P f Fo) as FL.
+ split;[lia|]. unfold rN. apply Nat2Z.inj. rewrite !N_nat_Z,!N2Z.inj_mod,Z2N.id by lia. change (Z.of_N 4) with 4%Z.
+ replace (Z.of_N G-4*D-12)%Z with (Z.of_N G+(-D-3)*4)%Z by ring. apply Z_mod_plus_full.
+Qed.
+Lemma shape_even b T : trailRuns [sixGap P] (lin3xt2_walk.leanRearG P x G K None b T)=trailRuns leadU (runsA K (Some g) (runsB P b T)).
+Proof. reflexivity. Qed.
+Definition arrives mg q s : Prop := stateG mg P (FE,3) q s \/ stateG mg P (FV,3) (S q) s.
+Theorem read_lead mg q s : rOK mg -> rOK (mg+1) -> Z.to_nat (mg-536870912)+(Pnx P+36)<=q -> q+3*P+12<=limit P -> arrives mg q s ->
+ exists e,vobj s (OA (leadU++dtsN K) g)=Some e /\ margin (mg+1) (p4 (Pnx P)) KV 1 (q+P+5) (rN G) e.
+Proof.
+ intros R0 R1 Q Lim H. set (C:=Pnx P) in *.
+ destruct tail_ok as (Fl0 & Ll & Lr). pose proof (Forall_inv Fl0) as S1. pose proof (Forall_inv_tail Fl0) as Fl. destruct rest_even as (Gg & Rg). pose proof (lin3xx3_fit.floor_le P f Fo) as FL.
+ fold C in Gg,S1,Fl. set (gg:=g) in *. set (w:=p4 f) in *. assert (W0:(0<=w)%Z) by (unfold w;apply p4_nonneg).
+ assert (R:(1<=mg+1)%Z) by (unfold rOK in R1;lia).
+ assert (Q64:64<=q) by (unfold C,Pnx in Q;lia).
+ assert (Mono:(p4 P<=p4 C)%Z) by (rewrite !p4_eq;apply Z.pow_le_mono_r;unfold C,Pnx;lia).
+ assert (Y1:(64<=p4 C)%Z) by exact (lin3e714_train.big_price C ltac:(unfold C,Pnx;lia)).
+ assert (Cost:forall j,j<=3*P+12 -> (BQ (q+j)<=w)%Z).
+ { intros j J. exact (lin3xx3_fit.cost_f P f (q+j) Fo ltac:(lia)). }
+ pose proof (limit_mono P C ltac:(unfold C,Pnx;lia)) as LC.
+ pose proof (Cost 0 ltac:(lia)) as C0. rewrite Nat.add_0_r in C0. pose proof (Cost 1 ltac:(lia)) as C1. rewrite Nat.add_1_r in C1.
+ assert (Mk:exists a,vmk s (sixGap P)=Some a /\ margin (mg+1) (p4 C) KE 1 (S q) 2 a).
+ { destruct H as [H|H];unfold stateG in H;cbn [fst snd fK sH] in H.
+   - pose proof (lift_any mg (p4 P) C KE 1 q 3 s R0 (p4_nonneg P) ltac:(unfold C,Pnx in Q|-*;lia) H) as H1.
+     destruct (lin3xs6_z_xe3_bottom.mark_any (mg+1) (p4 C) 1 q 3 s (sixGap P) R H1 ltac:(lia) Y1 Q64 ltac:(lia) ltac:(lia)) as (a & E & V).
+     unfold sixGap in V. rewrite lin3e111_int.six_res in V. exists a. exact (conj E V).
+   - pose proof (lift_any mg (p4 P) C KV 1 (S q) 3 s R0 (p4_nonneg P) ltac:(unfold C,Pnx in Q|-*;lia) H) as H1.
+     destruct (lin3xs6_z_v13_slot.rejoin_any (mg+1) (p4 C) 1 (S q) s (sixGap P) R Y1 ltac:(lia) ltac:(lia) H1 ltac:(lia) ltac:(lia)) as (a & E & V).
+     unfold sixGap in V. rewrite lin3e111_int.six_res in V. exists a. exact (conj E V). }
+ destruct Mk as (a & E0 & H0).
+ destruct (lin3ya8_z_exi_bottom.marks (mg+1) (p4 C) 1 w tailGs R Y1 ltac:(lia)
+   Fl (S q) 2 a ltac:(lia) ltac:(intros j J;replace (S q+j) with (q+S j) by lia;apply Cost;lia) H0) as (s1 & E1 & H1).
+ rewrite Ll,Lr in H1.
+ destruct (scale_six (mg+1) C KE 1 K R ltac:(unfold C,Pnx;lia) ltac:(discriminate) ltac:(unfold C,Pnx;lia) (S q+(P-K+1)) s1 ltac:(lia) ltac:(lia) H1) as (s2 & E2 & H2).
+ replace (S q+(P-K+1)+K) with (q+(P+2)) in H2 by lia. pose proof (Cost (P+2) ltac:(lia)) as C2.
+ destruct (bank_end (mg+1) (p4 C) KE 1 (q+(P+2)) s2 gg KV 1 (3+(q+(P+2))) R ltac:(lia) Y1 ltac:(lia) ltac:(discriminate) H2 ltac:(lia) ltac:(lia) eq_refl) as (s3 & E3 & H3).
+ rewrite Rg in H3. replace (3+(q+(P+2))) with (q+P+5) in H3 by lia.
+ exists s3. split;[|exact H3]. unfold lin3exi_bottom.leadU. fold tailGs. cbn [vobj app vtrain]. rewrite E0,vtrain_app,E1,E2. exact E3.
+Qed.
+Definition wordOK (b:option N) : Prop := match b with
+ | None => rN G=3
+ | Some sv => rN G=1 /\ lin3e723_intro.priceB P sv /\ lin3e39_sz.ChSz P /\ lin3e723_intro.residueB P sv=3 end.
+Definition growE (b:option N) : nat := match b with None => P+5 | Some _ => 3*P+9 end.
+Theorem read_even mg b q s : rOK mg -> rOK (mg+1) -> wordOK b -> Z.to_nat (mg-536870912)+(Pnx P+36)<=q -> q+3*P+12<=limit P -> arrives mg q s ->
+ exists obj len e,StepM s obj len e /\ stateG (mg+1) (Pnx P) (frontE b,3) (q+growE b) e /\
+  forall T,den (trailRuns [sixGap P] (lin3xt2_walk.leanRearG P x G K None b T)) 0inf=obj (den T 0inf).
+Proof.
+ intros R0 R1 W Q Lim H. destruct (read_lead mg q s R0 R1 Q Lim H) as (e & O & M). destruct b as [sv|];cbn [wordOK frontE growE] in *.
+ - destruct W as (Rg & Pb & Ch & Rb). rewrite Rg in M.
+   pose proof (limit_mono P (2*P+1) ltac:(lia)) as L2.
+   assert (WE:lin3e723_train.wideEnough P (q+P+5)) by (unfold lin3e723_train.wideEnough;lia).
+   destruct (lin3xs6_z_e734_frozen.variable_B (mg+1) P (q+P+5) e sv ltac:(unfold rOK in R1;lia) Ch WE Pb M) as (fe & X & F).
+   rewrite Rb in F. do 2 eexists. exists fe.
+   split;[exact (StepM_trans _ _ _ _ _ _ _ (fullM_motion _ _ _ _ O) (vobjXM_ok _ _ _ X))|].
+   split;[unfold stateG;cbn [fst snd fK sH];replace (q+(3*P+9)) with (q+P+5+PEof P) by (unfold PEof;lia);exact F|].
+   intro T. rewrite shape_even,(view_unit leadU K g _ ltac:(lia)),frozen_view. reflexivity.
+ - rewrite W in M. do 2 eexists. exists e. split;[exact (fullM_motion _ _ _ _ O)|].
+   split;[unfold stateG;cbn [fst snd fK sH];replace (q+(P+5)) with (q+P+5) by lia;exact M|].
+   intro T. rewrite shape_even. exact (view_unit leadU K g T ltac:(lia)).
+Qed.
+End Read.

@@ -1,0 +1,62 @@
+(* lin3ya0_z_xb7_cap: lin3xb7_cap, NO LEVEL CAP and THE NUMBER WIDTH A PARAMETER (class lin3ya0_width.Width).  Written by work/lin3ya0/gen.py: only the items that depend on them; the rest is imported. *)
+From L3 Require lin3e227_upper lin3e27_geo lin3e302_pure lin3e304_many lin3e305_room lin3e309_factors lin3e38_lvl lin3e39_inst lin3e40_w4 lin3e40_x lin3e41_tow lin3e549_gate lin3e555_order lin3e565_seed lin3e566_weight lin3e570_ready lin3e570_row lin3e573_order lin3e83_law lin3e9_unit lin3h17_e546_gate lin3h22_values lin3h30_ladder lin3h32_line lin3h36_four lin3h42_rect lin3h68_price lin3h70_third lin3h78_wide lin3i27_rect lin3i31_slack lin3i31_tower lin3i40_rows lin3i40_toll lin3i43_cut lin3xs6_z_i43_cut lin3w07_sharp lin3w08_lean lin3w11_mass lin3w11_rows lin3w48_c_w11_tests lin3ya0_z_w48_c_w11_tests lin3w48_c_y01g_fast lin3ya0_z_w48_c_y01g_fast lin3w48_pow lin3ya0_z_w48_pow.
+From L3 Require Import lin3e83_law.
+From Coq Require Import Znumtheory Zpow_facts Lia.
+From BusyCoq Require Import Individual62 ES_v3.
+From Coq Require Import List Arith NArith ZArith Bool.
+From L3 Require Import lin3e9_unit lin3e41_tow.
+Import ListNotations.
+From L3 Require Import lin3h30_ladder lin3e549_gate lin3e39_inst lin3e302_pure lin3e27_geo lin3h17_e546_gate lin3h22_values lin3e227_upper.
+From L3 Require Import lin3e302_pure lin3e38_lvl lin3h32_line.
+From L3 Require Import lin3h36_four lin3h42_rect.
+From L3 Require Import lin3i27_rect lin3i31_slack lin3i31_tower lin3i40_rows lin3i40_toll.
+From L3 Require Import lin3w11_mass lin3w11_rows lin3w48_c_w11_tests lin3ya0_z_w48_c_w11_tests lin3w48_pow lin3ya0_z_w48_pow.
+From L3 Require lin3xs6_rel lin3ya0_width.
+From L3 Require Import lin3xb7_cap.
+Section WidthS.
+Context {wdt:lin3ya0_width.Width}.
+Local Open Scope nat_scope.
+Local Open Scope Z_scope.
+Unset Nia Cache.
+Unset Lia Cache.
+Local Notation mass := (@massAt true).
+Local Notation lad := (@ladder true).
+Local Notation am ka u := (@lin3h22_values.amountAt true ka u).
+Local Open Scope Z_scope.
+Local Opaque lin3e38_k2.kap2K lam3 kap3K kapT lamT.
+Local Open Scope Z_scope.
+Local Notation RL := (@lin3h17_e546_gate.rootLimit true).
+Local Open Scope Z_scope.
+Local Notation rowRect := lin3h42_rect.rowRect.
+Local Notation cfL := lin3h32_line.cfL.
+Local Notation massG := lin3h32_line.massG.
+Local Notation childClock := lin3e570_ready.childClock.
+Local Notation priceTest := lin3e549_gate.priceTest.
+Local Notation threshold := lin3e304_many.threshold.
+Local Notation gainAt := lin3e555_order.gainAt.
+Local Notation row_scale := lin3e305_room.row_scale.
+Local Notation tollL := lin3e227_upper.tollL.
+Local Notation rowPrice := lin3e570_row.rowPrice.
+Local Notation thirdDate := lin3e565_seed.thirdDate.
+Local Notation BL k := (lin3h68_price.basePriceL true k).
+Local Notation TBL k := (lin3h70_third.thirdBaseL true k).
+Local Notation PL := lin3e38_lvl.PL.
+Local Notation rowG ka := (rowT ka 2 lin3e40_x.ucf3A (ka+11) 0 0 0 (fun _=>0%nat) (fun _=>0%nat) (fun _=>0%nat)).
+Local Notation W5 k := (factor (dP (e4 k 0)) (lamT 2)*(cfL (lamT 2) 4 1*W4 k (lin3h30_ladder.coefAt 4 1))).
+Local Notation WG k := (WT k 2 lin3e40_x.ucf3A (k+11) 0 0 0 (fun _=>0%nat) (fun _=>0%nat) (fun _=>0%nat) (W5 k)).
+Local Notation valueAt := lin3e573_order.valueAt.
+Local Notation APz := lin3e9_unit.AP.
+Local Notation base_power := lin3e309_factors.base_power.
+Unset Lia Cache.
+Unset Nia Cache.
+Definition capGZ (e:Z) (k j:nat) (U I X:Z) : bool := if 0<=?X then lin3ya0_z_w48_c_y01g_fast.leZ (mulU (1,12) (mulU (gU j U I) (kU k j))) (mulD (4095*16336,e) (topD j X)) else false.
+Theorem cap_testL e ez k j u i U I X : (7<=k)%nat -> pK k=X -> Z.of_nat u=U -> Z.of_nat i=I -> (i<=u)%nat -> Z.of_nat e=ez -> capGZ ez k j U I X=true -> capG e k j u i.
+Proof.
+ intros K EX EU EI L Ez T. unfold capGZ in T. destruct (0<=?X) eqn:X0;[|discriminate T]. apply Z.leb_le in X0. rewrite lin3ya0_z_w48_c_y01g_fast.leZ_eq in T. unfold capG. subst ez.
+ pose proof (KU_nn k j ltac:(lia) (lin3w07_sharp.base_big k K)) as K0. pose proof (gain0 j u i) as G0.
+ change 4096 with (2^12). replace (4095*2^Z.of_nat e*16336) with (4095*16336*2^Z.of_nat e) by ring.
+ exact (leS_bounds _ _ _ _ (mulU_ok _ _ _ _ (p2n 12) (Z.mul_nonneg_nonneg _ _ G0 K0) (UB_two 12 ltac:(lia))
+   (mulU_ok _ _ _ _ G0 K0 (gU_ok j u i U I L EU EI) (kU_ok k j K)))
+   (mulD_ok _ _ _ _ (lit_lb (4095*16336) (Z.of_nat e) ltac:(lia) ltac:(lia)) (topD_ok k j X X0 EX)) T).
+Qed.
+End WidthS.

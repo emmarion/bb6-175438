@@ -1,0 +1,18 @@
+(* lin3ya2_fastb (written by work/lin3ya2/mkfast.py): names for level files: C_by : (the form of the checker C with its row loops in base-two logarithms) = true -> C = true.  The two forms are EQUAL for all arguments. *)
+From L3 Require lin3exv_reg lin3xs4_kid lin3xs4_line lin3xs4_over lin3xs9_reg lin3xt7_reg lin3ya2_any.
+Definition exv_reg_kidS_by : ltac:(first [exact (forall a b,lin3ya2_any.v_exv_reg_kidS a b=true -> lin3exv_reg.kidS a b=true) | exact (forall a b c,lin3ya2_any.v_exv_reg_kidS a b c=true -> lin3exv_reg.kidS a b c=true) | exact (forall a b c d,lin3ya2_any.v_exv_reg_kidS a b c d=true -> lin3exv_reg.kidS a b c d=true)]).
+Proof. intros *. rewrite lin3ya2_any.v_exv_reg_kidS_ok. exact (fun H=>H). Qed.
+Definition exv_reg_occThreeT_by : ltac:(first [exact (forall a b,lin3ya2_any.v_exv_reg_occThreeT a b=true -> lin3exv_reg.occThreeT a b=true) | exact (forall a b c,lin3ya2_any.v_exv_reg_occThreeT a b c=true -> lin3exv_reg.occThreeT a b c=true) | exact (forall a b c d,lin3ya2_any.v_exv_reg_occThreeT a b c d=true -> lin3exv_reg.occThreeT a b c d=true)]).
+Proof. intros *. rewrite lin3ya2_any.v_exv_reg_occThreeT_ok. exact (fun H=>H). Qed.
+Definition xs4_kid_kidProdT_by : ltac:(first [exact (forall a b,lin3ya2_any.v_xs4_kid_kidProdT a b=true -> lin3xs4_kid.kidProdT a b=true) | exact (forall a b c,lin3ya2_any.v_xs4_kid_kidProdT a b c=true -> lin3xs4_kid.kidProdT a b c=true) | exact (forall a b c d,lin3ya2_any.v_xs4_kid_kidProdT a b c d=true -> lin3xs4_kid.kidProdT a b c d=true)]).
+Proof. intros *. rewrite lin3ya2_any.v_xs4_kid_kidProdT_ok. exact (fun H=>H). Qed.
+Definition xs4_line_lineProdT_by : ltac:(first [exact (forall a b,lin3ya2_any.v_xs4_line_lineProdT a b=true -> lin3xs4_line.lineProdT a b=true) | exact (forall a b c,lin3ya2_any.v_xs4_line_lineProdT a b c=true -> lin3xs4_line.lineProdT a b c=true) | exact (forall a b c d,lin3ya2_any.v_xs4_line_lineProdT a b c d=true -> lin3xs4_line.lineProdT a b c d=true)]).
+Proof. intros *. rewrite lin3ya2_any.v_xs4_line_lineProdT_ok. exact (fun H=>H). Qed.
+Definition xs4_over_prodAny_by : ltac:(first [exact (forall a b,lin3ya2_any.v_xs4_over_prodAny a b=true -> lin3xs4_over.prodAny a b=true) | exact (forall a b c,lin3ya2_any.v_xs4_over_prodAny a b c=true -> lin3xs4_over.prodAny a b c=true) | exact (forall a b c d,lin3ya2_any.v_xs4_over_prodAny a b c d=true -> lin3xs4_over.prodAny a b c d=true)]).
+Proof. intros *. rewrite lin3ya2_any.v_xs4_over_prodAny_ok. exact (fun H=>H). Qed.
+Definition xs9_reg_firstT_by : ltac:(first [exact (forall a b,lin3ya2_any.v_xs9_reg_firstT a b=true -> lin3xs9_reg.firstT a b=true) | exact (forall a b c,lin3ya2_any.v_xs9_reg_firstT a b c=true -> lin3xs9_reg.firstT a b c=true) | exact (forall a b c d,lin3ya2_any.v_xs9_reg_firstT a b c d=true -> lin3xs9_reg.firstT a b c d=true)]).
+Proof. intros *. rewrite lin3ya2_any.v_xs9_reg_firstT_ok. exact (fun H=>H). Qed.
+Definition xt7_reg_fullRootT_by : ltac:(first [exact (forall a b,lin3ya2_any.v_xt7_reg_fullRootT a b=true -> lin3xt7_reg.fullRootT a b=true) | exact (forall a b c,lin3ya2_any.v_xt7_reg_fullRootT a b c=true -> lin3xt7_reg.fullRootT a b c=true) | exact (forall a b c d,lin3ya2_any.v_xt7_reg_fullRootT a b c d=true -> lin3xt7_reg.fullRootT a b c d=true)]).
+Proof. intros *. rewrite lin3ya2_any.v_xt7_reg_fullRootT_ok. exact (fun H=>H). Qed.
+Definition xt7_reg_occAnyT_by : ltac:(first [exact (forall a b,lin3ya2_any.v_xt7_reg_occAnyT a b=true -> lin3xt7_reg.occAnyT a b=true) | exact (forall a b c,lin3ya2_any.v_xt7_reg_occAnyT a b c=true -> lin3xt7_reg.occAnyT a b c=true) | exact (forall a b c d,lin3ya2_any.v_xt7_reg_occAnyT a b c d=true -> lin3xt7_reg.occAnyT a b c d=true)]).
+Proof. intros *. rewrite lin3ya2_any.v_xt7_reg_occAnyT_ok. exact (fun H=>H). Qed.

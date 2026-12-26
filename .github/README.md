@@ -1,0 +1,11 @@
+# BB(6) holdout #175438 never halts
+
+This fork of [BusyCoq](https://github.com/ccz181078/busycoq) adds one commit: a Coq 8.20.1 proof, using no axioms, that the 6-state,
+2-symbol Turing machine `1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_---0LC` (number 175438 in the community's
+list of 30 October 2026) does not halt from the blank tape.
+It settles one BB(6) holdout, not BB(6). AI agents wrote it under the direction of Eric Marion.
+
+**Start here: [README](../verify/M_1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_HHH0LC/README.md)**, with the statement, how to check it, and what has not been checked yet.
+
+BusyCoq's own README is [here](../README.md). New here are `verify/M_1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_HHH0LC.v` (the statement), the folder of the same name
+(the proof), this page and `CITATION.cff`. Everything else is BusyCoq's, unchanged.
