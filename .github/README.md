@@ -1,6 +1,8 @@
 # BB(6) holdout #175438 never halts
 
-This fork of [BusyCoq](https://github.com/ccz181078/busycoq) adds one commit: a Coq 8.20.1 proof, using no axioms, that the 6-state,
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25651734.svg)](https://doi.org/10.5281/zenodo.25651734)
+
+This fork of [BusyCoq](https://github.com/ccz181078/busycoq) adds a Coq 8.20.1 proof, using no axioms, that the 6-state,
 2-symbol Turing machine `1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_---0LC` (number 175438 in the community's
 list of 30 October 2026) does not halt from the blank tape.
 It settles one BB(6) holdout, not BB(6). AI agents wrote it under the direction of Eric Marion.

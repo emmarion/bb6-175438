@@ -1,5 +1,7 @@
 # BB(6) holdout #175438 never halts
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25651734.svg)](https://doi.org/10.5281/zenodo.25651734)
+
 This folder contains a Coq proof that the 6-state, 2-symbol Turing machine
 
     1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_---0LC
@@ -94,7 +96,7 @@ MIT, the same as BusyCoq. Copyright (c) 2026 Eric Marion for the files in this f
 ## Where things are
 
 This repository is a fork of [ccz181078/busycoq](https://github.com/ccz181078/busycoq) at commit `33209bc7` (2 November 2026, the newest on its `BB6`
-branch when the work began on 20 November), with one commit added.
+branch when the work began on 20 November), with our commits added.
 New are this folder, the statement file beside it, `.github/README.md` and `CITATION.cff`; no file of BusyCoq was changed. 17 files of `verify/` are used.
 
 | Folder | Files |

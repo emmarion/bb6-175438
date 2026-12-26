@@ -8,6 +8,7 @@ authors:
     given-names: Eric Michael
     orcid: "https://orcid.org/0009-0004-8519-6942"
 license: MIT
+doi: 10.5281/zenodo.25651734
 repository-code: "https://github.com/emmarion/bb6-175438"
 keywords:
   - busy beaver
