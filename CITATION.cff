@@ -1,6 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this proof, please cite it as below, and BusyCoq, on which it is built."
 type: software
+version: 1.1.0
 title: "BB(6) holdout #175438 never halts: a Coq proof for the Turing machine 1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_---0LC"
 abstract: "A Coq 8.20.1 proof, using no axioms, that the 6-state, 2-symbol Turing machine 1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_---0LC does not halt from the blank tape. It settles one BB(6) holdout, not BB(6). AI agents (Anthropic's Claude and OpenAI's Astra) wrote it under the author's direction. The archive is a fork of BusyCoq; the proof is verify/M_1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_HHH0LC.v and the folder of the same name."
 authors:

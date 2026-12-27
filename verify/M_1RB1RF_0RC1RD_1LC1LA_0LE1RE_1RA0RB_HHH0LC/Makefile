@@ -4,7 +4,7 @@
 STACK = ulimit -s 65520 2>/dev/null || echo 'WARNING: the stack limit could not be raised to 64 MB (now:' `ulimit -s` 'kB). If a file ends with "Stack overflow" or a segmentation fault, this is the reason, not the proof.';
 BUSYCOQ := ..
 ENTRY := ../M_1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_HHH0LC
-FOLDERS := e000_399 e400_up other x y
+FOLDERS := proof
 .PHONY: all version clean
 all: version Makefile.coq
 	+@$(STACK) $(MAKE) --no-print-directory -f Makefile.coq

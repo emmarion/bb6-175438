@@ -32,7 +32,10 @@ and the tactics for running machines. By the git history of the 17 files used he
 some commits by Opus 5.5 are signed as Opus 5.6, which is why the two are counted together; Astra's commits are unsigned and are identified by their dates,
 its session logs and a tag set when it stopped; and an agent that directs others leaves few commits of its own.
 
-**Where the files come from**, by the date a file of that name first appeared: about 3,300 of the 8,749 files date from the days when Astra was the
+**The numbers above and the next paragraph are about the first release (v1.0.0).** Afterwards separate Claude Opus 5.6 sessions, with subagents, shortened
+the proof, replaced computed parts by general laws, merged the files and made the build faster.
+
+**Where the files of the first release come from**, by the date a file of that name first appeared: about 3,300 of the 8,749 files date from the days when Astra was the
 only agent committing to the proof, about 800 are older, and about 4,700 are later. Many of the later ones are copies or shortened versions of
 earlier files, and some of Astra's were edited afterwards. The general laws that carry every level from 18 on were proved later, by Claude, using
 Astra's machinery.

@@ -1,0 +1,13 @@
+From Coq Require Import String.
+From BusyCoq Require Import Individual62 ES_v3.
+From Coq Require Import List Arith Lia NArith ZArith Bool.
+Import ListNotations.
+Local Open Scope string_scope.
+Local Open Scope list_scope.
+Local Open Scope nat_scope.
+Unset Lia Cache.
+Unset Nia Cache.
+Lemma sum_shift (a g h t z:Z) :
+ ((a+g-t) mod 4=3 -> h mod 4=(a-2) mod 4 ->
+   z mod 4=(h+g-t) mod 4 -> z mod 4=1)%Z.
+Proof. intros. lia. Qed.
