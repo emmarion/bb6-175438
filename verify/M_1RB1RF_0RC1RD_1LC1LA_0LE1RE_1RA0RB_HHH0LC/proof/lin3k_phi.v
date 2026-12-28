@@ -1,4 +1,4 @@
-From L3 Require Import c0_to_c0_closure.
+From L3 Require Import r_to_t_count.
 From BusyCoq Require Helper TM.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3r_rules lin3r_round.
@@ -160,46 +160,58 @@ Proof.
   intro HD. destruct D as [|d D] using rev_ind; [congruence|].
   rewrite addLast_snoc. intro Hn. apply app_eq_nil in Hn. destruct Hn; discriminate.
 Qed.
-Theorem bridge H w T : Forall (fun x => x <= 1) H -> T = tE \/ T = t1 ->
-  roundT (enc (2 :: H ++ dg w ++ [0])) T =
-  let '(w', c, e) := rnd w in Some (enc (addLast c (2 :: H) ++ dg w' ++ [0]), T, if e then 4 else 0).
+Lemma inc_head_app X Y : X <> [] -> inc_head (X ++ Y) = inc_head X ++ Y.
+Proof. destruct X; [congruence | reflexivity]. Qed.
+Theorem dsweep_dig H w T : H <> [] -> Forall (fun x => x <= 1) H -> T = tE \/ T = t1 ->
+  dsweep (enc (H ++ dg w ++ [0])) T =
+  let '(w', c, e) := rnd w in Some (enc (inc_head (addLast c H) ++ dg w' ++ [0]), T, if e then 4 else 0).
 Proof.
-  intros HH HT.
-  change (enc (2 :: H ++ dg w ++ [0])) with (Tp :: T1 :: enc (H ++ dg w ++ [0])).
-  unfold roundT. rewrite !enc_app.
-  change [3] with (stk [1]). rewrite sw01 by exact HH. cbn [app].
-  assert (HV : forall c, addLast c (1 :: H) <> []) by (intro c; apply addLast_ne; discriminate).
+  intros HH0 HH HT. unfold dsweep. rewrite !enc_app.
+  change (sweepE [] (enc H ++ enc (dg w) ++ enc [0])) with (sweepE (stk []) (enc H ++ enc (dg w) ++ enc [0])).
+  rewrite sw01 by exact HH. cbn [app].
+  assert (HV : forall c, addLast c H <> []) by (intro c; apply addLast_ne; exact HH0).
   destruct (bfree_or_split w) as [Hb | (u & v & -> & Hu)].
   -
     pose proof (rndc_carry w Hb) as Hc. unfold rnd.
-    rewrite (sw_pairs w (1 :: H) _) by (discriminate || exact Hb).
+    rewrite (sw_pairs w H _) by (exact HH0 || exact Hb).
     destruct (rndc false w) as [[w1 c1] e1]. destruct (rndc true w) as [[w2 c2] e2].
     destruct Hc as [-> Hc].
-    set (V := addLast c1 (1 :: H) ++ dg w1).
+    set (V := addLast c1 H ++ dg w1).
     assert (HVn : V <> []) by (unfold V; intro Hn; apply app_eq_nil in Hn; destruct Hn as [Hn _]; exact (HV c1 Hn)).
     cbn [enc dt sweepE].
     destruct (exists_last HVn) as [V' [v0 HV0]].
-    assert (HV1 : V' ++ [S v0] = addLast c2 (1 :: H) ++ dg w2)
+    assert (HV1 : V' ++ [S v0] = addLast c2 H ++ dg w2)
       by (rewrite <- Hc; fold V; rewrite HV0, addLast_snoc; reflexivity).
     rewrite HV0, stk_snoc.
     assert (HE : endT (2 :: (v0 + 2) :: stk V') T = Some (stk (V' ++ [S v0]), [T1], T, 4)).
     { rewrite stk_snoc. destruct HT as [-> | ->]; cbn [endT]; replace (S (v0 + 2)) with (S v0 + 2) by lia; reflexivity. }
     rewrite app_nil_r. cbn [sweepE]. rewrite HE.
     rewrite walk_stk by (try reflexivity; intro Hn; apply app_eq_nil in Hn; destruct Hn; discriminate).
-    cbn [tl0]. rewrite HV1, inc_head_addLast, !enc_app. cbn [enc dt]. rewrite <- !app_assoc. reflexivity.
+    cbn [tl0]. rewrite HV1, inc_head_app by exact (HV c2). rewrite !enc_app. cbn [enc dt]. rewrite <- !app_assoc.
+    reflexivity.
   -
     unfold rnd. rewrite rndc_split by exact Hu.
     rewrite dg_app, enc_app, <- app_assoc.
-    rewrite (sw_pairs u (1 :: H) _) by (discriminate || exact Hu).
+    rewrite (sw_pairs u H _) by (exact HH0 || exact Hu).
     destruct (rndc false u) as [[u1 c1] e1].
-    set (V := addLast c1 (1 :: H) ++ dg u1).
+    set (V := addLast c1 H ++ dg u1).
     assert (HVn : V <> []) by (unfold V; intro Hn; apply app_eq_nil in Hn; destruct Hn as [Hn _]; exact (HV c1 Hn)).
     cbn [dg pdig enc dt repeat app sweepE].
     replace (3 <=? 3) with true by reflexivity. cbn [Nat.sub repeat app].
     rewrite walk_stk by (try exact HVn; reflexivity).
     cbn [tl0]. f_equal. f_equal. f_equal.
-    unfold V. rewrite inc_head_addLast, dg_app, !enc_app. cbn [dg pdig enc dt app repeat].
+    unfold V. rewrite inc_head_app by exact (HV c1). rewrite dg_app, !enc_app. cbn [dg pdig enc dt app repeat].
     rewrite ?enc_app. cbn [enc dt app repeat]. rewrite <- !app_assoc. cbn [app]. reflexivity.
+Qed.
+Lemma round_sweep X T : roundT (enc (2 :: X)) T = dsweep (enc (1 :: X)) T.
+Proof. unfold dsweep. cbn [enc dt repeat app]. unfold roundT. reflexivity. Qed.
+Theorem bridge H w T : Forall (fun x => x <= 1) H -> T = tE \/ T = t1 ->
+  roundT (enc (2 :: H ++ dg w ++ [0])) T =
+  let '(w', c, e) := rnd w in Some (enc (addLast c (2 :: H) ++ dg w' ++ [0]), T, if e then 4 else 0).
+Proof.
+  intros HH HT. rewrite round_sweep. change (1 :: H ++ dg w ++ [0]) with ((1 :: H) ++ dg w ++ [0]).
+  rewrite dsweep_dig by (discriminate || exact HT || (constructor; [lia|exact HH])).
+  destruct (rnd w) as [[w' c] e]. pose proof (inc_head_addLast c 1 H []) as E. rewrite !app_nil_r in E. rewrite E. reflexivity.
 Qed.
 Fixpoint Lp (p : nat) : nat := match p with O => 1 | S p' => 4 * Lp p' + 1 end.
 Fixpoint blk (p rho : nat) : list ps :=
@@ -316,7 +328,7 @@ Qed.
 Theorem conjO P s T : T = tE \/ T = t1 -> 1 <= s <= 2 * Lp P ->
   exists c, roundT (enc (phiO P s)) T = Some (enc (phiO P (s - 1)), T, c).
 Proof.
-  intros HT Hs. pose proof (Lp_pos P) as Hl. unfold phiO.
+  intros HT Hs. unfold phiO.
   replace (s =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
   destruct (Nat.leb_spec s (Lp P)).
   - destruct (rnd_blk P (s - 1) ltac:(lia)) as [e He].
@@ -425,7 +437,6 @@ Proof.
     by (replace (2 * S P) with (S (S (2 * P))) by lia; cbn [repeat]; rewrite <- repeat_cons; reflexivity).
   rewrite QT_2zeros, pow_m2_even in H2 by exact HT.
   pose proof (cz_Z (S P)) as H3. cbn [cz] in H3. rewrite !Nat2Z.inj_add in H3.
-  pose proof (Lp_Z P) as H4.
   rewrite (Nat2Z.inj_succ (S P)), Z.pow_succ_r in H3 by lia. lia.
 Qed.
 Theorem shedO_machine P T l0 n r :
@@ -574,7 +585,7 @@ Theorem conjVO P s : 1 <= P -> 1 <= s <= 2 * Lp P ->
   exists c, roundT (enc (fst (phiVO P s))) (snd (phiVO P s)) =
             Some (enc (fst (phiVO P (s - 1))), snd (phiVO P (s - 1)), c).
 Proof.
-  intros HP Hs. pose proof (Lp_pos P) as Hl. unfold phiVO, phiVO_hw.
+  intros HP Hs. unfold phiVO, phiVO_hw.
   replace (s =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
   destruct (Nat.leb_spec s (Lp P)).
   - cbn [fst snd]. destruct (blk_split P (s - 1) HP) as (w & x & Hw). rewrite Hw.

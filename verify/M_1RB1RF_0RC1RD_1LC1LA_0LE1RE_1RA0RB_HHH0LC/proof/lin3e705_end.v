@@ -1,7 +1,7 @@
-From L3 Require Import e105_to_e707_train e36_to_e78_old e451_to_e451_guard e74_to_e196_spill e83_to_e89_tokj.
+From L3 Require Import e134_to_i06_rear e137_to_e293_walk e21_to_e196_balance e83_to_e105_model.
 From Coq Require Import Arith Lia ZArith.
-From L3 Require lin3e35_kap lin3e36_res lin3e134_tok lin3e478_seed.
-Import lin3e35_kap lin3e36_res lin3e36_resK lin3e83_law lin3e134_tok lin3e137_cnt lin3e477_index lin3e478_seed lin3e478_ratio.
+From L3 Require lin3e35_kap lin3e134_tok lin3e477_index lin3e478_seed.
+Import lin3e35_kap lin3e36_res lin3e83_law lin3e134_tok lin3e137_cnt lin3e477_index lin3e478_seed lin3e478_ratio.
 Local Open Scope nat_scope.
 Unset Lia Cache.
 Unset Nia Cache.
@@ -24,15 +24,6 @@ Proof.
  intros k E. pose proof (last_margin m false) as H. fold k in H.
  unfold expZ,last_index in H. cbn [Nat.add] in H.
  unfold start_at,tailOffset. lia.
-Qed.
-Lemma fits_end m a u :
- let k:=m+3 in 4<=a -> cntA m false=i0K k+a+2*u+leftCount m ->
- fitsK k (a+2*u-1).
-Proof.
- intros k A E. pose proof (last_margin m false) as H. fold k in H.
- unfold expZ,last_index,pK in H. unfold fitsK,PbK.
- assert (D:1<=leftCount m) by (unfold leftCount;destruct (Nat.even (cntA m false));lia).
- destruct (Nat.even m);lia.
 Qed.
 Definition turnsLeft m h := (cntA m false-2*h-leftCount m)/2.
 Lemma turns_spec m h : 2*h+4<=cntA m false ->

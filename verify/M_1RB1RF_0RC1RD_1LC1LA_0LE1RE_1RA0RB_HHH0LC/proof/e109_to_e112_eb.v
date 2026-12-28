@@ -2,8 +2,8 @@
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From Coq Require Znumtheory Zpow_facts.
-From L3 Require Import d26_to_e65_const d40_to_r20_jumpc e22_to_e122_dig e22_to_e55_even e25_to_e74_c0 e54_to_e121_law e55_to_e63_step e56_to_e57_ev
- e67_to_e72_word e72_to_e76_stop e77_to_perf_ta e98_to_e130_ind.
+From L3 Require Import d27_to_d36_late e17_to_e54_endl e21_to_e196_balance e22_to_e57_ev e25_to_e67_next e50_to_e54_e3end e50_to_e87_run
+ e56_to_e71_step e63_to_e72_lev e70_to_e84_gen e72_to_e76_num e77_to_e98_inst e98_to_e106_ev e9_to_e16_pi.
 From L3 Require lin3e109_num.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
@@ -53,16 +53,16 @@ Proof using Hm Ho HR.
   assert (ED : D = 16777216 * (Q.P 65536 X * Q.P 65536 X * Q.P 65536 X * Q.P 65536 X)).
   { unfold D, q. rewrite pow_q. fold p. unfold Q.P. rewrite <- EP. reflexivity. }
   assert (EI : 75 * I = Q.I75 65536 X Fi a true) by (unfold I, Q.I75; (clear - EV Eb Eg Fi K100 N4 V X a b g; lia)).
-  pose proof (Q.o_G1 X Fi a F1 XF Ha XA) as G1. pose proof (Q.o_G3 X Fi a F1 XF Ha XA) as G3.
-  pose proof (Q.o_G4 X Fi a F1 XF Ha XA) as G4. pose proof (Q.o_G5 X Fi a F1 XF Ha XA) as G5.
-  pose proof (Q.o_G6 X Fi a F1 XF Ha XA) as G6. destruct (Q.o_mod X Fi a) as [M1 M2].
+  pose proof (Q.o_G1 X Fi a F1 XF Ha XA) as G1.
+  pose proof (Q.o_G5 X Fi a F1 XF Ha XA) as G5.
+  destruct (Q.o_mod X Fi a) as [M1 M2].
   pose proof (Q.o_ratio X Fi a F1 XF Ha XA) as RT. cbv zeta in RT.
   pose proof (mod4_gb g b _ _ Eg Eb M1 M2) as MG.
   rewrite <- ED in RT. rewrite <- Eq in *. rewrite <- EI in *.
   set (DD := Q.P 65536 X * Q.P 65536 X * Q.P 65536 X * Q.P 65536 X) in *.
   set (g75 := Q.g75 65536 X Fi a) in *. set (b3 := Q.b3 65536 X a) in *. set (H0 := Q.H0 65536 X Fi a) in *.
   clearbody DD g75 b3 H0. clear EV Pa EP.
-  split; [exact N4|]. split; [(clear - Eb Eg G1 K100 MG N4 b g p q; lia)|]. split; [exact MG|]. repeat split; (first [clear - D Eh G5 Hm I K100 Kp MG N4 RT V b g h ka nn p q; lia | clear - D G5 I K100 MG N4 RT V b g q; lia | clear - D I K100 MG N4 RT V b g q; lia | clear - Eh G5 K100 N4 h q; lia | clear - D Eh I K100 MG N4 RT V b g h q; lia | clear - D Eh I K100 N4 RT h ka nn q; lia | clear - D Eh G5 Hm I K100 Kp MG N4 RT V b g h p q; lia | lia]).
+  split; [exact N4|]. split; [(clear - Eb Eg G1 K100 MG N4 b g p q; lia)|]. split; [exact MG|]. repeat split; (first [clear - G5 RT Eh;lia | clear - D G5 I K100 MG N4 RT V b g q; lia | clear - D I K100 MG N4 RT V b g q; lia | clear - Eh G5 K100 N4 h q; lia | clear - D Eh I K100 MG N4 RT V b g h q; lia | clear - D Eh I K100 N4 RT h ka nn q; lia | clear - D Eh G5 Hm I K100 Kp MG N4 RT V b g h p q; lia | lia]).
 Qed.
 End O.
 Section E.
@@ -95,7 +95,6 @@ Proof using Hm He HR HF.
   { unfold need. assert (Eq2 : q = (2 * P0K ka + 5)%nat) by (unfold q, ka, p; rewrite EP0; lia).
     rewrite Eq2. rewrite (gB_Sq0 ka ltac:(unfold ka; (clear - Hm; lia))), (cOvN_Sq ka ltac:(unfold ka; (clear - Hm;lia))). lia. }
   pose proof (Q.e_G1 X Fi a F1 XF Ha XA) as G1. pose proof (Q.e_G3 X Fi a F1 XF Ha XA) as G3.
-  pose proof (Q.e_G4 X Fi a F1 XF Ha XA) as G4. pose proof (Q.e_G5 X Fi a F1 XF Ha XA) as G5.
   pose proof (Q.e_G6 X Fi a F1 XF Ha XA) as G6. destruct (Q.e_mod X Fi a) as [M1 M2].
   pose proof (Q.e_ratio X Fi a F1 XF Ha XA) as RT. cbv zeta in RT.
   pose proof (mod4_gb g b _ _ Eg Eb M1 M2) as MG.
@@ -103,7 +102,7 @@ Proof using Hm He HR HF.
   set (DD := Q.P 16384 X * Q.P 16384 X * Q.P 16384 X * Q.P 16384 X) in *.
   set (g75 := Q.g75 16384 X Fi a) in *. set (b3 := Q.b3 16384 X a) in *. set (H0 := Q.H0 16384 X Fi a) in *.
   clearbody DD g75 b3 H0. clear EV Pa EP.
-  split; [exact N4|]. split; [(clear - Eb Eg G1 K100 MG N4 b g p q; lia)|]. split; [exact MG|]. rewrite EN. clearbody need. repeat split; (first [clear - D ED Eh G3 G6 Hm I K100 Kp MG N4 RT V b g h ka nn p q; lia | clear - G3 I K100 MG N4 V b g p q; lia | clear - D ED I K100 MG N4 RT V b g q; lia | clear - Eh G3 G6 Hm I K100 Kp MG N4 V b g h p q; lia | clear - Eh G6 I K100 MG N4 V b g h p q; lia | clear - D Eh I K100 N4 RT h ka nn q; lia | clear - D ED Eh I K100 MG N4 RT V b g h ka nn q; lia | lia]).
+  split; [exact N4|]. split; [(clear - Eb Eg G1 K100 MG N4 b g p q; lia)|]. split; [exact MG|]. rewrite EN. clearbody need. repeat split; (first [clear - G3 RT Eh G6;lia | clear - G3 I K100 MG N4 V b g p q; lia | clear - D ED I K100 MG N4 RT V b g q; lia | clear - Eh G3 G6 Hm I K100 Kp MG N4 V b g h p q; lia | clear - Eh G6 I K100 MG N4 V b g h p q; lia | clear - D Eh I K100 N4 RT h ka nn q; lia | clear - D ED Eh I K100 MG N4 RT V b g h ka nn q; lia | lia]).
 Qed.
 End E.
 End lin3e109_alt.
@@ -135,7 +134,7 @@ Proof using HF HX Ha HA.
 Qed.
 Lemma e_X2 : 1 <= X /\ X <= X ^ 2 /\ a <= X /\ X ^ 2 <= X ^ 2 * X ^ 2.
 Proof using HF HX Ha HA.
-  assert (X1 : 1 <= X) by lia. assert (E2 : X ^ 2 = X * X) by ring. assert (X2 : X <= X ^ 2) by nia.
+  assert (X1 : 1 <= X) by lia. assert (X2 : X <= X ^ 2) by nia.
   split; [exact X1|]. split; [exact X2|]. split; [lia|].
   rewrite <- (Z.mul_1_r (X ^ 2)) at 1. apply Z.mul_le_mono_nonneg_l; lia.
 Qed.
@@ -146,12 +145,6 @@ Proof.
 Qed.
 Lemma hcost_le4 q : (lin3e58_hand.hcost q <= 4)%nat.
 Proof. unfold lin3e58_hand.hcost. destruct (snd _); lia. Qed.
-Lemma pow_q2 (p : nat) : 4 * 4 ^ Z.of_nat (4 * p + 11) =
-  16777216 * (4 ^ Z.of_nat p * 4 ^ Z.of_nat p * 4 ^ Z.of_nat p * 4 ^ Z.of_nat p).
-Proof.
-  replace (Z.of_nat (4 * p + 11)) with (11 + (Z.of_nat p + Z.of_nat p + Z.of_nat p + Z.of_nat p)) by lia.
-  rewrite !Z.pow_add_r by lia. change (4 ^ 11) with 4194304. ring.
-Qed.
 Lemma FF_P4 (p : nat) : FF (2 * p + 4) = 4096 * (4 ^ Z.of_nat p * 4 ^ Z.of_nat p).
 Proof.
   unfold FF. replace (Z.of_nat (2 * p + 4 + 2)) with (6 + (Z.of_nat p + Z.of_nat p)) by lia.
@@ -192,7 +185,7 @@ Proof using Hm He HR HF.
   pose proof (e_F2 X Fi a F1 XF Ha XA) as PF2. pose proof (e_gub X Fi a F1 XF Ha XA) as PGU.
   pose proof (e_G5ub X Fi a F1 XF Ha XA) as PG5. destruct (e_X2 X Fi a F1 XF Ha XA) as (X1 & X2 & AX & X4).
   assert (ED : D = 16777216 * (QP.P 16384 X * QP.P 16384 X * QP.P 16384 X * QP.P 16384 X)).
-  { unfold D, q. rewrite pow_q2. fold p. unfold QP.P. rewrite <- EP. reflexivity. }
+  { unfold D, q. rewrite lin3e109_alt.pow_q. fold p. unfold QP.P. rewrite <- EP. reflexivity. }
   assert (EF : FF (2 * p + 4) = 4096 * (QP.P 16384 X * QP.P 16384 X)).
   { rewrite FF_P4. unfold QP.P. rewrite <- EP. reflexivity. }
   assert (EFF : FF (2 * p + 4) * FF (2 * p + 4) = D) by (rewrite ED, EF; ring).
@@ -203,8 +196,8 @@ Proof using Hm He HR HF.
   { pose proof (hcost_le4 q) as HC. pose proof (pow4_lin (q - 10)) as PL.
     assert (E4 : 4 ^ Z.of_nat q = 1048576 * 4 ^ Z.of_nat (q - 10)).
     { replace (Z.of_nat q) with (10 + Z.of_nat (q - 10)) by (clear - A21 F1 Fi I1 I2 K100 N4 Pa X X1 a ka nn p q; lia). rewrite Z.pow_add_r by (first [clear - A21 F1 Fi I1 I2 K100 N4 Pa X X1 a ka nn p q; (first [clear - A21 F1 Fi K100 Pa a p q; lia | clear; lia | lia]) | clear; lia | lia]). reflexivity. }
-    unfold need. unfold D in R5. rewrite E4 in R5. set (w := 4 ^ Z.of_nat (q - 10)) in *. clearbody w. (clear - A21 D E4 EF EFF F1 Fi G2 HC I I1 I2 K100 N4 PL Pa R3 R4 R5 TE V X X1 a b g h ka nn p q; (clear - A21 D E4 EF EFF F1 Fi G2 HC I I1 I2 K100 N4 PL Pa R3 R4 R5 TE V X a b g h ka nn p q; lia)). }
-  assert (Q2 : 16 * FF (2 * p + 4) <= g + 1) by (rewrite EF; (clear - A21 EF Eg F1 Fi G1 G2 I1 I2 K100 N4 P0 PF2 Pa X X1 a b g ka nn p q; lia)).
+    unfold need. unfold D in R5. rewrite E4 in R5. set (w := 4 ^ Z.of_nat (q - 10)) in *. clearbody w. (clear - A21 D E4 EF EFF F1 Fi G2 HC I I1 I2 K100 N4 PL Pa R3 R4 R5 TE V X X1 a b g h ka nn p q; (clear - R5 HC PL;lia)). }
+  assert (Q2 : 16 * FF (2 * p + 4) <= g + 1) by (rewrite EF; (clear - Eg PF2;lia)).
   rewrite PP_e in EF. rewrite QP.P4_e in ED.
   assert (EX4 : X ^ 4 = X ^ 2 * X ^ 2) by ring. rewrite EX4 in ED.
   set (XX := X ^ 2) in *. set (XQ := XX * XX) in *.
@@ -219,7 +212,7 @@ Proof using Hm He HR HF.
   assert (TU : tAzE l <= 4 * D).
   { unfold p in *. set (F := FF (2 * lp l + 4)) in *.
     assert (HFa : F * (288 * a + 98) <= F * F).
-    { apply Z.mul_le_mono_nonneg_l; [rewrite EF; (clear - A21 EF F F1 Fi Ha I1 I2 K100 N4 Pa X X1 XX a ka nn; lia)|]. rewrite EF. (clear - A1 A21 A3 E1u EF F F1 Fi Ha I1 I2 K100 N4 Pa V1 X X1 XA XX a ka nn; (clear - A1 A3 E1u F1 Fi I1 I2 K100 N4 Pa V1 X X1 XA XX a ka nn; lia)). }
+    { apply Z.mul_le_mono_nonneg_l; [rewrite EF; (clear - A21 EF F F1 Fi Ha I1 I2 K100 N4 Pa X X1 XX a ka nn; lia)|]. rewrite EF. (clear - A1 A21 A3 E1u EF F F1 Fi Ha I1 I2 K100 N4 Pa V1 X X1 XA XX a ka nn; (clear - XA A1 A3 V1 E1u;lia)). }
     replace (30 * F * (80 * a + 28 - 8 * Z.of_nat (lp l) - 30)) with (- 30 * (F * (288 * a + 98))) in TE by (rewrite Pa; ring).
     assert (HpF : 0 <= 120 * (Z.of_nat (2 * lp l + 4) + 3) * (F + 1)).
     { apply Z.mul_nonneg_nonneg; [(clear - A21 F1 Fi I1 I2 K100 N4 Pa X X1 a ka nn; lia)|rewrite EF; (clear - A21 CP CU EF F F1 Fi I1 I2 K100 N4 Pa X X1 XX a ka nn p; lia)]. }
@@ -228,8 +221,8 @@ Proof using Hm He HR HF.
     rewrite Euu in E2u. rewrite Z.pow_2_r, EFF in TE. rewrite EFF in HFa.
     match type of TE with context [EvEF ?x1 ?x2 ?x3] => set (ev2 := EvEF x1 x2 x3) in * end. set (z := zA _ _ _ _ _) in *. set (Lm := LN_ _) in *.
     set (y := F * (288 * a + 98)) in *. set (w := 120 * (Z.of_nat (2 * lp l + 4) + 3) * (F + 1)) in *.
-    clearbody ev2 z Lm y w u. rewrite ED in *. (clear - A1 A3 E2u EF EN F Fi HFa HpF I I1 I2 K100 N4 Pa R3 R4 TE X X1 X2 X4 XQ XX Z1 a h ka nn q; lia). }
-  assert (Hg0 : 0 <= g) by (clear - A21 F1 Fi G1 G2 I1 I2 K100 N4 P0 Pa X X1 a b g ka nn p q; lia). assert (HI0 : 0 <= I) by (clear - D EF EFF Fi I I1 I2 K100 N4 Pa R1 R3 R4 TE TL TU X X1 XX a h ka nn p; (clear - D EF EFF Fi I I1 I2 K100 N4 P0 Pa R1 R3 R4 TE TL TU V X X1 XX a b g h ka nn p; lia)).
+    clearbody ev2 z Lm y w u. rewrite ED in *. (clear - Pa TE A1 A3 Z1 E2u X2 X4 EF HFa HpF;lia). }
+  assert (Hg0 : 0 <= g) by (clear - A21 F1 Fi G1 G2 I1 I2 K100 N4 P0 Pa X X1 a b g ka nn p q; lia). assert (HI0 : 0 <= I) by (clear - D EF EFF Fi I I1 I2 K100 N4 Pa R1 R3 R4 TE TL TU X X1 XX a h ka nn p; (clear - R1;lia)).
   assert (EL : Lam = tAzE l + 53 + 178 * (4 * a + 1) - (ClE m0 l + g + 4 * I) - 1).
   { unfold Lam, LamE, ZcE, eAz. rewrite EaS, Z2Nat.id by (clear - Hg0 g; lia). (clear - I a g; lia). }
   split; [exact Q1|]. split; [exact Q2|]. rewrite EaS, EL. rewrite QP.P4_e, EX4 in PGU.

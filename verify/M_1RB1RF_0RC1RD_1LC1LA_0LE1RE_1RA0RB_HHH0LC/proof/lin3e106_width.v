@@ -1,4 +1,4 @@
-From L3 Require Import b2_to_e25_far2 c0_to_c0_closure.
+From L3 Require Import b2_to_s3_walk r_to_t_count.
 From BusyCoq Require BB62 Helper TM.
 From Coq Require Import Lia.
 From BusyCoq Require Import Individual62 ES_v3.
@@ -110,8 +110,8 @@ Proof.
       pose proof (R i ltac:(unfold i, M in *; lia)) as E.
       rewrite !rd_lf_neg in E by (unfold i, M in *; lia).
       rewrite !Str_nth_app in E by (unfold i, M in *; lia).
-      etransitivity; [|etransitivity; [exact E|]]; f_equal; unfold i, M in *; lia. }
-    apply sq_aper in HL. unfold M in *. lia. }
+      etransitivity; [|etransitivity; [exact E|]]; f_equal; unfold i, M in *; clear;lia. }
+    apply sq_aper in HL. unfold M in *. clear - HL;lia. }
   lia.
 Qed.
 Fixpoint lsL (L : list nat) : list Sym := match L with [] => [] | t :: L' => [S0] ++ [S1]^^t ++ lsL L' end.

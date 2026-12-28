@@ -1,4 +1,4 @@
-From L3 Require Import e83_to_e89_tokj e89_to_e701_range e94_to_e134_era.
+From L3 Require Import e83_to_e105_model e89_to_e701_range e94_to_e134_era.
 From Coq Require Import Lia.
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import List Arith NArith ZArith Bool.
@@ -38,10 +38,9 @@ Proof.
 Qed.
 Lemma Elean_shift s d : 0 <= s -> 1 <= d -> Elean (2 ^ s * d) = s + Elean d.
 Proof.
-  intros Hs Hd. assert (H2 : 1 <= 2 ^ s) by (pose proof (Z.pow_pos_nonneg 2 s ltac:(lia) Hs); lia).
+  intros Hs Hd.
   destruct (Z.eq_dec s 0) as [E0|N0]; [subst; change (2 ^ 0) with 1; rewrite Z.mul_1_l; lia|].
   assert (E2 : 2 ^ s = 2 * 2 ^ (s - 1)) by (replace s with (s - 1 + 1) at 1 by lia; rewrite Z.pow_add_r by lia; change (2 ^ 1) with 2; ring).
-  assert (H3 : 1 <= 2 ^ (s - 1)) by (pose proof (Z.pow_pos_nonneg 2 (s - 1) ltac:(lia) ltac:(lia)); lia).
   unfold Elean. destruct (Z.eqb_spec d 1) as [E1|N1].
   - subst d. rewrite Z.mul_1_r. destruct (Z.eqb_spec (2 ^ s) 1) as [X|X]; [lia|].
     rewrite (Z.log2_unique (2 ^ s - 1) (s - 1)); [lia|lia|]. replace (Z.succ (s - 1)) with s by lia. lia.
@@ -103,7 +102,6 @@ Proof.
   set (w := 22185 * c * 1021 ^ Z.of_nat (j - 2)).
   assert (EY : 15 * Yq ka i j = w * 2 ^ s) by (rewrite Yq_cs; unfold w; fold s; ring).
   assert (H2 : 0 < 2 ^ s) by (apply Z.pow_pos_nonneg; lia).
-  assert (Hw : 1 <= w) by (unfold w; lia).
   assert (Hs : s <= p + 2).
   { destruct (Z.le_gt_cases s (p + 2)) as [L|G]; [exact L|exfalso].
     assert (X : 2 ^ (p + 3) <= 2 ^ s) by (apply Z.pow_le_mono_r; lia).

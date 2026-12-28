@@ -1,12 +1,11 @@
-From L3 Require Import b2_to_e25_far2 e19_to_e21_chk e26_to_e485_digits e27_to_xv8_fall e33_to_e115_p10 e35_to_e702_cancel e36_to_e78_old
- e83_to_e89_tokj e89_to_e701_range e92_to_e509_factor.
+From L3 Require Import b2_to_s3_walk c4_to_e30_gen e21_to_e196_balance e33_to_e108_tow e35_to_e702_origin e37_to_e127_toti e83_to_e105_model
+ e89_to_e493_accept e89_to_e701_range e9_to_e16_pi.
 From BusyCoq Require BB62 TM.
 From Coq Require Import Lia.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3r_rules lin3e35_kap lin3e36_deb.
 Import lin3r_rules lin3b2_rle lin3e35_kap lin3e36_deb.
 From Coq Require Import List Arith NArith ZArith Bool.
-From L3 Require lin3e36_res lin3e9_unit.
 Import lin3e35_hcr lin3e36_res lin3e21_res lin3e36_resK lin3e9_unit lin3e83_law lin3e35_cst lin3e35_wok lin3e92_crossz lin3e26_step lin3e30_gen.
 From Coq Require Import Znumtheory Zpow_facts.
 From L3 Require lin3e94_reg.

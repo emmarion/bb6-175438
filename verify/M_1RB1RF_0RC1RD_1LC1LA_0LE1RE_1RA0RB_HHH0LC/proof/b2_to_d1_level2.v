@@ -1,14 +1,14 @@
-(* 11 former files, each a module of its old name. *)
+(* 10 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List PArith NArith ZArith Lia.
 From BusyCoq Require BB62 Helper TM.
-From L3 Require Import b2_to_e25_far2 c0_to_c0_closure.
+From L3 Require Import b2_to_s3_walk e0_to_e0_fastphi r_to_t_count.
 From L3 Require lin3b2_sim.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 
 Module lin3b2_dec.
-Import lin3t_round lin3k_phi lin3b1_jump.
+Import lin3r_round lin3t_round lin3k_phi lin3b1_jump.
 Local Open Scope nat_scope.
 Definition pair_of (hi lo : nat) : option ps :=
   match hi, lo with
@@ -21,6 +21,17 @@ Fixpoint pairs (D : list nat) : option (list ps) :=
   | a :: b :: D' => match pair_of a b, pairs D' with Some x, Some w => Some (x :: w) | _, _ => None end
   | _ => None
   end.
+Lemma pairs_dg w : pairs (dg w) = Some w.
+Proof. induction w as [|x v IH]; [reflexivity|]. cbn [dg]. destruct x; cbn [pdig app pairs pair_of]; rewrite IH; reflexivity. Qed.
+Lemma dg_pairs : forall D w, pairs D = Some w -> dg w = D.
+Proof.
+  fix IH 1. intros [|a [|b D]] w H; cbn [pairs] in H; try discriminate.
+  - injection H as <-. reflexivity.
+  - destruct (pair_of a b) as [x|] eqn:E; [|discriminate].
+    destruct (pairs D) as [v|] eqn:F; [|discriminate]. injection H as <-.
+    cbn [dg]. rewrite (IH D v F).
+    destruct a as [|[|a]]; destruct b as [|[|[|b]]]; cbn [pair_of] in E; inversion E; reflexivity.
+Qed.
 Fixpoint rho_rev (w : list ps) : N * N :=
   match w with
   | [] => (0%N, 1%N)
@@ -34,6 +45,21 @@ Fixpoint rho_rev (w : list ps) : N * N :=
 Definition rho_of (w : list ps) : N * N := rho_rev w.
 Definition tail_lo (T : tailT) : option nat :=
   match T with t11 => Some 0 | t011 => Some 1 | t0011 => Some 2 | _ => None end.
+Fixpoint undig (k : nat) (X : list rt) : option (list nat) :=
+  match X with
+  | [] => match k with O => Some [] | _ => None end
+  | Tp :: X' => undig (S k) X'
+  | T1 :: X' => match undig 0 X' with Some Dg => Some (S k :: Dg) | None => None end
+  | T0 :: X' => match k with O => match undig 0 X' with Some Dg => Some (0 :: Dg) | None => None end | _ => None end
+  end.
+Definition splitH (Dg : list nat) : option (list nat * list ps) :=
+  if Nat.even (length Dg) then match pairs Dg with Some Z => Some ([], Z) | None => None end
+  else match Dg with h :: Dr => match pairs Dr with Some Z => Some ([h], Z) | None => None end | [] => None end.
+Definition lpw (Dg : list nat) (T : tailT) : option (list nat * list ps) :=
+  match tail_lo T with
+  | Some b => splitH (Dg ++ [b])
+  | None => match rev_append Dg [] with 0 :: Rv => splitH (rev_append Rv []) | _ => None end
+  end.
 Definition odd_s (h : nat) (r l : N) : N := match h with 2 => 0%N | 1 => (r + 1)%N | _ => (r + l + 1)%N end.
 Definition decode (D : list nat) (T : tailT) : option (fam * N) :=
   match D with
@@ -113,7 +139,7 @@ Qed.
 End lin3b2_fast.
 
 Module lin3b2_walk.
-Import Individual62 ES_v3 lin3r_rules lin3r_round lin3b1_jump lin3b2_rle lin3b2_sim List Arith Lia NArith PArith Bool ListNotations.
+Import lin3r_rules lin3r_round lin3b2_rle.
 Fixpoint stack_runs (K : list nat) : list run :=
   match K with [] => [] | t :: K' => (S0, 1%N) :: (S1, N.of_nat t) :: stack_runs K' end.
 Lemma stack_runs_den K L : den (stack_runs K ++ L) 0inf = ls (den L 0inf) K.
@@ -148,53 +174,6 @@ Fixpoint parse_stack (LL : list run) : list nat :=
       else []
   | _ => []
   end.
-Definition walk_move (c : rcfg) : option (rcfg * N) :=
-  match c with
-  | (C, LL, S1, (S0, a) :: Rr) =>
-    if (2 <=? a)%N then
-      let K := parse_stack LL in
-      match K with
-      | [] => None
-      | _ :: _ =>
-        match strip (stack_runs K) LL with
-        | Some Lrest =>
-          let '(K', W') := lin3w_wipe.walk2 K [Tp] in
-          Some ((C, napp (stack_runs K') Lrest, S1, napp (rle_cells (S0 :: flat W')) (pushn S0 (a - 2) Rr)), 0%N)
-        | None => None
-        end
-      end
-    else None
-  | _ => None
-  end.
-Lemma walk_move_sound c c' k : walk_move c = Some (c', k) -> LB (denote c) (denote c') k.
-Proof.
-  destruct c as [[[q LL] s] RR].
-  destruct q; try discriminate. destruct s; try discriminate.
-  destruct RR as [|[[] a] Rr]; cbn [walk_move]; try discriminate.
-  destruct (2 <=? a)%N eqn:Ea; [|discriminate]. apply N.leb_le in Ea.
-  destruct (parse_stack LL) as [|t0 K0] eqn:EK; [discriminate|].
-  destruct (strip (stack_runs (t0 :: K0)) LL) as [Lrest|] eqn:ES; [|discriminate].
-  set (W := [Tp]).
-  destruct (lin3w_wipe.walk2 (t0 :: K0) W) as [K' W'] eqn:EW.
-  intro H. apply Some_pair_inj in H. destruct H as [<- <-].
-  apply strip_spec in ES.
-  assert (HW : lin3w_wipe.startsPO' W = true) by reflexivity.
-  set (Rr' := pushn S0 (a - 2) Rr).
-  pose proof (lin3w_wipe.walk2_sound (t0 :: K0) W (den Lrest 0inf) (den Rr' 0inf) HW) as H1.
-  rewrite EW in H1. cbn [fst snd] in H1.
-  apply multistep_evstep_iff in H1. destruct H1 as [n H1].
-  exists n. split; [cbn; lia|].
-  unfold lin3w_wipe.CHr in H1.
-  rewrite !denote_eq, !napp_den, ES, !stack_runs_den, den_app, rle_cells_den.
-  match goal with |- context [den (?h :: Rr) ?z] =>
-    assert (E : den (h :: Rr) z = S0 >> flat W *> den Rr' z) end.
-  { unfold Rr'. rewrite pushn_den. cbn [den flat flat_map rc app Str_app].
-    replace (N.to_nat a) with (S (S (N.to_nat (a - 2)))) by lia. reflexivity. }
-  rewrite !rs_flat in H1.
-  assert (H1' : (C, (ls (den Lrest 0inf) (t0 :: K0), S1, S0 >> flat W *> den Rr' 0inf)) -[tm]->> n /
-                (C, (ls (den Lrest 0inf) K', S1, (S0 :: flat W') *> den Rr' 0inf))) by exact H1.
-  rewrite <- E in H1'. exact H1'.
-Qed.
 End lin3b2_walk.
 
 Module lin3t_lang.
@@ -202,30 +181,90 @@ Lemma zeros_split c d (r : side) : [0]^^(c + d) *> r = [0]^^c *> [0]^^d *> r.
 Proof. rewrite lpow_add, Str_app_assoc. reflexivity. Qed.
 End lin3t_lang.
 
-Module lin3c7_ovf.
-Import lin3r_rules lin3r_round lin3t_round lin3c0_closure.
-Definition WS (K : list nat) (os : list (nat * obj)) : Q * tape := CHr 0inf K [Tp] (objR os).
-Definition fwp (A : list nat) : list rt := lin3w_episodes.fw A [Tp].
-Definition XP := lin3w_episodes.XP.
-Definition LEst (os : list (nat * obj)) : Q * tape := Mst [] 156 XP t1 os.
-Lemma last_split (A : list nat) : A <> [] -> A = removelast A ++ [last A O].
-Proof. intro H. apply app_removelast_last. exact H. Qed.
-Lemma WS_train A os : A <> [] -> Forall (le 2) A -> LEMIN <= last A O ->
-  WS A os -[tm]->+ LEst ((last A O - 220, Obj 3 (tl0 (fwp (removelast A))) tE) :: os).
-Proof.
-  intros HA HF Ht. set (t := last A O) in *. unfold NBOT, LEMIN in *.
-  assert (HF' : Forall (le 2) (removelast A)).
-  { rewrite (last_split A HA) in HF. apply Forall_app in HF. tauto. }
-  pose proof (lin3w_episodes.stack_to_leftend_P (removelast A) t [Tp] (objR os) HF' eq_refl ltac:(unfold LEMIN in Ht; lia)) as H.
-  assert (Heq : [1] *> [0]^^(t - 221) *> rs (T1 :: tl0 (lin3w_episodes.fw (removelast A) [Tp])) (objR os) =
-     tc t1 *> objR ((t - 220, Obj 3 (tl0 (fwp (removelast A))) tE) :: os)).
-  { replace (t - 220) with (S (t - 221)) by lia. cbn [objR tc rs rc Str_app app lpow].
-    rewrite (zeros_snoc (t - 221)). reflexivity. }
-  rewrite Heq in H.
-  unfold WS. replace A with (removelast A ++ [t]) at 1 by (symmetry; apply last_split; exact HA).
-  exact H.
-Qed.
-End lin3c7_ovf.
+Module lin3e0_sim7.
+Import lin3t_round lin3k_phi lin3b1_jump lin3b2_rle lin3b2_dec lin3b2_sim lin3e0_fastphi.
+Fixpoint parse_go7 (RR : list run) (acc : list nat) {struct RR} : option (list nat * tailT * list run) :=
+  match RR with
+  | (S0, a) :: R1 =>
+    match R1 with
+    | (S1, j) :: R2 =>
+      if (a <=? dmax)%N then
+        let q := (j / 3)%N in let rm := (j mod 3)%N in
+        if (q =? 0)%N then
+          if (j =? 2)%N then
+            (if (a =? 1)%N then Some (rev_append acc [], t011, R2)
+             else if (a =? 2)%N then Some (rev_append acc [], t0011, R2) else None)
+          else None
+        else if (q <=? qmax)%N then
+          let acc' := repeat 0%nat (N.to_nat q - 1)%nat ++ N.to_nat a :: acc in
+          if (rm =? 0)%N then parse_go7 R2 acc'
+          else if (rm =? 1)%N then Some (rev_append acc' [], t1, R2) else Some (rev_append acc' [], t11, R2)
+        else None
+      else Some (rev_append acc [], tE, RR)
+    | _ => Some (rev_append acc [], tE, RR)
+    end
+  | _ => Some (rev_append acc [], tE, RR)
+  end.
+Definition parse7 (RR : list run) : option (list nat * tailT) :=
+  match RR with
+  | (S0, a) :: R1 => if (1 <=? a)%N then
+                       match parse_go7 ((S0, a - 1)%N :: R1) [] with
+                       | Some (Dg, T, _) => Some (Dg, T) | None => None end
+                     else None
+  | _ => None
+  end.
+Fixpoint ofdig4 (ds : list N) : N := match ds with [] => 0%N | d :: ds' => (d + 4 * ofdig4 ds')%N end.
+Fixpoint xacc (w : list ps) (acc : list N) (c : N) : list N * N :=
+  match w with
+  | [] => (acc, (c + 1)%N)
+  | x :: w' =>
+    match x with
+    | pD => xacc w' (0%N :: acc) (c + 3)%N
+    | pC => xacc w' (1%N :: acc) (c + 2)%N
+    | pB => xacc w' (2%N :: acc) (c + 4)%N
+    | pA => xacc w' (3%N :: acc) (c + 3)%N
+    | pDp => (repeat 0%N (length w') ++ 0%N :: acc, (c + 1)%N)
+    | pBp => (repeat 0%N (length w') ++ 2%N :: acc, (c + 2)%N)
+    end
+  end.
+Definition rhoW (w : list ps) : N :=
+  let '(ds, c) := xacc w [] 0%N in ((ofdig4 (0%N :: ds) + c - 1) / 3)%N.
+Definition odd_sW (h : nat) (r : N) (P : nat) : N :=
+  match h with 2 => 0%N | S O => (r + 1)%N | _ => (r + LpF P + 1)%N end.
+Definition decodeW (D : list nat) (T : tailT) : option (fam * N) :=
+  match D with
+  | 2 :: D' =>
+    match tail_lo T with
+    | None =>
+      match rev_append D' [] with
+      | O :: RR =>
+        let B := rev_append RR [] in
+        if Nat.even (length B) then
+          match pairs B with Some w => Some (FE (length w) T, rhoW w) | None => None end
+        else match B with
+             | h :: B' => match pairs B' with
+                          | Some w => Some (FO (length w) T, odd_sW h (rhoW w) (length w))
+                          | None => None end
+             | [] => None end
+      | _ => None
+      end
+    | Some lo =>
+      match rev_append D' [] with
+      | hl :: RR =>
+        let B := rev_append RR [] in
+        if Nat.even (length B) then
+          match pairs (B ++ [hl; lo]) with Some w => Some (FVE (length w), rhoW w) | None => None end
+        else match B with
+             | h :: B' => match pairs (B' ++ [hl; lo]) with
+                          | Some w => Some (FVO (length w), odd_sW h (rhoW w) (length w))
+                          | None => None end
+             | [] => None end
+      | [] => None
+      end
+    end
+  | _ => None
+  end.
+End lin3e0_sim7.
 
 Module lin3d1_sim6.
 Import Individual62 ES_v3 lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3b2_rle lin3b2_dec lin3b2_sim lin3b2_walk lin3b2_fast List
@@ -530,8 +569,7 @@ Qed.
 End lin3d1_sim6.
 
 Module lin3d1_cycle.
-Import Individual62 ES_v3 lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b2_rle lin3b2_sim lin3b2_walk lin3c0_closure lin3c7_ovf lin3d1_sim6 List
- Arith Lia NArith PArith Bool ListNotations.
+Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b2_rle lin3b2_sim lin3b2_walk lin3c7_ovf lin3d1_sim6.
 Definition KA_N : list N := [2;580281974;2;539584118;2;537040502;2;536881526;2;536871590;2;516174180]%N.
 Definition TB_N : list N := [2;526018166;2;536192630;2;536828534;2;536868278;2;536870762;2;516174117]%N.
 Definition tA : N := 516174117%N.
@@ -561,52 +599,12 @@ Proof.
     replace (N.to_nat (t - 2)) with (S m) by lia. change (N.to_nat 3) with 3.
     cbn [Str_app lpow app]. rewrite lin3w_episodes.zeros_snoc'. reflexivity.
 Qed.
-Lemma fwp_app (A B : list nat) : fwp (A ++ B) = lin3w_episodes.fw B (fwp A).
-Proof. unfold fwp, lin3w_episodes.fw. rewrite fold_left_app. reflexivity. Qed.
 Lemma Forall_le2_N (KN : list N) : Forall (fun t => (2 <= t)%N) KN -> Forall (le 2) (map N.to_nat KN).
 Proof. intro H. induction H as [|t KN Ht _ IH]; constructor; [lia | exact IH]. Qed.
-Lemma KA_ge2 : Forall (fun t => (2 <= t)%N) KA_N.   Proof. repeat constructor; lia. Qed.
 Lemma KA_rl_ge2 : Forall (fun t => (2 <= t)%N) (@removelast N KA_N).   Proof. repeat constructor; lia. Qed.
 Definition RR0B : list run := [(S0, (tB - 220)%N); (S1, 3%N)] ++ trB (rev (@removelast N KA_N)).
 Definition RR0A : list run := [(S0, (tA - 220)%N); (S1, 3%N)] ++ trB (rev (@removelast N TB_N)).
 Definition LBin (W : N) : rcfg := lm_out [] 156 XP t1 (RR0B ++ [(S0, W)]).
-Lemma map_removelast (KN : list N) : map N.to_nat (removelast KN) = removelast (map N.to_nat KN).
-Proof.
-  induction KN as [|a [|b KN] IH]; [reflexivity|reflexivity|].
-  change (removelast (a :: b :: KN)) with (a :: removelast (b :: KN)).
-  change (map N.to_nat (a :: b :: KN)) with (N.to_nat a :: map N.to_nat (b :: KN)).
-  cbn [map]. rewrite IH. reflexivity.
-Qed.
-Lemma arrival_eq (KN : list N) (t : N) RR0 Atop os :
-  Forall (fun t => (2 <= t)%N) (removelast KN) -> (220 <= t)%N ->
-  RR0 = [(S0, (t - 220)%N); (S1, 3%N)] ++ trB (rev (removelast KN)) ->
-  LEst ((N.to_nat t - 220, Obj 3 (tl0 (fwp (Atop ++ map N.to_nat (removelast KN)))) tE) :: os)
-  = denoteF (lm_out [] 156 XP t1 RR0) (rs (tl0 (fwp Atop)) (objR os)).
-Proof.
-  intros HF Ht ->. rewrite lm_out_denF. unfold LEst, Mst. cbn [objR tc app Str_app].
-  rewrite fwp_app, (tl0_fw_trB _ HF). cbn [den].
-  rewrite N2Nat.inj_sub. change (N.to_nat 220) with 220. change (N.to_nat 3) with 3. change (N.to_nat 156) with 156.
-  reflexivity.
-Qed.
-Lemma last_app' {A} (l l' : list A) d : l' <> [] -> last (l ++ l') d = last l' d.
-Proof.
-  intro H. induction l as [|a l IH]; [reflexivity|].
-  cbn [app]. rewrite <- IH. destruct (l ++ l') eqn:E; [|reflexivity].
-  apply app_eq_nil in E. tauto.
-Qed.
-Lemma last_KA : last (map N.to_nat KA_N) O = N.to_nat tB.  Proof. reflexivity. Qed.
-Theorem arrive_KA Atop os : Forall (le 2) Atop ->
-  WS (Atop ++ map N.to_nat KA_N) os -[tm]->+ denoteF (lm_out [] 156 XP t1 RR0B) (rs (tl0 (fwp Atop)) (objR os)).
-Proof.
-  intro HA. pose proof (WS_train (Atop ++ map N.to_nat KA_N) os) as H.
-  rewrite last_app' in H by discriminate. rewrite removelast_app in H by discriminate.
-  rewrite last_KA, <- map_removelast in H.
-  rewrite <- (arrival_eq KA_N tB RR0B Atop os KA_rl_ge2 ltac:(unfold tB; lia) eq_refl).
-  apply H.
-  - intro E. apply app_eq_nil in E. destruct E as [_ E]. discriminate.
-  - apply Forall_app. split; [exact HA|]. apply Forall_le2_N, KA_ge2.
-  - unfold LEMIN, tB. lia.
-Qed.
 Lemma sim6_plus p c c' n : sim6 p c = (c', n) -> (1 <= n)%N -> forall r, denoteF c r -[tm]->+ denoteF c' r.
 Proof.
   intros H Hn r. destruct (sim6_sound p c c' n H r) as (t & Ht & H1).
@@ -614,21 +612,9 @@ Proof.
 Qed.
 Lemma den_W (RR : list run) (W : N) r : den (RR ++ [(S0, W)]) r = den RR ([0]^^(N.to_nat W) *> r).
 Proof. rewrite den_app. reflexivity. Qed.
-Fixpoint run_eqb (a b : list run) : bool :=
-  match a, b with
-  | [], [] => true
-  | (x, n) :: a', (y, m) :: b' => sym_eqb x y && N.eqb n m && run_eqb a' b'
-  | _, _ => false
-  end.
-Lemma run_eqb_eq a : forall b, run_eqb a b = true -> a = b.
+Lemma norm_den A B r : runs_eqb (napp A []) (napp B []) = true -> den A r = den B r.
 Proof.
-  induction a as [|[x n] a IH]; intros [|[y m] b] H; cbn in H; try discriminate; [reflexivity|].
-  apply andb_prop in H as [H H3]. apply andb_prop in H as [H1 H2].
-  apply sym_eqb_true in H1. apply N.eqb_eq in H2. subst. f_equal. apply IH. exact H3.
-Qed.
-Lemma norm_den A B r : run_eqb (napp A []) (napp B []) = true -> den A r = den B r.
-Proof.
-  intro H. apply run_eqb_eq in H.
+  intro H. apply runs_eqb_eq in H.
   rewrite <- (app_nil_r A), <- (app_nil_r B), <- !napp_den, H. reflexivity.
 Qed.
 Definition RRtr : list run := [(S0, 363226740); (S1, 6); (S0, 134217726); (S1, 6); (S0, 33554430); (S1, 6);
@@ -640,7 +626,7 @@ Definition RRAf : list run := [(S0, 516173897); (S1, 6); (S0, 536870760); (S1, 6
 Definition XA : list rt := enc ([2; 1; 1; 1; 1; 0; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1;
   0; 1; 0; 1; 0; 0; 0; 1; 0; 0; 0; 1; 0; 0; 0; 1; 0; 0; 0; 1; 0; 1; 2; 1; 0; 1; 2; 1; 0; 0; 0; 2; 0]%nat).
 Definition nA : N := 484302200%N.
-Lemma RRAf_norm : run_eqb (napp (RR0A ++ RRtr) []) (napp RRAf []) = true.
+Lemma RRAf_norm : runs_eqb (napp (RR0A ++ RRtr) []) (napp RRAf []) = true.
 Proof. vm_compute. reflexivity. Qed.
 Lemma cycBfull_sim : sim6 5654 (LBin 484302324) = (lm_out [] 156 XP t1 RRAf, 12437127550%N).
 Proof. vm_compute. reflexivity. Qed.
@@ -667,183 +653,14 @@ Proof.
 Qed.
 End lin3d1_cycle.
 
-Module lin3d20_drift.
-Import lin3b2_rle lin3d1_cycle.
-Fixpoint flatR (RR : list run) : list Sym :=
-  match RR with [] => [] | (b, k) :: R' => repeat b (N.to_nat k) ++ flatR R' end.
-Fixpoint rlenN (RR : list run) : N := match RR with [] => 0%N | (_, k) :: R' => (k + rlenN R')%N end.
-Lemma lpow_repeat (b : Sym) k : [b]^^k = repeat b k.
-Proof. induction k as [|k IH]; [reflexivity|]. cbn [repeat]. rewrite <- IH. reflexivity. Qed.
-Lemma den_flat RR : forall r, den RR r = flatR RR *> r.
-Proof.
-  induction RR as [|[b k] RR IH]; intro r; [reflexivity|].
-  cbn [den flatR]. rewrite IH, Str_app_assoc, lpow_repeat. reflexivity.
-Qed.
-Lemma flatR_len RR : N.of_nat (length (flatR RR)) = rlenN RR.
-Proof.
-  induction RR as [|[b k] RR IH]; [reflexivity|]. cbn [flatR rlenN].
-  rewrite length_app, repeat_length, Nat2N.inj_add, IH, N2Nat.id. reflexivity.
-Qed.
-Lemma rlen_B : (rlenN RR0B + 484302324 + 48 = rlenN (RR0A ++ RRtr))%N.
-Proof. vm_compute. reflexivity. Qed.
-End lin3d20_drift.
-
 Module lin3d24_leftend.
-Import lin3r_rules lin3r_round lin3t_round lin3b1_jump lin3b2_rle lin3b2_sim lin3c0_closure lin3c7_ovf lin3d1_sim6 lin3d1_cycle.
-Ltac nlia := change (@length Sym) with (@length sym) in *; lia.
-Definition Frame (c : Q * tape) (w : nat) (r : side) : Prop :=
-  exists q W h R, c = (q, (W *> 0inf, h, R *> r)) /\ W <> [] /\ last W S0 = S1 /\ length W + 1 + length R = w.
-Fixpoint lsw (K : list nat) : list sym := match K with [] => [] | t :: K' => [S0] ++ [S1]^^t ++ lsw K' end.
-Fixpoint Lc (K : list nat) : nat := match K with [] => 0 | t :: K' => S (t + Lc K') end.
-Lemma Lc_app A B : Lc (A ++ B) = Lc A + Lc B.
-Proof. induction A as [|t A IH]; [reflexivity|]. cbn. rewrite IH. lia. Qed.
-Lemma ls_lsw l K : ls l K = lsw K *> l.
-Proof. induction K as [|t K IH]; [reflexivity|]. cbn [ls lsw]. rewrite !Str_app_assoc, IH. reflexivity. Qed.
-Lemma len_lpow {A} (l : list A) n : length (l ^^ n) = n * length l.
-Proof. induction n as [|n IH]; [reflexivity|]. cbn [lpow]. rewrite length_app, IH. lia. Qed.
-Lemma len_lsw K : length (lsw K) = Lc K.
-Proof.
-  induction K as [|t K IH]; [reflexivity|].
-  change (lsw (t :: K)) with ([S0] ++ [S1]^^t ++ lsw K). rewrite !length_app, len_lpow, IH. cbn [Lc length]. lia.
-Qed.
-Lemma lsw_nonnil K t : lsw (K ++ [S t]) <> [].
-Proof. intro E. apply (f_equal (@length sym)) in E. rewrite len_lsw, Lc_app in E. cbn in E. lia. Qed.
-Lemma last_ones n : last ([S1]^^(S n)) S0 = S1.
-Proof. induction n as [|n IH]; [reflexivity|]. change ([S1]^^(S (S n))) with ([S1] ++ [S1]^^(S n)).
-  rewrite last_app' by (cbn; discriminate). exact IH. Qed.
-Lemma lsw_app A B : lsw (A ++ B) = lsw A ++ lsw B.
-Proof. induction A as [|t A IH]; [reflexivity|]. cbn [app lsw]. rewrite IH, !app_assoc. reflexivity. Qed.
-Lemma last_lsw K t : last (lsw (K ++ [S t])) S0 = S1.
-Proof. rewrite lsw_app. cbn [lsw]. rewrite app_nil_r, last_app' by (cbn; discriminate).
-  rewrite last_app' by (cbn; discriminate). apply last_ones. Qed.
-Theorem Frame_cfgR K n X (w : list sym) r : (exists K0 t, K = K0 ++ [S t]) \/ (K = [] /\ 1 <= n) ->
-  Frame (cfgR (ls 0inf K) n X (w *> r)) (Lc K + n + 4 + length (flat X) + length w) r.
-Proof.
-  intro HK. rewrite cfgR_eq. unfold base. rewrite ls_lsw.
-  exists C, ([S0; S0] ++ [S1]^^n ++ lsw K), S1, ([S0] ++ flat X ++ w). split; [|split; [|split]].
-  - cbn [Str_app]. rewrite !Str_app_assoc. reflexivity.
-  - discriminate.
-  - destruct HK as [(K0 & t & ->) | (-> & Hn)].
-    + rewrite !app_assoc, last_app' by apply lsw_nonnil.
-      apply last_lsw.
-    + cbn [lsw]. rewrite app_nil_r. destruct n as [|n]; [lia|].
-      rewrite last_app' by (cbn; discriminate). apply last_ones.
-  - rewrite !length_app, len_lpow, len_lsw. cbn. nlia.
-Qed.
-Theorem Frame_WS K os : (exists K0 t, K = K0 ++ [S t]) -> Frame (WS K os) (Lc K + 3) (objR os).
-Proof.
-  intros (K0 & t & ->). unfold WS, CHr. rewrite ls_lsw. cbn [rs rc].
-  exists C, (lsw (K0 ++ [S t])), S1, [S0; S0]. split; [|split; [|split]].
-  - reflexivity.
-  - apply lsw_nonnil.
-  - apply last_lsw.
-  - rewrite len_lsw. cbn. nlia.
-Qed.
-Definition PT (W : list rt) : Prop := exists W', W = Tp :: W' \/ W = T1 :: W'.
-Lemma len_flat_tl0 W : PT W -> length (flat W) = S (length (flat (tl0 W))).
-Proof. intros (W' & [-> | ->]); reflexivity. Qed.
-Lemma PT_wstep t W : PT (wstep t W).
-Proof. unfold wstep. destruct (t - 2) as [|k]; cbn [repeat app]; eexists; [right | left]; reflexivity. Qed.
-Lemma len_flat_wstep t W : 2 <= t -> PT W -> length (flat (wstep t W)) = t + 1 + length (flat W).
-Proof.
-  intros Ht HW.
-  assert (E : forall k, length (flat (repeat Tp k)) = k)
-    by (induction k as [|k IH]; [reflexivity | unfold flat in *; cbn [repeat flat_map rc app length]; nlia]).
-  rewrite (len_flat_tl0 W HW). unfold wstep, flat. rewrite flat_map_app, length_app.
-  cbn [flat_map rc app length]. fold (flat (repeat Tp (t - 2))). fold (flat (tl0 W)). rewrite E. nlia.
-Qed.
-Lemma len_fw A : forall W, Forall (le 2) A -> PT W ->
-  length (flat (tl0 (lin3w_episodes.fw A W))) = Lc A + length (flat (tl0 W)).
-Proof.
-  induction A as [|t A IH]; intros W HA HW; [reflexivity|]. inversion HA as [|? ? Ht HA']; subst.
-  change (lin3w_episodes.fw (t :: A) W) with (lin3w_episodes.fw A (wstep t W)).
-  rewrite (IH _ HA' (PT_wstep t W)).
-  pose proof (len_flat_wstep t W Ht HW) as H1. pose proof (len_flat_tl0 _ (PT_wstep t W)) as H2.
-  pose proof (len_flat_tl0 _ HW) as H3. cbn [Lc]. nlia.
-Qed.
-Theorem cells_tl0_fwp A : Forall (le 2) A -> length (flat (tl0 (fwp A))) = Lc A.
-Proof. intro HA. unfold fwp. rewrite (len_fw A [Tp] HA ltac:(exists (@nil rt); left; reflexivity)). cbn. nlia. Qed.
+Import lin3r_rules lin3r_round lin3t_round lin3b2_rle lin3b2_sim lin3c7_ovf lin3d1_sim6 lin3d1_cycle.
 Definition KA := map N.to_nat KA_N.
 Definition Aarr (r : side) : Q * tape := denoteF (lm_out [] 156 XP t1 RR0A) (lin3b2_rle.den RRtr r).
 Definition Bin (r : side) : Q * tape := denoteF (lm_out [] 156 XP t1 RR0B) ([0]^^(N.to_nat 484302324) *> r).
 Definition XAcfg (r : side) : Q * tape := cfgR (ls 0inf KA) (N.to_nat nA) XA (tc tE *> [0]^^6 *> r).
-Definition Barr (Atop : list nat) (os : list (nat * obj)) : Q * tape :=
-  denoteF (lm_out [] 156 XP t1 RR0B) (rs (tl0 (fwp Atop)) (objR os)).
-Definition rl (RR : list run) : nat := N.to_nat (lin3d20_drift.rlenN RR).
-Lemma len_flatR RR : length (lin3d20_drift.flatR RR) = rl RR.
-Proof. unfold rl. rewrite <- lin3d20_drift.flatR_len. nlia. Qed.
-Definition wA : nat := 156 + 4 + length (flat XP) + 1 + rl RR0A + rl RRtr.
-Definition wX : nat := Lc KA + N.to_nat nA + 4 + length (flat XA) + 6.
-Definition wW (Atop : list nat) : nat := Lc (Atop ++ KA) + 3.
-Definition wB (Atop : list nat) : nat := 156 + 4 + length (flat XP) + 1 + rl RR0B + Lc Atop.
-Lemma KA_split : exists K0 t, KA = K0 ++ [S t].
-Proof.
-  exists (map N.to_nat (removelast KA_N)), (N.to_nat 516174179%N). unfold KA.
-  assert (E : KA_N = removelast KA_N ++ [516174180%N]) by (vm_compute; reflexivity).
-  rewrite E at 1. rewrite map_app. cbn [map]. rewrite <- N2Nat.inj_succ. reflexivity.
-Qed.
-Theorem Frame_Aarr r : Frame (Aarr r) wA r.
-Proof.
-  unfold Aarr. rewrite lm_out_denF. cbn [lin3b2_rle.den]. rewrite !lin3d20_drift.den_flat.
-  rewrite <- !Str_app_assoc, <- !app_assoc. change 0inf with (ls 0inf []).
-  replace wA with (Lc [] + N.to_nat 156 + 4 + length (flat XP) + length (tc t1 ++ lin3d20_drift.flatR RR0A ++ lin3d20_drift.flatR RRtr)).
-  - apply (Frame_cfgR [] (N.to_nat 156) XP (tc t1 ++ lin3d20_drift.flatR RR0A ++ lin3d20_drift.flatR RRtr) r). right. split; [reflexivity | cbn; nlia].
-  - rewrite !length_app, !len_flatR. unfold wA. cbn [Lc tc length]. nlia.
-Qed.
-Theorem Frame_XA r : Frame (XAcfg r) wX r.
-Proof.
-  unfold XAcfg. rewrite <- !Str_app_assoc.
-  replace wX with (Lc KA + N.to_nat nA + 4 + length (flat XA) + length (tc tE ++ [0]^^6)).
-  - apply (Frame_cfgR KA (N.to_nat nA) XA (tc tE ++ [0]^^6) r). left. exact KA_split.
-  - rewrite length_app, len_lpow. unfold wX. cbn. nlia.
-Qed.
-Theorem Frame_WS_KA Atop os : Frame (WS (Atop ++ KA) os) (wW Atop) (objR os).
-Proof.
-  unfold wW. apply Frame_WS. destruct KA_split as (K0 & t & E). exists (Atop ++ K0), t.
-  rewrite E, app_assoc. reflexivity.
-Qed.
-Theorem Frame_Barr Atop os : Forall (le 2) Atop -> Frame (Barr Atop os) (wB Atop) (objR os).
-Proof.
-  intro HA. unfold Barr. rewrite lm_out_denF. cbn [lin3b2_rle.den]. rewrite lin3d20_drift.den_flat, rs_flat.
-  rewrite <- !Str_app_assoc, <- !app_assoc. change 0inf with (ls 0inf []).
-  replace (wB Atop) with (Lc [] + N.to_nat 156 + 4 + length (flat XP) +
-                          length (tc t1 ++ lin3d20_drift.flatR RR0B ++ flat (tl0 (fwp Atop)))).
-  - apply (Frame_cfgR [] (N.to_nat 156) XP (tc t1 ++ lin3d20_drift.flatR RR0B ++ flat (tl0 (fwp Atop))) (objR os)). right. split; [reflexivity | cbn; nlia].
-  - rewrite !length_app, len_flatR, cells_tl0_fwp by exact HA. unfold wB. cbn [Lc tc length]. nlia.
-Qed.
-Lemma flat_XA_len : length (flat XA) = 223.  Proof. vm_compute. reflexivity. Qed.
-Lemma rl_B : (rl RR0A + rl RRtr = rl RR0B + N.to_nat 484302324 + 48)%nat.
-Proof.
-  unfold rl. pose proof lin3d20_drift.rlen_B as H.
-  assert (E : lin3d20_drift.rlenN (RR0A ++ RRtr) = (lin3d20_drift.rlenN RR0A + lin3d20_drift.rlenN RRtr)%N).
-  { vm_compute. reflexivity. }
-  rewrite E in H. nlia.
-Qed.
-Lemma Frame_shift c w (z : list Sym) r : Frame c w (z *> r) -> Frame c (w + length z) r.
-Proof.
-  intros (q & W & h & R & E & H1 & H2 & H3). exists q, W, h, (R ++ z). rewrite Str_app_assoc.
-  split; [exact E|]. split; [exact H1|]. split; [exact H2|]. rewrite length_app. nlia.
-Qed.
-Theorem Frame_Aarr10 r : Frame (Aarr ([0]^^10 *> r)) (wA + 10) r.
-Proof. change 10 with (length ([0]^^10 : list Sym)) at 2. apply Frame_shift, Frame_Aarr. Qed.
-Theorem A_half_width Atop : (Z.of_nat (wA + 10) - Z.of_nat wX + Z.of_nat (wW Atop) - Z.of_nat (wB Atop) = -48)%Z.
-Proof.
-  unfold wA, wX, wW, wB. rewrite Lc_app, flat_XA_len. pose proof rl_B.
-  assert (EA : Z.of_nat (N.to_nat nA) = 484302200%Z) by (rewrite N_nat_Z; reflexivity). nlia.
-Qed.
-Theorem leftend_A_half :
-  (forall r, Aarr ([0]^^10 *> r) -[tm]->+ XAcfg r) /\
-  (forall Atop os, Forall (le 2) Atop -> WS (Atop ++ KA) os -[tm]->+ Barr Atop os) /\
-  (forall r, Frame (Aarr ([0]^^10 *> r)) (wA + 10) r) /\ (forall r, Frame (XAcfg r) wX r) /\
-  (forall Atop os, Frame (WS (Atop ++ KA) os) (wW Atop) (objR os)) /\
-  (forall Atop os, Forall (le 2) Atop -> Frame (Barr Atop os) (wB Atop) (objR os)) /\
-  (forall Atop, (Z.of_nat (wA + 10) - Z.of_nat wX + Z.of_nat (wW Atop) - Z.of_nat (wB Atop) = -48)%Z).
-Proof.
-  split; [intro r; exact (cycA_full r)|].
-  split; [intros Atop os HA; exact (arrive_KA Atop os HA)|].
-  split; [exact Frame_Aarr10|]. split; [exact Frame_XA|]. split; [exact Frame_WS_KA|].
-  split; [exact Frame_Barr|]. exact A_half_width.
-Qed.
+Theorem leftend_A r : Aarr ([0]^^10 *> r) -[tm]->+ XAcfg r.
+Proof. exact (cycA_full r). Qed.
 End lin3d24_leftend.
 
 Module lin3d1_left.
@@ -852,20 +669,15 @@ Proof. rewrite N2Nat.inj_add, Nat2N.id. reflexivity. Qed.
 End lin3d1_left.
 
 Module lin3d1_level2.
-Import Individual62 ES_v3 lin3r_rules lin3r_round lin3t_round lin3t_lang lin3b1_jump lin3b2_rle lin3b2_sim lin3b2_walk lin3c7_ovf lin3d1_sim6
- lin3d1_cycle lin3d1_left List Arith Lia NArith PArith Bool ListNotations.
-Definition q_eqb (a b : Q) : bool :=
-  match a, b with A, A | B, B | C, C | D, D | E, E | F, F => true | _, _ => false end.
-Lemma q_eqb_eq a b : q_eqb a b = true -> a = b.
-Proof. destruct a, b; cbn; congruence. Qed.
+Import lin3r_rules lin3r_round lin3t_round lin3t_lang lin3b1_jump lin3b2_rle lin3b2_sim lin3b2_walk lin3c7_ovf lin3d1_sim6 lin3d1_cycle lin3d1_left.
 Definition cfg_neqb (c c' : rcfg) : bool :=
   let '(q, LL, s, RR) := c in let '(q', LL', s', RR') := c' in
-  q_eqb q q' && sym_eqb s s' && run_eqb (napp LL []) (napp LL' []) && run_eqb (napp RR []) (napp RR' []).
+  q_eqb q q' && sym_eqb s s' && runs_eqb (napp LL []) (napp LL' []) && runs_eqb (napp RR []) (napp RR' []).
 Lemma cfg_neqb_den c c' r : cfg_neqb c c' = true -> denoteF c r = denoteF c' r.
 Proof.
   destruct c as [[[q LL] s] RR], c' as [[[q' LL'] s'] RR']. cbn [cfg_neqb]. intro H.
   apply andb_prop in H as [H H4]. apply andb_prop in H as [H H3]. apply andb_prop in H as [H1 H2].
-  apply q_eqb_eq in H1. apply sym_eqb_true in H2. subst.
+  apply q_eqb_true in H1. apply sym_eqb_true in H2. subst.
   rewrite !denoteF_eq, (norm_den LL LL' 0inf H3), (norm_den RR RR' r H4). reflexivity.
 Qed.
 Definition VD : list rt := concat (repeat [T1; T0] 26) ++ [T1; T1; T1; T1; T0; T0; T0].

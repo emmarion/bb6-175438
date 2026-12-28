@@ -65,8 +65,6 @@ Proof.
   - cbn [length] in Hc. change (Z.of_nat 0) with 0 in Hc. rewrite !Z.pow_0_r in Hc. constructor; [lia|constructor].
   - cbn [Geo] in HG. destruct HG as [H1 H2].
     cbn [length] in Hc. rewrite Nat2Z.inj_succ, !Z.pow_succ_r in Hc by lia.
-    assert (Hp : 0 < 256 ^ Z.of_nat (length rs)) by (apply Z.pow_pos_nonneg; lia).
-    assert (Hq : 0 < 1021 ^ Z.of_nat (length rs)) by (apply Z.pow_pos_nonneg; lia).
     set (a := 1021 ^ Z.of_nat (length rs)) in *. set (b := 256 ^ Z.of_nat (length rs)) in *.
     assert (Hc2 : a * vv cr r2 <= b * M).
     { assert (256 * (a * vv cr r2) <= 256 * (b * M)); [|lia].
@@ -101,5 +99,3 @@ Proof.
     rewrite IH. replace (256 * (1021 ^ Z.of_nat j * vv cr r2)) with (1021 ^ Z.of_nat j * (256 * vv cr r2)) by ring.
     rewrite H1. ring.
 Qed.
-Lemma pw_split a (j k : nat) : a ^ Z.of_nat (j + k) = a ^ Z.of_nat j * a ^ Z.of_nat k.
-Proof. rewrite Nat2Z.inj_add, Z.pow_add_r by lia. reflexivity. Qed.

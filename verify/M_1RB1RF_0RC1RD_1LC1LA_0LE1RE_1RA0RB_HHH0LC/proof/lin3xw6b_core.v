@@ -51,13 +51,9 @@ Definition lowT (a Y u:Z) : Z := 5760*(a*a)*Y-240*a*Y-1440*a-12*Y-3840*u-876.
 Definition DT (a Y u:Z) : Z := 1536*(a*a*a)*(75*Y-16*a)+lowT a Y u.
 Lemma a_ge : 1048576<=a.
 Proof. unfold a. change 1048576 with (2^20). apply Z.pow_le_mono_r;lia. Qed.
-Lemma v_ge : 16<=2^v.
-Proof. change 16 with (2^4). apply Z.pow_le_mono_r;lia. Qed.
-Lemma y_ge : 2^v<=Y.
-Proof. unfold Y. pose proof v_ge. pose proof (mle 1 c (2^v) ltac:(lia) C1). lia. Qed.
 Lemma low_bounds : 0<=lowT a Y u<=1250*(a*a*a).
 Proof using P20 V4 VP C1 Lo Hi U.
- pose proof a_ge as A. pose proof y_ge as Yg. pose proof v_ge as Vg. unfold lowT.
+ pose proof a_ge as A. unfold lowT.
  assert (B2:16*a<=Y*a) by (apply mle;lia).
  assert (B1:1048576*(Y*a)<=a*(Y*a)) by (apply mle;[pose proof (mle 0 Y a);lia|lia]).
  assert (B3:300*Y*(a*a)<65*a*(a*a)) by (apply Z.mul_lt_mono_pos_r;[pose proof (mle 1048576 a a);lia|lia]).
@@ -110,7 +106,7 @@ Proof using P20 V4 VP C1 Lo Hi U.
    assert (Eq4:QQ=4^(2*m)) by (rewrite EQQ;change 4 with (2^2);rewrite <-Z.pow_mul_r by (clear - G0 M0 P20 V4 VP g;lia);f_equal;ring).
    rewrite Et in Eq4. fold a in Es.
    unfold N. rewrite Eq4. destruct Es as [Es|Es];rewrite Es.
-   - replace ((3*s+1)*(1+64*(3*t+1))-300*(3*t+1)*Y) with (3*(65*s+192*s*t+64*t-100*(3*t+1)*Y+21)+2) by ring. lia.
+   - replace ((3*s+1)*(1+64*(3*t+1))-300*(3*t+1)*Y) with (3*(65*s+192*s*t+64*t-100*(3*t+1)*Y+21)+2) by ring. clear;lia.
    - replace ((3*s+2)*(1+64*(3*t+1))-300*(3*t+1)*Y) with (3*(65*s+192*s*t+128*t-100*(3*t+1)*Y+43)+1) by ring. lia. }
  destruct Ndiv as (z & Ez).
  assert (Zn:z<>0) by (intro Z0;apply Nnz;rewrite Ez,Z0;ring).
@@ -133,18 +129,17 @@ Proof using P20 V4 VP C1 Lo Hi U.
  { intro D0. destruct NG as [NG|NG];[(clear - A A3 EQ Ez G G0 Gp N NG Nnz P2 P20 PG Q1 QQ V4 Zn a g;lia)|]. exfalso.
    assert (0<d*Q) by (apply Z.mul_pos_pos;lia). pose proof (NG2 NG). (clear - A A3 EQ Ez G G0 Gp H H0 Id N NG Nnz P2 P20 P4 P5 P6 PG Q1 QQ V4 Zn a g lw; lia). }
  split;[|split].
- - intro D0. pose proof (Nneg D0) as NP.
-   assert (E0:4*QQ*(75*Y-16*a)<a) by (unfold N in NP;lia).
+ - intro D0.
    assert (E2:2^v<=75*Y-16*a).
    { pose proof (pow_split 2 v P ltac:(lia) VP) as Ea. fold a in Ea.
      assert (75*Y-16*a=2^v*(75*c-16*2^(P-v))) by (unfold Y;rewrite Ea;ring).
      assert (0<2^v) by (apply Z.pow_pos_nonneg;lia).
      destruct (mul_ge_one (2^v) (75*c-16*2^(P-v)) H0 ltac:(intro E;rewrite E in H;(clear - H Hi N Y a; lia)));(first [clear - A3 Ea H1 Hi N QQ Y a; lia | clear - A3 Ea H1 N QQ Y a; lia | lia]). }
-   assert (E3:4*QQ*2^v<a) by (pose proof (mle (2^v) (75*Y-16*a) (4*QQ) ltac:((clear - A A3 D0 EQ Ez G G0 Id N NG Nneg Nnz P20 P3 P4 QQ V4 a g lw; lia)) E2);(clear - A A3 D0 EQ Ez G G0 G8 Gp H Id N NG NG2 Nneg Nnz P2 P20 P4 P5 P6 PG Q1 QQ QQ1 V4 Y Zn a g lw; lia)).
+   assert (E3:4*QQ*2^v<a) by (pose proof (mle (2^v) (75*Y-16*a) (4*QQ) ltac:((clear - EQ;lia)) E2);(clear - Q1 Id NG P2 P4 P5 P6 NG2 D0 H;lia)).
    assert (E4:2^(4*m+v+2)<2^P).
    { replace (4*m+v+2) with (4*m+(v+2)) by ring. rewrite Z.pow_add_r,Z.pow_add_r by (first [clear - A A3 D0 EQ Ez G G0 Gp Id M0 N NG NG2 Nneg Nnz P2 P20 P4 P5 P6 PG Q1 QQ V4 VP Zn a g lw; lia | clear - V4; lia | clear; lia | lia]). rewrite <-EQQ. change (2^2) with 4. fold a. lia. }
    apply Z.pow_lt_mono_r_iff in E4;lia.
- - intro D0. pose proof (Nneg D0) as NP. assert (G<=N) by (destruct NG;(clear - A A3 D0 EQ Ez G G0 H Id N NG2 Nneg Nnz P2 P20 P4 P5 P6 Q1 QQ V4 a g lw;lia)). pose proof (PG H).
+ - intro D0. assert (G<=N) by (destruct NG;(clear - A A3 D0 EQ Ez G G0 H Id N NG2 Nneg Nnz P2 P20 P4 P5 P6 Q1 QQ V4 a g lw;lia)). pose proof (PG H).
    apply (Z.mul_le_mono_pos_r _ _ Q);(clear - A A3 D0 EQ G G0 H H0 Id N NG NG2 Nneg Nnz P2 P20 P3 P5 Q1 QQ V4 a g lw;lia).
  - intro D0. destruct NG as [NG|NG].
    + exfalso. pose proof (PG NG). assert (d*Q<=0) by (pose proof (mle d 0 Q ltac:(lia) D0);lia). (clear - A A3 EQ G G0 H H0 Id N NG Nnz P2 P20 P3 Q1 QQ V4 a g lw; lia).
@@ -156,7 +151,6 @@ Theorem sliver m d Q S n V : 0<=m -> 4*m+v+3<=P -> Q=2^(2*m) -> 45*d=24*S+150-Q*
 Proof using P20 V4 VP C1 Lo Hi U.
  intros M0 Mv EQ Hd (s & Es) (x & Ex) Nb Bq (R1 & R2).
  destruct D_mod as (K & EK).
- assert (Q1:1<=Q) by (rewrite EQ;change 1 with (2^0);apply Z.pow_le_mono_r;lia).
  assert (Mp:0<2^v) by (apply Z.pow_pos_nonneg;lia).
  assert (ET:150+Q*(3840*u+876)-15*(3*d-8*V)=2^v*(120*x-24*s+Q*K)).
  { assert (E1:DT a Y u=2^v*K-3840*u-876) by lia. rewrite E1 in Hd. rewrite Es in Hd. rewrite Ex. lia. }

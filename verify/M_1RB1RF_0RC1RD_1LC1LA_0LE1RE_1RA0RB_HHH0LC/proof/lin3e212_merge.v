@@ -1,13 +1,13 @@
-From L3 Require Import b2_to_e25_far2 b2_to_r6_sym c0_to_c0_closure c3_to_d28_climb d0_to_e12_ret d28_to_d44_partial d31_to_e16_pi d40_to_r20_jumpc
- e115_to_e362_gate e12_to_e17_bval e17_to_f74_low e27_to_e28_merge e27_to_xv8_fall e35_to_e702_cancel e36_to_e78_old e39_to_e365_tight e83_to_e89_tokj
- e89_to_e701_range e92_to_e509_factor.
+From L3 Require Import b2_to_s3_walk c4_to_e30_gen d0_to_e18_cycle d18_to_d26_hand d25_to_s5_absorb e115_to_e211_gate e15_to_e17_bval
+ e21_to_e196_balance e27_to_e38_up e28_to_e28_merge e35_to_e702_origin e38_to_e239_charge e78_to_e89_e83 e83_to_e105_model e89_to_e493_accept
+ e89_to_e701_range e9_to_e16_pi r2_to_r6_sym r_to_t_count.
 From BusyCoq Require BB62 Helper TM.
 From Coq Require Import Lia.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3e35_kap.
 Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3d25_train lin3d28_dd lin3r13_psi lin3e17_val lin3e35_kap.
 From Coq Require Import List Arith NArith ZArith Bool.
-From L3 Require lin3e36_res lin3e9_unit lin3e9_inv.
+From L3 Require lin3e9_inv.
 Import lin3e36_res lin3e78_old lin3e36_resK lin3e16_res lin3e13_turn lin3e9_unit lin3e9_inv lin3e83_law lin3r19_jump lin3e89_pop lin3e89_climb
  lin3e92_crossz lin3e92_climb lin3e20_asc lin3e20_zone.
 From Coq Require Import Znumtheory Zpow_facts.
@@ -59,7 +59,7 @@ Proof.
   assert (Hb : (bOf (S P) sf <= N.of_nat g)%N) by lia.
   assert (EN : (N.of_nat g - bOf (S P) sf)%N = Z.to_N r') by lia.
   rewrite <- EN in HL.
-  pose proof (e9_unit P HP sf nf (N.of_nat g) Gx l Rr Hsf Hb HL HGx) as U. cbv zeta in U. rewrite EN, Err in U.
+  pose proof (lin3e15_inst.e9_unit P HP sf nf (N.of_nat g) Gx l Rr Hsf Hb HL HGx) as U. cbv zeta in U. rewrite EN, Err in U.
   fold s1 n1 in U. destruct U as (Hs1 & _ & HU & HbO & Run2). rewrite Z2N.id in HU, HbO by lia.
   pose proof (KR_KU P HP) as EKU.
   split; [lia|]. split; [exact Hs1|]. split; [lia|]. split; [exact HbO|]. split; [lia|].
@@ -106,7 +106,7 @@ Proof.
   assert (S1 : psi (FO (S P) tE) (LpN (S P) + 1) - psi (FO (S P) tE) 0 + Z.of_nat (lin3s3_fdesc.usedEndF (S P) t1) + Z.of_nat (cQ (S P)) < KR P - 4 * r).
   { revert Hh Hb4.
     generalize (psi (FO (S P) tE) (LpN (S P) + 1) - psi (FO (S P) tE) 0 + Z.of_nat (lin3s3_fdesc.usedEndF (S P) t1) + Z.of_nat (cQ (S P))), (4 ^ Z.of_nat P), (KR P).
-    intros. clear - HGx HP Hb4 Hh Hrs r;lia. }
+    intros. clear - HGx HP Hb4 Hh Hr0 Hrs r;lia. }
   assert (S3 : 0 <= 2 * 4 ^ Z.of_nat (S P) - (KR P + Cw (S P) true) + Z.of_N (6 * LpN P - 6) + 4 * r <= 4 ^ Z.of_nat P) by (rewrite ED; (clear - HGx HP Hb4 Hr0 Hrs r;lia)).
   fold r in Hrs.
   assert (Hwin' : mwin true P (ka + 4) jw (Z.to_N ((2 * 4 ^ Z.of_nat (S P) - (KR P + Cw (S P) true) + Z.of_N (6 * LpN P - 6) + 4 * c6) mod 4 ^ Z.of_nat (S (S jw)))) = true)

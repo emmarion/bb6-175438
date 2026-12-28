@@ -1,12 +1,10 @@
-From L3 Require Import b2_to_e25_far2 c0_to_c0_closure d28_to_d44_partial e12_to_e17_bval e48_to_e88_norm e51_to_e93_frz e82_to_e90_run
- e86_to_e90_vfin e90_endd_to_res.
+From L3 Require Import b2_to_s3_walk d25_to_s5_absorb e0_to_e0_fastphi e15_to_e17_bval e17_to_e54_endl e54_to_e90_res r_to_t_count.
 From BusyCoq Require BB62 Helper.
-From L3 Require lin3e0_fastphi.
 From Coq Require Import Lia.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3k_phi lin3b1_jump lin3e15_psi lin3e82_word lin3e86_obj lin3e51_wake lin3e51_wakef.
-Import lin3t_round lin3k_phi lin3b1_jump lin3c3_marker lin3d28_dd lin3e50_btrain lin3e15_psi lin3e17_val lin3e17_any lin3e82_tok lin3e82_word
- lin3e86_obj lin3e86_ogo lin3e88_pure lin3e51_wake lin3e51_wakef lin3e51_sweepv lin3e51_vseg lin3e90_v1 lin3e90_endd lin3e90_res lin3e93_frz.
+From L3 Require lin3k_phi lin3b1_jump lin3e15_psi lin3e82_tok lin3e82_word lin3e86_obj.
+Import lin3t_round lin3k_phi lin3b1_jump lin3c3_marker lin3d28_dd lin3e50_btrain lin3e15_psi lin3e17_val lin3e17_any lin3e82_tok lin3e82_word lin3e86_obj
+ lin3e86_ogo lin3e88_pure lin3e51_wake lin3e51_wakef lin3e51_sweepv lin3e90_v1 lin3e90_endd lin3e90_res lin3e93_frz.
 From Coq Require Import List Arith NArith ZArith Bool.
 Import ListNotations.
 Local Open Scope nat_scope.
@@ -36,7 +34,7 @@ Definition bres (Iv : Z) : nat := Z.to_nat ((- Iv) mod 4).
 Definition lval (Hd : list nat) (q : nat) (Iv : Z) : Z := (Iv + Z.of_nat (bres Iv) + hv Hd * p4 (S q))%Z.
 Lemma bres_spec Iv : exists d, (- Iv = 4 * d + Z.of_nat (bres Iv))%Z /\ bres Iv < 4.
 Proof.
-  unfold bres. pose proof (Z.mod_pos_bound (- Iv) 4 ltac:(lia)) as HB. pose proof (Z_div_mod_eq_full (- Iv) 4) as HD.
+  unfold bres.
   exists ((- Iv) / 4)%Z. split; lia.
 Qed.
 Lemma Ew4 w : exists a, (Ew w = 4 * a)%Z.
@@ -55,7 +53,7 @@ Lemma head_of Z h E : okG Z -> (1 <= idx Z)%N -> h <= 1 -> Eh [h] Z = E ->
 Proof.
   intros HZ HI Hh HE. unfold Eh, hv in HE. pose proof (Ew_ub Z) as HU.
   destruct (okG_blk Z HZ) as (Hf & _ & _). pose proof (idx3 Z Hf) as E3. rewrite Ew_Ev in E3. pose proof (cellsW_le Z) as HC.
-  pose proof (p4pos (S (length Z))) as HP. split; intro H; h01 h; lia.
+  split; intro H; h01 h; lia.
 Qed.
 Definition vmk (s : sst) (h : N) : option sst :=
   let '(k, Hd, q, Iv) := s in
@@ -110,9 +108,6 @@ Proof.
 Qed.
 Lemma len_ne (Z X : list ps) j : length Z = j + length X -> X <> [] -> Z <> [].
 Proof. intros LZ HX E. subst Z. destruct X; [congruence|cbn [length] in LZ; lia]. Qed.
-Ltac mkmid h := let c := fresh in let r := fresh in intros c r;
-  destruct (Nat.le_gt_cases c (N.to_nat h)) as [?|?]; [left|right; lia];
-  replace (N.to_nat h) with (c + (N.to_nat h - c)) at 1 by lia; rewrite zsplit; reflexivity.
 Fixpoint vtrain (s : sst) (hs : list N) : option sst :=
   match hs with [] => Some s | h :: t => match vmk s h with Some s1 => vtrain s1 t | None => None end end.
 Definition endc (o : bool) : list Sym := if o then Dd else Db.
@@ -188,9 +183,5 @@ Definition vobj (s : sst) (o : sobj) : option sst :=
                | None => None
                end
   end.
-Fixpoint vtrainD (s : sst) (q0 m : nat) : option sst :=
-  match m with O => Some s | S m' => match vmk s (6 * lin3e0_fastphi.LpF (q0 + m')) with Some s1 => vtrainD s1 q0 m' | None => None end end.
-Lemma vtrainD_eq q0 m : forall s, vtrainD s q0 m = vtrain s (dsegN q0 m).
-Proof. induction m as [|m IH]; intro s; [reflexivity|]. cbn [vtrainD dsegN vtrain]. destruct (vmk s _); [apply IH|reflexivity]. Qed.
 Lemma vtrain_app a : forall s b, vtrain s (a ++ b) = match vtrain s a with Some s1 => vtrain s1 b | None => None end.
 Proof. induction a as [|h a IH]; intros s b; [reflexivity|]. cbn [app vtrain]. destruct (vmk s h); [apply IH|reflexivity]. Qed.

@@ -1,4 +1,4 @@
-From L3 Require Import e26_to_e485_digits e27_to_xv8_fall e33_to_e115_p10 e33_to_e36_yz e83_to_e89_tokj e89_to_e701_range e92_to_e509_factor.
+From L3 Require Import c4_to_e30_gen e26_to_e34_link e35_to_e702_origin e37_to_e127_toti e83_to_e105_model e89_to_e493_accept e89_to_e701_range.
 From Coq Require Import Lia.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require Import lin3e35_kap.
@@ -91,7 +91,6 @@ Proof.
   set (p := pK ka) in *. pose proof (lin3e92_crossz.pK_big ka ltac:(lia)) as Hp. fold p in Hp.
   set (e := 4 * Z.of_nat i - 6 - 8 * Z.of_nat (j - 2)) in *.
   set (n := Z.of_nat (j - 2)).
-  assert (Hn : 0 <= n) by (unfold n; lia).
   assert (HY : Yq ka i j <= 2 ^ (2 * Z.of_nat ka + 16 + 10 * n + e)).
   { unfold Yq. rewrite p2_pow. fold n e.
     assert (H1 : cqK ka <= 2 ^ (2 * Z.of_nat ka + 5)).
@@ -99,8 +98,6 @@ Proof.
       assert (64 <= 2 ^ (2 * Z.of_nat ka)) by (change 64 with (2 ^ 6); apply (lin3e92_crossz.pow2_le ka Hk); lia). change (2 ^ 5) with 32. lia. }
     assert (H2 : 1021 ^ n <= 2 ^ (10 * n)).
     { rewrite Z.pow_mul_r by lia. change (2 ^ 10) with 1024. apply Z.pow_le_mono_l. lia. }
-    assert (H3 : 0 < 2 ^ e) by (apply Z.pow_pos_nonneg; lia).
-    assert (H4 : 0 < 1021 ^ n) by (apply Z.pow_pos_nonneg; lia).
     assert (H5 : 0 < cqK ka) by (unfold cqK, uK; assert (0 < 4 ^ Z.of_nat ka) by (apply Z.pow_pos_nonneg; lia); lia).
     replace (2 ^ (2 * Z.of_nat ka + 16 + 10 * n + e)) with (2 ^ 11 * 2 ^ (2 * Z.of_nat ka + 5) * 2 ^ (10 * n) * 2 ^ e)
       by (rewrite <- !Z.pow_add_r by (clear - He Hk e n;lia); f_equal; ring).

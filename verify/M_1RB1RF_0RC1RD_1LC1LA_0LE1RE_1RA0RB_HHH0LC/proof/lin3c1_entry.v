@@ -1,4 +1,4 @@
-From L3 Require Import c0_to_c0_closure s_collision_to_shed.
+From L3 Require Import r_to_t_count s_frame_to_shed.
 From BusyCoq Require BB62 Helper TM.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump.
@@ -55,7 +55,7 @@ Proof.
     + cbn [rndc Vz length baseZ]. lia.
     + rewrite (Hgen Hx). pose proof (rndc_len cin w) as HL.
       destruct (rndc cin w) as [[w' c] e]. cbn [fst snd] in *.
-      cbn [Vz length]. rewrite HL, IH, Lp_S_Z. set (l := Z.of_nat (Lp (length w))).
+      cbn [Vz length]. rewrite HL, IH, Lp_S_Z.
       destruct x; try congruence; destruct c; cbn [pre pinc cy baseZ]; lia.
 Qed.
 Theorem rnd_V w : Vz (r1 w) = (Vz w - 1 + (if cr w then Z.of_nat (Lp (length w)) else 0))%Z.
@@ -120,7 +120,7 @@ Proof.
   - rewrite r1_b. apply canon_cons; [exact Hs | tauto].
   - rewrite (r1_cons x s Hx). destruct Hs as (sg & Hsg & ->).
     destruct (rnd_blk p sg Hsg) as [e He]. unfold cr, r1. rewrite He. cbn [fst snd]. unfold predw.
-    pose proof (Lp_pos p) as Hl. cbn [Lp]. set (l := Lp p) in *.
+    cbn [Lp]. set (l := Lp p) in *.
     destruct (Nat.eqb_spec sg 0) as [->|H0]; destruct x; try congruence; cbn [pre pinc].
     + exists (3 * l + 1). split; [cbn [Lp] in *; lia|]. rewrite blkS_B by lia. fold l. do 2 f_equal; lia.
     + exists (2 * l + 1). split; [cbn [Lp] in *; lia|]. rewrite blkS_b by lia. fold l. reflexivity.
@@ -287,7 +287,6 @@ Proof.
     - pose proof (no_carry_iff w HV) as H1. fold P in H1. lia. }
   split; [exact Hcc|].
   destruct (entry_exact w P (le_n _)) as (rho & Hr & HE & HZ). fold P in Hr, HE, HZ.
-  pose proof (Lp_pos P) as HL.
   destruct (Nat.eq_dec (h + ccount P w) 1) as [E1|E1].
   - exists (S rho). split; [lia|]. split.
     + rewrite Nat2Z.inj_succ, HZ. assert (Z.of_nat (ccount P w) = 1 - Z.of_nat h)%Z by lia. nia.

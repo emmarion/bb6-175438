@@ -1,4 +1,4 @@
-From L3 Require Import c0_to_c0_closure.
+From L3 Require Import r_to_t_count.
 From BusyCoq Require BB62 Helper TM.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3r_rules lin3r_round lin3k_phi.
@@ -315,7 +315,6 @@ Proof. induction p as [|p IH]; [reflexivity|]. cbn [LpN Lp]. rewrite IH. lia. Qe
 Lemma blkN_eq p : forall rho, blkN p (N.of_nat rho) = blk p rho.
 Proof.
   induction p as [|p IH]; intro rho; [reflexivity|]. cbn [blkN blk]. rewrite LpN_eq.
-  set (l := Lp p).
   repeat match goal with
   | |- context [N.eqb ?a ?b] => let E := fresh in destruct (N.eqb_spec a b) as [E|E]
   | |- context [N.leb ?a ?b] => let E := fresh in destruct (N.leb_spec a b) as [E|E]

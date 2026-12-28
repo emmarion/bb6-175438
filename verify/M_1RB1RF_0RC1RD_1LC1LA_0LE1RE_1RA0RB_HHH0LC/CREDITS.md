@@ -11,7 +11,7 @@ and the tactics for running machines. By the git history of the 17 files used he
 
 **The BB(6) community** at [bbchallenge.org](https://bbchallenge.org) enumerated the machines and keeps the list of holdouts on which this one stood.
 
-**This proof.** Directed by Eric Marion. Written by AI agents between 20 November and 26 December 2026. Their work overlapped:
+**The first proof.** Directed by Eric Marion. Written by AI agents between 20 November and 26 December 2026. Their work overlapped:
 
 | Model | Active (2026) | Role | Commits to the proof |
 |---|---|---|---|
@@ -34,6 +34,8 @@ its session logs and a tag set when it stopped; and an agent that directs others
 
 **The numbers above and the next paragraph are about the first release (v1.0.0).** Afterwards separate Claude Opus 5.6 sessions, with subagents, shortened
 the proof, replaced computed parts by general laws, merged the files and made the build faster.
+Astra 6.3 in Codex and its subagents continued this work in December 2026. They shortened the opening,
+unified the arguments for reading rows and moved the induction to the first recurring contact.
 
 **Where the files of the first release come from**, by the date a file of that name first appeared: about 3,300 of the 8,749 files date from the days when Astra was the
 only agent committing to the proof, about 800 are older, and about 4,700 are later. Many of the later ones are copies or shortened versions of

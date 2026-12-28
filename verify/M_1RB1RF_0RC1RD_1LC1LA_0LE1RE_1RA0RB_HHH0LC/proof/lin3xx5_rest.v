@@ -1,10 +1,9 @@
-From L3 Require Import e105_to_e707_train e115_to_e362_gate e12_to_e17_bval e184_to_e227_upper e222_to_e364_carry e26_to_e485_digits
- e308_factor_to_test e30_to_e40_chk e33_to_e115_p10 e39_to_w08_pow e714_to_x04_gap e83_to_e89_tokj e89_to_e701_range e92_to_e509_factor
- f14_to_v04_gain v04_band_to_bsite.
+From L3 Require Import e15_to_e17_bval e206_to_e618_low e20_to_xh4_ser e210_to_e690_price e221_to_e308_gate e331_to_e709_stage e33_to_e509_amount
+ e35_to_e702_origin e37_to_e127_toti e39_to_w48_pow e83_to_e105_model e89_to_e493_accept e89_to_e701_range e9_to_e16_pi.
 From Coq Require Import List Arith Lia ZArith NArith.
-From L3 Require lin3e35_kap lin3e9_unit lin3e93_sweep.
-Import lin3e35_kap lin3e37_lean lin3e222_guard lin3e222_pair lin3e92_inv lin3e92_crossz lin3e308_gate lin3e701_range lin3e83_law lin3e221_blocks
- lin3e38_sz lin3e38_lvk lin3e35_cst lin3e9_unit lin3e707_token lin3e722_gap lin3f14_gap lin3e42_fast lin3e93_sweep lin3e17_law.
+From L3 Require lin3e35_kap lin3f14_gap lin3e93_sweep.
+Import lin3e35_kap lin3e37_lean lin3e222_guard lin3e222_pair lin3e92_inv lin3e92_crossz lin3e308_gate lin3e701_range lin3e83_law lin3e221_blocks lin3e38_sz
+ lin3e35_cst lin3e707_token lin3e42_fast lin3e17_law.
 Local Open Scope Z_scope.
 Unset Lia Cache.
 Unset Nia Cache.
@@ -30,10 +29,9 @@ Proof.
  set (Q:=4^Z.of_nat (2*S (PK ka)-3)) in *.
  set (A:=4^Z.of_nat (PK ka)) in *. set (P:=Z.of_nat (PK ka)) in *.
  set (L0:=Z.of_N (lin3b1_jump.LpN (PK ka))) in *.
- assert (AL:A*L0*3=4*(A*A)-A) by nia.
  assert (X:A*(24*L0-9*P-4+(-12*L0-3*P-16))=12*(A*L0)-12*(P*A)-20*A) by ring.
  rewrite X. clearbody Q A P L0 . clear X C R U.
- set (AA:=A*A) in *. set (PAv:=P*A) in *. set (AL0:=A*L0) in *. replace (P*A) with PAv by reflexivity.
+ set (PAv:=P*A) in *. replace (P*A) with PAv by reflexivity.
  lia.
 Qed.
 Definition Bp (a:Z) : Z := 38400*(a*a*a)+1920*(a*a)-80*a-4.

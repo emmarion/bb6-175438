@@ -12,7 +12,7 @@ Lemma slope_bound a :
  1000000*a^3<=2*(1024*(a*a))*(266863875*(128*a)-1046525)-1021*(128*a)+4<=
  100000000000000*a^3.
 Proof.
- intro A. assert (H:a*a<=a*a*a) by nia. nia.
+ intro A. nia.
 Qed.
 Lemma balance_bound a p x c s :
  1000000<=a -> 0<=p -> 3*p<=a ->
@@ -24,7 +24,6 @@ Lemma balance_bound a p x c s :
 Proof.
  intros A P Q X C V W S r.
  assert (L:a<=a^3) by nia.
- assert (D:a<=a^4) by nia.
  assert (U:s*vv c x<=100000000000000*a^3*vv c x)
    by (apply Z.mul_le_mono_nonneg_r;lia).
  pose proof (Z.mul_le_mono_nonneg_l _ _ (a^3) ltac:(lia) W) as B.

@@ -1,5 +1,7 @@
+From L3 Require Import e0_to_e0_fastphi.
 From BusyCoq Require Import Individual62.
-From L3 Require Import lin3k_phi lin3b1_jump lin3e0_fastphi.
+From L3 Require lin3k_phi lin3b1_jump.
+Import lin3k_phi lin3b1_jump lin3e0_fastphi.
 From Coq Require Import List Arith Lia NArith Bool.
 Import ListNotations.
 Local Open Scope N_scope.
@@ -58,7 +60,7 @@ Theorem blk_okW P : forall rho, rho < LpN P -> fzl (blkN P rho) = true ->
 Proof.
   induction P as [|m IH]; intros rho Hr Hf.
   - cbn in Hr. cbn. split; [exact I | lia].
-  - rewrite LpN_S in Hr. pose proof (LpN_pos m) as Hl.
+  - rewrite LpN_S in Hr.
     cbn [blkN] in Hf |- *.
     destruct (N.eqb_spec rho 0) as [E0|E0].
     +  destruct m as [|m].
@@ -99,7 +101,7 @@ Lemma Tv_bnd w : Tv w + 4 <= 4 ^ N.of_nat (S (length w)).
 Proof.
   induction w as [|x v IH]; [cbn; lia|]. cbn [Tv length].
   rewrite (pow4_S (S (length v))). pose proof (tdg_le x).
-  set (Q := 4 ^ N.of_nat (S (length v))) in *. nia.
+  nia.
 Qed.
 Lemma Tv_app u w : Tv (u ++ w) = 4 ^ N.of_nat (length w) * Tv u + Tv w.
 Proof.
@@ -193,68 +195,41 @@ Lemma val_mid u v1 v2 : length v1 = length v2 -> valW (u ++ v1) + valW v2 = valW
 Proof.
   intro HL. induction u as [|x u IH]; [cbn; lia|]. cbn [app valW]. rewrite !length_app, HL. lia.
 Qed.
-Theorem dec_val u x v b : (x = pA \/ x = pB) -> (b = pDp \/ b = pD) ->
-  valW (u ++ dec x :: v ++ [inc b]) + 2 * LpN (S (length v)) = valW (u ++ x :: v ++ [b]).
-Proof.
-  intros Hx Hb.
-  assert (Hl : length (dec x :: v ++ [inc b]) = length (x :: v ++ [b])) by (cbn; rewrite !length_app; reflexivity).
-  pose proof (val_mid u _ _ Hl) as E.
-  assert (E2 : valW (dec x :: v ++ [inc b]) + 2 * LpN (S (length v)) = valW (x :: v ++ [b])).
-  { cbn [valW]. rewrite !length_app. cbn [length]. rewrite Nat.add_1_r.
-    pose proof (val_last v b (inc b)) as E3.
-    destruct Hb as [->| ->]; destruct Hx as [->| ->]; cbn [inc dec offp] in E3 |- *; lia. }
-  lia.
-Qed.
 Lemma NF_app u v : NF (u ++ v) <-> NF u /\ NF v.
 Proof. unfold NF. apply Forall_app. Qed.
-Lemma dec_NF u x v b : NF (u ++ x :: v) -> (b = pDp \/ b = pD) -> NF (u ++ dec x :: v ++ [inc b]).
-Proof.
-  intros H Hb. apply NF_app in H as [Hu Hxv]. inversion Hxv as [|? ? Hx Hv]; subst.
-  apply NF_app. split; [exact Hu|]. constructor.
-  - destruct x; cbn in Hx |- *; congruence.
-  - apply NF_app. split; [exact Hv|]. constructor; [|constructor]. destruct Hb as [-> | ->]; reflexivity.
-Qed.
-Lemma dec_sD u x v b : (x = pA \/ x = pB) ->
-  sD (u ++ dec x :: v ++ [inc b]) + dlt b + 1 = sD (u ++ x :: v ++ [b]) + dlt (inc b).
-Proof.
-  intros Hx. rewrite !sD_app. cbn [sD]. rewrite !sD_app. cbn [sD].
-  destruct Hx as [-> | ->]; cbn [dec dlt]; lia.
-Qed.
-Lemma dec_cellsW u x v b : (x = pA \/ x = pB) -> (b = pDp \/ b = pD) ->
-  cellsW (u ++ dec x :: v ++ [inc b]) + 2 = cellsW (u ++ x :: v ++ [b]).
-Proof.
-  intros Hx Hb. rewrite !cellsW_app. cbn [cellsW]. rewrite !cellsW_app. cbn [cellsW].
-  destruct Hx as [-> | ->]; destruct Hb as [-> | ->]; cbn [dec inc ccl]; lia.
-Qed.
 Lemma sD_suffix u v : sD v <= sD (u ++ v).
 Proof. rewrite sD_app. lia. Qed.
 Lemma tdg_nA x : x <> pA -> tdg x <= 2.
 Proof. destruct x; cbn; try lia. congruence. Qed.
-Theorem okW_crit u z r : NF (u ++ z :: r) -> okW (z :: r) -> z <> pA ->
-  sD (u ++ z :: r) + 7 <= 4 ^ N.of_nat (S (length r)) -> okW (u ++ z :: r).
+Theorem okW_crit2 u v : NF u -> okW v ->
+  Tv v + sD (u ++ v) + 7 <= 4 ^ N.of_nat (S (length v)) -> okW (u ++ v).
 Proof.
-  intros Hn Hok Hz.
+  intros Hn Hok.
   induction u as [|y u IH]; intro Hs; [exact Hok|].
   inversion Hn as [|? ? Hy Hn']; subst.
   cbn [app okW]. split.
-  - apply IH; [exact Hn'|]. pose proof (sD_suffix [y] (u ++ z :: r)). cbn [app] in *. lia.
+  - apply IH; [exact Hn'|]. pose proof (sD_suffix [y] (u ++ v)). cbn [app] in *. lia.
   - destruct y; try exact I; cbn in Hy; try discriminate.
-    pose proof (T_rel (u ++ z :: r)) as ET.
-    rewrite Tv_app in ET. cbn [Tv length] in ET.
-    set (A := 4 ^ N.of_nat (S (length r))) in *.
+    pose proof (T_rel (u ++ v)) as ET.
+    rewrite Tv_app in ET.
+    rewrite pow4_S in Hs.
+    set (A := 4 ^ N.of_nat (length v)) in *.
     set (B := 4 ^ N.of_nat (S (length u))).
     pose proof (Tv_bnd u) as Hu. fold B in Hu.
-    pose proof (Tv_bnd r) as Hr. fold A in Hr.
-    pose proof (tdg_nA z Hz) as Ht.
-    pose proof (sD_suffix [pA] (u ++ z :: r)) as Hs2. cbn [app sD dlt] in Hs, Hs2.
-    pose proof (LpN_q (length (u ++ z :: r))) as HL.
-    rewrite length_app in HL. cbn [length] in HL.
-    replace (N.of_nat (S (length u + S (length r)))) with (N.of_nat (S (length u)) + N.of_nat (S (length r))) in HL by lia.
+    pose proof (sD_suffix [pA] (u ++ v)) as Hs2. cbn [app sD dlt] in Hs, Hs2.
+    pose proof (LpN_q (length (u ++ v))) as HL.
+    rewrite length_app in HL.
+    replace (N.of_nat (S (length u + length v))) with (N.of_nat (S (length u)) + N.of_nat (length v)) in HL by lia.
     rewrite N.pow_add_r in HL. fold A B in HL.
-    rewrite length_app. cbn [length].
+    rewrite length_app.
     assert (A * Tv u + 4 * A <= B * A) by nia.
-    assert (tdg z * A <= 2 * A) by nia.
     lia.
+Qed.
+Theorem okW_crit u z r : NF u -> okW (z :: r) -> z <> pA ->
+  sD (u ++ z :: r) + 7 <= 4 ^ N.of_nat (S (length r)) -> okW (u ++ z :: r).
+Proof.
+  intros Hu Hok Hz Hs. apply okW_crit2; [exact Hu|exact Hok|]. cbn [Tv length]. pose proof (Tv_bnd r) as Hr. pose proof (tdg_nA z Hz) as Ht.
+  rewrite (pow4_S (S (length r))). set (A := 4 ^ N.of_nat (S (length r))) in *. assert (tdg z * A <= 2 * A) by nia. lia.
 Qed.
 Definition pairOf (t : N) : ps := if t =? 0 then pD else if t =? 1 then pC else if t =? 2 then pB else pA.
 Lemma pairOf_tdg x : nfz x = true -> pairOf (tdg x) = x.
@@ -305,54 +280,10 @@ Proof.
   cbn [repeat app valW]. rewrite !length_app, repeat_length, HL. cbn [offp].
   replace (S c + length Z)%nat with (S (c + length Z)) by lia. rewrite LpN_S. lia.
 Qed.
-Theorem bor_val u c x v b : (x = pD \/ x = pC) -> (b = pDp \/ b = pD) ->
-  valW (u ++ pC :: repeat pA c ++ incc x :: v ++ [inc b]) + 2 * LpN (S (length v))
-  = valW (u ++ pB :: repeat pD c ++ x :: v ++ [b]).
-Proof.
-  intros Hx Hb.
-  set (Y := x :: v ++ [b]). set (Z := incc x :: v ++ [inc b]).
-  assert (HL : length Y = length Z) by (unfold Y, Z; cbn; rewrite !length_app; reflexivity).
-  assert (HlZ : length Z = S (S (length v))) by (unfold Z; cbn; rewrite length_app; cbn; lia).
-  assert (EZ : valW Z = valW Y + 2 * LpN (S (length v)) + 2).
-  { unfold Y, Z. cbn [valW]. rewrite !length_app. cbn [length]. rewrite Nat.add_1_r.
-    pose proof (val_last v b (inc b)) as E3.
-    destruct Hb as [->| ->]; destruct Hx as [->| ->]; cbn [inc incc offp] in E3 |- *; lia. }
-  assert (Hl1 : length (pC :: repeat pA c ++ Z) = length (pB :: repeat pD c ++ Y))
-    by (cbn; rewrite !length_app, !repeat_length, HL; reflexivity).
-  pose proof (val_mid u _ _ Hl1) as E.
-  pose proof (val_rep c Y Z HL) as ER.
-  assert (E2 : valW (pC :: repeat pA c ++ Z) + 2 * LpN (S (length v)) = valW (pB :: repeat pD c ++ Y)).
-  { cbn [valW]. rewrite !length_app, !repeat_length, HL, HlZ. rewrite HlZ in ER.
-    cbn [offp]. pose proof (LpN_S (S (length v))). lia. }
-  lia.
-Qed.
-Lemma bor_NF u c x v b : NF (u ++ pB :: repeat pD c ++ x :: v) -> (x = pD \/ x = pC) -> (b = pDp \/ b = pD) ->
-  NF (u ++ pC :: repeat pA c ++ incc x :: v ++ [inc b]).
-Proof.
-  intros H Hx Hb. apply NF_app in H as [Hu H]. inversion H as [|? ? _ H2]; subst.
-  apply NF_app in H2 as [_ H3]. inversion H3 as [|? ? _ Hv]; subst.
-  apply NF_app. split; [exact Hu|]. constructor; [reflexivity|]. apply NF_app. split.
-  - unfold NF. apply Forall_forall. intros y Hy. apply repeat_spec in Hy. subst. reflexivity.
-  - constructor; [destruct Hx as [-> | ->]; reflexivity|]. apply NF_app. split; [exact Hv|].
-    constructor; [|constructor]. destruct Hb as [-> | ->]; reflexivity.
-Qed.
 Lemma sD_rep y c : sD (repeat y c) = N.of_nat c * dlt y.
 Proof. induction c as [|c IH]; [reflexivity|]. cbn [repeat sD]. rewrite IH. lia. Qed.
 Lemma cellsW_rep y c : cellsW (repeat y c) = N.of_nat c * ccl y.
 Proof. induction c as [|c IH]; [reflexivity|]. cbn [repeat cellsW]. rewrite IH. lia. Qed.
-Lemma bor_sD u c x v b : (x = pD \/ x = pC) ->
-  sD (u ++ pC :: repeat pA c ++ incc x :: v ++ [inc b]) + dlt b + 1 = sD (u ++ pB :: repeat pD c ++ x :: v ++ [b]) + dlt (inc b).
-Proof.
-  intros Hx. rewrite !sD_app. cbn [sD]. rewrite !sD_app. cbn [sD]. rewrite !sD_app. cbn [sD].
-  rewrite !sD_rep. destruct Hx as [-> | ->]; cbn [incc dlt]; lia.
-Qed.
-Lemma bor_cellsW u c x v b : (x = pD \/ x = pC) -> (b = pDp \/ b = pD) ->
-  cellsW (u ++ pC :: repeat pA c ++ incc x :: v ++ [inc b]) + 2 = cellsW (u ++ pB :: repeat pD c ++ x :: v ++ [b]).
-Proof.
-  intros Hx Hb. rewrite !cellsW_app. cbn [cellsW]. rewrite !cellsW_app. cbn [cellsW]. rewrite !cellsW_app.
-  cbn [cellsW]. rewrite !cellsW_rep.
-  destruct Hx as [-> | ->]; destruct Hb as [-> | ->]; cbn [incc inc ccl]; lia.
-Qed.
 Lemma lowW_S T h : lowW T (S h) = pairOf ((T / 4 ^ N.of_nat (S h)) mod 4) :: lowW T h.
 Proof. reflexivity. Qed.
 Lemma lowW_length T h : length (lowW T h) = h.
@@ -363,10 +294,6 @@ Proof.
   induction c as [|c IH]; intro H0; [reflexivity|].
   cbn [Nat.add lowW repeat app]. rewrite (H0 c) by lia. f_equal. apply IH. intros k Hk. apply H0. lia.
 Qed.
-Lemma lowW_pat T p c : (T / 4 ^ N.of_nat (S (c + p))) mod 4 = 2 ->
-  (forall k, (k < c)%nat -> (T / 4 ^ N.of_nat (S (k + p))) mod 4 = 0) ->
-  lowW T (S (c + p)) = pB :: repeat pD c ++ lowW T p.
-Proof. intros H2 H0. cbn [lowW]. rewrite H2. f_equal. exact (lowW_zeros T p c H0). Qed.
 Lemma Tv_last0 w b : tdg b = 0 -> Tv (w ++ [b]) = Tv (w ++ [pD]).
 Proof. intro H. rewrite !Tv_app. cbn [Tv length]. rewrite H. reflexivity. Qed.
 Lemma lowW_split w b h : NF w -> tdg b = 0 -> (h <= S (length w))%nat ->

@@ -1,7 +1,7 @@
-From L3 Require Import b2_to_r6_sym c0_to_c0_closure d31_to_e16_pi d40_to_r20_jumpc.
+From L3 Require Import e9_to_e16_pi r2_to_r6_sym r_to_t_count.
 From BusyCoq Require BB62 Helper TM.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3s7_blk lin3e9_unit lin3e15_psi.
+From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3s7_blk lin3e15_psi.
 Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3s3_fdesc lin3r19_jump lin3r20_round lin3r20_jumpc lin3s7_blk lin3r13_psi
  lin3e9_unit lin3e15_psi.
 From Coq Require Import List Arith Lia NArith ZArith Bool.
@@ -26,13 +26,6 @@ Definition LandG (c : ucl) (P : nat) (r : N) : Prop := exists u hb, LandW c P r 
 Definition slG (c : ucl) (P : nat) (u : list ps) (hb : bool) : N := stOf P hb (idx (u ++ uvi c)).
 Definition exSG (c : ucl) (P : nat) (u : list ps) (hb : bool) : N := stOf (S P) hb (idx (u ++ uvo c)).
 Definition exNG (c : ucl) (P : nat) (u : list ps) (hb : bool) : N := 3 * (scN P - slG c P u hb) + 2 + udc c.
-Lemma cellsW_le' w : cellsW w <= 3 * N.of_nat (length w).
-Proof. induction w as [|x w IH]; [cbn; lia|]. cbn [cellsW length]. destruct x; cbn [ccl]; lia. Qed.
-Lemma dg_le1' w : NF w -> Forall (fun d => (d <= 1)%nat) (dg w).
-Proof.
-  induction 1 as [|x w Hx Hw IH]; [constructor|]. cbn [dg]. apply Forall_app. split; [|exact IH].
-  destruct x; cbn in Hx; try discriminate; repeat constructor; lia.
-Qed.
 Section UnitG.
 Variable c : ucl.
 Hypothesis Hok : uOK c = true.
@@ -101,7 +94,7 @@ Proof.
   assert (Hk21 : 21 <= k).
   { pose proof (cells_fam F sl HF ltac:(cbn [maxSN]; exact Hslm)) as Ec.
     cbn [levF baseF tlen tc length] in Ec. rewrite Hrr in Ec. unfold gB in Ec. rewrite Hblk in Ec.
-    pose proof (cellsW_le' w) as Hcw. rewrite Hlen in Hcw.
+    pose proof (cellsW_le w) as Hcw. rewrite Hlen in Hcw.
     assert (Hhd : hdF F sl <= 1) by (rewrite Hh; destruct hb; cbn; (clear; lia)).
     unfold psiC, psi in Hpsi.
     assert (Hcp : (0 <= Z.of_nat (cellsFN F (scN P)))%Z) by (clear; lia).
@@ -112,7 +105,7 @@ Proof.
                                  + (Z.of_N (cellsW (uvo c)) - Z.of_N (cellsW (uvi c)) + 2))%Z).
   { unfold s', sl, stOf, offR. cbn [isOdd levF]. rewrite LpN_S.
     rewrite Nat2Z.inj_succ in I3'.
-    destruct hb; cbn [regN N.eqb Pos.eqb]; (first [clear - E4 ECw EEv HP HY Hk21 Hm4 Hrbig Hu Hused I3 I3' M k rho rho' sl w w'; lia | clear - ECw EEv HP HY Hk21 Hm4 Hrbig Hu Hused I3 I3' k rho rho' sl w w'; lia | lia]). }
+    destruct hb; cbn [regN N.eqb Pos.eqb]; (first [clear - HY E4 I3 I3' EEv ECw;lia | clear - ECw EEv HP HY Hk21 Hm4 Hrbig Hu Hused I3 I3' k rho rho' sl w w'; lia | lia]). }
   change (exSG c P u hb) with s'.
   assert (EN : exNG c P u hb = 3 * k + 2 + udc c) by reflexivity.
   rewrite EN. split; [exact Hsm'|]. split; [(clear - ECw EEv Esl HC1 HP Hk21 Hlen Hrbig Hrr Hrr' Hu Hused I3 I3' k rho rho' s' sl w w'; lia)|].
@@ -121,7 +114,7 @@ Proof.
   - assert (HF' : famOK F') by (right; reflexivity).
     assert (Hpsi' : (psi F' s' = 4 * Y1 P r + (Ev (uvo c) - 4 * Ev (uvi c)) + Kc F' 1)%Z).
     { unfold s', rho'. rewrite (stOf_psi_G (S P) hb w' Hokw' Hlen' Hr1'), EEv.
-      destruct hb; cbn [regN]; (first [clear - E4 ECw EEv EK' Es' Esl HP HY Hk21 Hm4 Hrbig Hrr Hrr' Hu Hused I3 I3' M k rho rho' s' sl w w'; lia | clear - HP HY Hk21 Hm4 Hrbig Hu Hused k sl w; lia | lia]). }
+      destruct hb; cbn [regN]; (first [clear - HY EK';lia | clear - HP HY Hk21 Hm4 Hrbig Hu Hused k sl w; lia | lia]). }
     pose proof (used_psi F' s' s' HF' ltac:(cbn [maxSN]; exact Hsm') (N.le_refl _)) as Hu'.
     rewrite N.sub_diag in Hu'.
     unfold bOf. rewrite !N2Z.inj_add, Hu', Hpsi', !nat_N_Z. unfold KR. (clear - EY1 HC2 HP Hk21 Hm4 Hrbig Hu Hused k sl; lia).
@@ -143,7 +136,7 @@ Proof.
     assert (EU : fst (phiFN F sl) = [2%nat] ++ U ++ dg (uvi c) ++ [0%nat]).
     { rewrite Ed. unfold U. cbn [app]. rewrite <- !app_assoc. reflexivity. }
     assert (HU : Forall (fun d => (d <= 1)%nat) U).
-    { unfold U. constructor; [destruct hb; cbn; (clear; lia)|]. apply dg_le1'. exact Hnu. }
+    { unfold U. constructor; [destruct hb; cbn; (clear; lia)|]. apply dg_le1. exact Hnu. }
     rewrite EU.
     replace (3 * N.to_nat k + 2)%nat with (N.to_nat (3 * k + 2)) by (clear; lia).
     pose proof (Hrun l (3 * k + 2) G2 U rr H65 HG2 HU) as Rc.
@@ -177,17 +170,3 @@ Proof.
   exact (Run _ G2 rr HG2).
 Qed.
 End UnitG.
-Theorem eG_unit c P : uOK c = true -> URun c -> (1 <= P)%nat ->
-  forall s n G G2 l0 rr, s <= 2 * LpN (S P) -> bOf (S P) s <= G -> LandG c P (G - bOf (S P) s) -> 4096 <= G2 ->
-  exists s' n', s' <= 2 * LpN (S P) /\ 65 <= n' /\
-    (3 * Z.of_N s' + Z.of_N n' + 3 * Z.of_N (G - bOf (S P) s) = KU P)%Z /\
-    (Z.of_N (bOf (S P) s') + Z.of_N (ue c) - 4 = KR P - 4 * Z.of_N (G - bOf (S P) s))%Z /\
-    cfgR l0 (N.to_nat n) (enc (phiO (S P) (N.to_nat s)))
-         (tc t1 *> [S0]^^(N.to_nat G) *> [S1]^^6 *> [S0]^^(N.to_nat G2) *> rr) -[tm]->*
-    cfgR (ls l0 [2; 6 + 3 * N.to_nat s + N.to_nat n]%nat) (N.to_nat n') (enc (phiO (S P) (N.to_nat s')))
-         (tc t1 *> [S0]^^(N.to_nat (G2 - ue c)) *> rr).
-Proof.
-  intros Hok Hrun HP s n G G2 l0 rr Hs Hb (u & hb & HL) HG2.
-  exists (exSG c P u hb), (exNG c P u hb).
-  exact (eG_unit_w c Hok Hrun P HP s n G G2 l0 rr u hb Hs Hb HL HG2).
-Qed.

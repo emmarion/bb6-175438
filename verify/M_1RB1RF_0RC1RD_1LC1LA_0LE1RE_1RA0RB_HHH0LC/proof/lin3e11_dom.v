@@ -8,4 +8,3 @@ Proof.
   replace (256 * r + cr) with (c + (256 * (r / m) + (cr + 255 * c) / m) * m) by lia.
   rewrite Z.mod_add by lia. rewrite <- Hr. apply Z.mod_mod. lia.
 Qed.
-Fixpoint orb (cx x : Z) (k : nat) : Z := match k with O => x | S k' => 256 * orb cx x k' + cx end.

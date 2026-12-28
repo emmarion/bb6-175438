@@ -1,4 +1,4 @@
-From L3 Require Import b2_to_e25_far2 c0_to_c0_closure d28_to_d44_partial e48_to_e88_norm.
+From L3 Require Import b2_to_s3_walk d25_to_s5_absorb e17_to_e54_endl r_to_t_count.
 From BusyCoq Require BB62 Helper TM.
 From Coq Require Import Lia.
 From BusyCoq Require Import Individual62 ES_v3.

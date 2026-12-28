@@ -7,8 +7,8 @@ Lemma magnification a s : 1000000<=a ->
  2^108*a^3 <= 267911425*(267911425+255*267911425*s) <= 2^111*a^3.
 Proof.
  intros A ->.
- assert (H:a*a<=a*a*a) by nia. nia.
+ nia.
 Qed.
 Lemma token_factor x : 1024<=x ->
  2^17*x^3<=17*(5*(15*(128*x^3)+3*(32*x^2)-4*x)-1)<=2^18*x^3.
-Proof. intros H. assert (D:x*x<=x*x*x) by nia. nia. Qed.
+Proof. intros H. nia. Qed.

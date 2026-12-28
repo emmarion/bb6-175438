@@ -1,24 +1,23 @@
-From L3 Require Import d26_to_e65_const d31_to_e16_pi e12_to_e17_bval e19_to_e21_chk e25_to_e74_c0 e26_to_e485_digits e27_to_e28_merge e29_to_e67_alg
- e36_to_e78_old e48_to_e88_norm e55_to_e63_step e56_to_e57_ev e67_to_e72_word e72_climb_to_climb e72_to_e76_stop e77_to_perf_ta e83_to_e89_tokj
- e89_arr_to_arr e89_to_e701_range e98_to_e130_ind m1_to_m2_reent.
-From L3 Require lin3e0_fastphi lin3e109_poly.
+From L3 Require Import c4_to_e30_gen d0_to_e18_cycle d25_to_s5_absorb d27_to_d36_late e0_to_e0_fastphi e15_to_e17_bval e17_to_e54_endl
+ e21_to_e196_balance e25_to_e67_next e35_to_e702_origin e56_to_e71_step e63_to_e72_lev e72_climb_to_climb e72_to_e76_num e77_to_e98_inst
+ e78_to_e89_e83 e83_to_e105_model e9_to_e16_pi.
+From L3 Require lin3e109_poly.
 From Coq Require Import Lia.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3e35_kap lin3e55_off.
 Import lin3e65_const lin3e69_seq lin3e35_kap lin3e55_off.
 From Coq Require Import List Arith NArith ZArith Bool.
-From L3 Require lin3e36_res lin3e36_ar.
+From L3 Require lin3e76_gap lin3e36_ar.
 Import lin3e56_memo lin3e63_step lin3e72_num lin3e69_stop lin3e76_num lin3e76_gap lin3e35_hcr lin3e36_res lin3e29_chain lin3e71_step lin3e21_res
  lin3e36_resK lin3e83_law lin3e89_arr lin3e89_pop lin3e89_e83 lin3e36_ar.
 From Coq Require Import Znumtheory Zpow_facts.
-From L3 Require lin3e51_wakef.
+From L3 Require lin3e95_wake.
 Import lin3e17_law lin3e95_odd lin3e95_even lin3e95_wake lin3e51_vseg lin3e51_wakef lin3e98_inst lin3e109_cst.
 Import ListNotations.
 Local Open Scope Z_scope.
 Unset Lia Cache.
 Unset Nia Cache.
 Module Q := lin3e109_poly.
-Local Open Scope Z_scope.
 Lemma tok1_exact ka nn a : (3 <= ka)%nat -> fitsK ka nn -> (a + 2 <= nn)%nat ->
   15 * tok1 ka (i0K ka + a) =
   22 * (fZ ka * fZ ka) - 30 * (fZ ka * KzK ka a) + 10 * fZ ka + 285 * gZ ka a + 15 * dZK ka + 180 * pZ ka + 613.
@@ -30,7 +29,7 @@ Proof.
   assert (S1 : lin3e89_pop.sA ka a = Z.of_N sf) by (unfold lin3e89_pop.sA; rewrite <- Es, Z.mul_comm; apply Z.div_mul; lia).
   assert (N1 : lin3e89_pop.nA ka a = n) by (unfold lin3e89_pop.nA; rewrite <- En, Z.mul_comm; apply Z.div_mul; lia).
   rewrite S1, N1 in ET. unfold sA45, nA3 in *.
-  set (ff := fZ ka * fZ ka) in *. set (fk := fZ ka * KzK ka a) in *. lia.
+  lia.
 Qed.
 Lemma tokJ2_bounds ka i : (2 <= i)%nat ->
   let pz := Z.of_nat (P0K ka) in
@@ -50,7 +49,6 @@ Proof.
     rewrite Z.pow_add_r, Z.pow_mul_r by lia. change (2 ^ 4) with 16. change (2 ^ 2) with 4.
     replace (Z.of_nat i) with ((Z.of_nat i - 2) + 2) at 2 by lia. rewrite Z.pow_add_r by lia. change (16 ^ 2) with 256. ring. }
   set (y := Yq ka i 2) in *. set (z := 320 * lin3e83_law.uK ka + 103 + y).
-  pose proof (Z.div_mod z 5 ltac:(lia)) as D. pose proof (Z.mod_pos_bound z 5 ltac:(clear;lia)) as B.
   set (yb := y * Bq ka) in *. replace (Yy * Bq ka) with (64 * yb) by (unfold yb; rewrite <- EY; ring).
   unfold H. unfold z in *. lia.
 Qed.
@@ -85,7 +83,7 @@ Proof using Hm Ho HR.
   { rewrite Nat2Z.inj_succ, Z.pow_succ_r, EF in Pw by lia. lia. }
   assert (I0 : (i0K ka <= m0 + 3)%nat).
   { unfold i0K. pose proof (Nat.Div0.div_le_upper_bound (m0 + 2) 2 (m0 + 1) ltac:(lia)). lia. }
-  assert (XF : 16 * Fi <= X) by (apply Z.mul_le_mono_nonneg_r; lia).
+  assert (XF : 16 * Fi <= X) by (apply Z.mul_le_mono_nonneg_r; clear - Hm Am;lia).
   assert (XA : 3 * a + 1 <= X).
   { rewrite <- (Z.mul_1_r (3 * a + 1)) at 1. apply Z.mul_le_mono_nonneg_l; lia. }
   split; [exact Pa|]. split; [lia|]. split; [exact Kp|]. split; [exact EP|]. split; [exact F1|]. split; [exact XF|]. split; [exact XA|].
@@ -116,7 +114,7 @@ Proof using Hm Ho HR.
   assert (EK : 5 * KzK ka (nn - 2) = Q.K5 65536 X Fi a) by (unfold KzK, Q.K5; rewrite <- Eg, <- Ed, <- Ep; ring).
   assert (ET5 : 75 * tok1 ka (k - 3) = Q.T5 65536 X Fi a).
   { unfold Q.T5. rewrite <- EK, <- Eg, <- Ed, <- Ep. unfold Q.f. rewrite <- Ef.
-    set (fk := fZ ka * KzK ka (nn - 2)) in *. set (ff := fZ ka * fZ ka) in *.
+    set (fk := fZ ka * KzK ka (nn - 2)) in *.
     replace (30 * fZ ka * (5 * KzK ka (nn - 2))) with (150 * fk) by (unfold fk; ring). lia. }
   unfold Q.g75. rewrite <- ET5, <- Gb, <- Ep. unfold pZ. clear;lia.
 Qed.
@@ -128,8 +126,8 @@ Proof using Hm Ho HR.
   assert (E4 : 4 ^ Z.of_nat (S (2 * p + 3)) = 256 * (P4 * P4)).
   { replace (Z.of_nat (S (2 * p + 3))) with (4 + (Z.of_nat p + Z.of_nat p)) by lia. rewrite !Z.pow_add_r by (clear - Hm K100 Kp N4 Pa XA XF;lia). ring. }
   rewrite E4 in EL. unfold Q.b3, Q.P, Q.p. rewrite <- EP.
-  assert (PP : P4 <= P4 * P4) by nia.
-  set (pp := P4 * P4) in *. lia.
+  assert (PP : P4 <= P4 * P4) by (clear;nia).
+  lia.
 Qed.
 Lemma ro_V Fb0 : 15 * VO m0 l Fb0 = Q.V15 65536 X Fi a true.
 Proof using Hm Ho HR.
@@ -165,10 +163,10 @@ Proof using Hm Ho HR.
   { replace (Z.of_nat (2 * p + 3) + 3) with (6 + 2 * Z.of_nat p) by lia. rewrite Z.pow_add_r, (Z.pow_mul_r 2 2) by (clear - A5 EA4 F1 Hm K100 N4 Pa;lia). reflexivity. }
   assert (EB : Bq ka = Q.Bq 65536 X).
   { unfold Bq, pK. rewrite !p2_pow, EP0. unfold Q.Bq, Q.P. rewrite <- EP.
-    replace (3 * Z.of_nat (2 * p + 3) + 7) with (16 + (2 * Z.of_nat p + 2 * Z.of_nat p + 2 * Z.of_nat p)) by lia.
+    replace (3 * Z.of_nat (2 * p + 3) + 7) with (16 + (2 * Z.of_nat p + 2 * Z.of_nat p + 2 * Z.of_nat p)) by (clear;lia).
     replace (2 * Z.of_nat (2 * p + 3) + 5) with (11 + (2 * Z.of_nat p + 2 * Z.of_nat p)) by lia.
     replace (Z.of_nat (2 * p + 3) + 2) with (5 + 2 * Z.of_nat p) by lia.
-    rewrite !Z.pow_add_r, !(Z.pow_mul_r 2 2) by (first [clear - A5 EA4 F1 Hm K100 N4 Pa; lia | clear; lia | lia]). change (2 ^ 2) with 4. ring. }
+    rewrite !Z.pow_add_r, !(Z.pow_mul_r 2 2) by (first [clear;lia | clear; lia | lia]). change (2 ^ 2) with 4. ring. }
   assert (Eu : lin3e83_law.uK ka = 4 * (3 * a + 1)).
   { unfold lin3e83_law.uK. rewrite EA4. replace (Z.of_nat ka) with (Z.succ (Z.of_nat (S m0))) by lia. rewrite Z.pow_succ_r by lia. reflexivity. }
   assert (EY : 1479 * cqK ka * Fi = Q.Yy X Fi) by (unfold cqK, Q.Yy; rewrite Eu; ring).
@@ -242,7 +240,7 @@ Proof using Hm He HR.
   assert (EK : 5 * KzK ka (nn - 2) = Q.K5 16384 X Fi a) by (unfold KzK, Q.K5; rewrite <- Eg, <- Ed, <- Ep; ring).
   assert (ET5 : 75 * tok1 ka (k - 2) = Q.T5 16384 X Fi a).
   { unfold Q.T5. rewrite <- EK, <- Eg, <- Ed, <- Ep. unfold Q.f. rewrite <- Ef.
-    set (fk := fZ ka * KzK ka (nn - 2)) in *. set (ff := fZ ka * fZ ka) in *.
+    set (fk := fZ ka * KzK ka (nn - 2)) in *.
     replace (30 * fZ ka * (5 * KzK ka (nn - 2))) with (150 * fk) by (unfold fk; ring). lia. }
   unfold Q.g75. rewrite <- ET5, <- Gb, <- Ep. unfold pZ. lia.
 Qed.
@@ -255,7 +253,7 @@ Proof using Hm He HR.
   { replace (Z.of_nat (S (2 * p + 3))) with (4 + (Z.of_nat p + Z.of_nat p)) by lia. rewrite !Z.pow_add_r by lia. ring. }
   rewrite E4 in EL. unfold Q.b3, Q.P, Q.p. rewrite <- EP.
   assert (PP : P4 <= P4 * P4) by (clear; nia).
-  set (pp := P4 * P4) in *. lia.
+  lia.
 Qed.
 Lemma re_V Fb : FbReal m0 l Fb -> 15 * VE m0 l Fb = Q.V15 16384 X Fi a false.
 Proof using Hm He HR.

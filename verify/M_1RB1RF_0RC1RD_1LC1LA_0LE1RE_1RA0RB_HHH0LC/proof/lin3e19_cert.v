@@ -1,8 +1,9 @@
-From L3 Require Import b2_to_r6_sym c0_to_c0_closure c2_to_c9_glue c6_to_m1_ucert d31_to_e16_pi d40_to_r20_jumpc e17_to_e19_step e19_chain_to_chain.
+From L3 Require Import c2_to_c9_glue c4_to_r14_win d18_to_d26_hand d25_to_s5_absorb e0_to_e0_fastphi e19_to_e29_pass e1b_to_e1b_sim8 e9_to_e16_pi
+ r_to_t_count.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3k_phi lin3b1_jump lin3r14_win lin3s7_blk lin3e0_fastphi lin3e19_can.
-Import lin3t_round lin3k_phi lin3b1_jump lin3c2_coll lin3d31_child lin3m3_child lin3r13_psi lin3r14_win lin3s7_blk lin3r20_jumpc lin3e0_fastphi
- lin3e19_land lin3e19_head lin3e19_chain lin3e19_can.
+From L3 Require lin3k_phi lin3b1_jump lin3s7_blk lin3e19_can.
+Import lin3t_round lin3k_phi lin3b1_jump lin3d31_child lin3m3_child lin3r13_psi lin3r14_win lin3s7_blk lin3r20_jumpc lin3e0_fastphi lin3e19_land lin3e19_head
+ lin3e19_chain lin3e19_can.
 From Coq Require Import List Arith Lia NArith ZArith Bool.
 Import ListNotations.
 Local Open Scope N_scope.
@@ -45,7 +46,7 @@ Proof.
   rewrite Eu. cbn [app]. rewrite W0of_low.
   destruct (W0of (y :: v2)) as [|z r] eqn:EW; [discriminate|]. cbn [w0okB] in Hb. apply andb_prop in Hb as [Hz Hok].
   apply okW_crit.
-  - rewrite <- EW. apply NF_app. split; [apply NF_rpu | apply NF_fK].
+  - apply NF_rpu.
   - exact (okb_ok _ Hok).
   - intro E. subst z. discriminate.
   - assert (Lr : S (length r) = S m).
@@ -131,7 +132,7 @@ Proof.
   pose proof (LpN_q P) as HLq. fold n in HLq.
   unfold hvO in Ev1 |- *. change (S P) with n. rewrite (pow4_S n) in Ev1 |- *.
   assert (Ee1 : e1 = 6 * p4 n - 2 * Y) by reflexivity.
-  set (Q := p4 n) in *. set (k := lastb (plo x) v) in *.
+  set (k := lastb (plo x) v) in *.
   assert (Ek : k = O \/ k = 1%nat) by (clear - Hk; lia).
   clearbody e1. clear - T1 T2 T3 ETv HLq Ev1 Hsz Ek Hx Hh1 Ee1.
   destruct x; cbn in Hx; try discriminate; cbn [phi_ plo tdg N.of_nat] in *;

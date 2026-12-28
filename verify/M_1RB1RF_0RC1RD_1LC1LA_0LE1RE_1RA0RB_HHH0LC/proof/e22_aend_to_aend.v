@@ -2,8 +2,8 @@
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require BB62 Helper TM.
-From L3 Require Import b2_to_e25_far2 c0_to_c0_closure c3_to_d28_climb d28_to_d44_partial d31_to_e16_pi d40_to_r20_jumpc e12_to_e17_bval
- e17_to_e19_step m1_to_m2_reent.
+From L3 Require Import b2_to_s3_walk c4_to_r14_win d18_to_d26_hand d25_to_s5_absorb e0_to_e0_fastphi e15_to_e17_bval e19_to_e29_pass e9_to_e16_pi
+ r_to_t_count.
 From L3 Require lin3e19_can.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
@@ -89,9 +89,6 @@ Proof.
     set (w' := (u ++ [pC; pA]) ++ [pB] ++ repeat pD (S n)).
     assert (Ew' : w' = u ++ [pC; pA; pB] ++ repeat pD (S (S n) - 1)).
     { unfold w'. rewrite <- app_assoc. replace (S (S n) - 1)%nat with (S n) by lia. reflexivity. }
-    assert (Hn' : NF w').
-    { unfold w'. apply NF_app; split; [apply NF_app; split; [exact Hu | repeat constructor]|].
-      apply NF_app; split; [repeat constructor | apply NF_repD]. }
     assert (Hn : NF w).
     { unfold w. apply NF_app; split; [exact Hu|]. apply NF_app; split; [repeat constructor | apply NF_repD]. }
     assert (Hok' : okW w').
@@ -240,7 +237,8 @@ Theorem cl_main p k0 jw x : (1 <= k0)%nat -> (k0 <= jw)%nat -> (2 * k0 + jw <= p
 Proof.
   intros Hk0 Hkj Hp Hsz Hx4 Hdj Hwj Hxlt.
   destruct (climb0 p x Hxlt) as [HS L].
-  apply (climb_from p (S p) k0 jw 0 x Hk0 Hkj Hp ltac:(lia) ltac:(lia) Hx4 Hdj) with (t := 0%nat); [| exact HS | exact L | lia | lia].
+  apply (climb_from p (S p) k0 jw 0 x Hk0 Hkj Hp ltac:(clear - Hp;lia) ltac:(clear - Hsz;lia) Hx4 Hdj) with (t := 0%nat); [| exact HS | exact L | clear;
+  lia | clear - Hp;lia].
   cbn [N.of_nat]. rewrite N.pow_0_r, N.mul_1_l, Nat.add_0_r. exact Hwj.
 Qed.
 Theorem cl_main1 p k0 jw x : (1 <= k0)%nat -> (k0 <= jw)%nat -> (2 * k0 + jw <= p)%nat ->
@@ -253,8 +251,9 @@ Proof.
   intros Hk0 Hkj Hp Hsz Hx4 Hdj Hwj Hxlt T1.
   destruct p as [|p']; [lia|].
   destruct (climb0 (S p') x Hxlt) as [HS0 L0]. destruct (climb_next _ _ _ _ _ _ _ HS0 L0) as (Hge & HS & L).
-  split; [exact Hge|]. replace (S p' - 1)%nat with p' by lia.
-  apply (climb_from (S p') (S (S p')) k0 jw 1 x Hk0 Hkj Hp ltac:(lia) ltac:(lia) Hx4 Hdj) with (t := 1%nat); [| exact HS | exact L | lia | lia].
+  split; [exact Hge|]. replace (S p' - 1)%nat with p' by (clear;lia).
+  apply (climb_from (S p') (S (S p')) k0 jw 1 x Hk0 Hkj Hp ltac:(clear - Hp;lia) ltac:(clear - Hsz;lia) Hx4 Hdj) with (t := 1%nat);
+  [| exact HS | exact L | clear;lia | clear - Hp;lia].
   change (p4 1) with 4. exact Hwj.
 Qed.
 End lin3e22_climb.
@@ -443,7 +442,7 @@ Theorem e22_aend hb w G (n : nat) g l rr : okW (lowW x jw) ->
 Proof.
   intros Hwj Hw Lw H1 HG Hg ET.
   destruct (cl_main p k0 jw x ltac:(clear - Hk0;lia) Hkj Hp Hsz Hx4 Hdj Hwj Hxlt) as [HC (u0 & Hu0 & EZ)].
-  pose proof (abs_CL p (S p) _ w G ltac:(clear - HG Hdj Hk0 Hkj Hp;lia) ltac:(clear - HG Hdj Hk0 Hkj Hp;lia) HG ET HC) as HA. rewrite EZ in HA.
+  pose proof (abs_CL p (S p) _ w G ltac:(clear - Hk0 Hp;lia) ltac:(clear - Hk0 Hp;lia) HG ET HC) as HA. rewrite EZ in HA.
   destruct (abs_run _ _ _ _ _ _ HA hb l n (Dd *> [S0]^^(N.to_nat g) *> rr) Hw Lw ltac:(clear - HG Hdj Hk0 Hkj Hp;lia) H1)
     as (KZ & LZ & IZ & EvZ & n1 & Q & R).
   rewrite dtsN_length in LZ.
@@ -493,7 +492,7 @@ Proof.
       by (unfold u1; rewrite <- app_assoc; reflexivity).
     rewrite Tv_app, N2Z.inj_add, N2Z.inj_mul, N2Z.inj_pow, nat_N_Z. reflexivity. }
   destruct p as [|p']; [(clear - HG Hdj Hk0 Hkj Hp Hx4 T0 T4; lia)|].
-  assert (HL5 : 5 <= LpN p') by (destruct p' as [|q]; [(clear - HG Hdj Hk0 Hkj Hp Hx4 T0 T4; lia)|]; rewrite LpN_S; pose proof (LpN_pos q); (clear - H HG Hdj T0; lia)).
+  assert (HL5 : 5 <= LpN p') by (destruct p' as [|q]; [(clear - Hk0 Hp;lia)|]; rewrite LpN_S; pose proof (LpN_pos q); (clear - H;lia)).
   destruct (mark_ad (S (S p')) hb w u1 G (N.to_nat (6 * LpN p')) l n
               (trainR (map N.to_nat (dtsN p')) (Dd *> [S0]^^(N.to_nat g) *> rr))
               Hw Lw ltac:((clear; lia)) H1 HG ltac:((clear - HG HL5 Hdj T0; lia)) Hu1 HokX LX EvX) as (n1 & Q1 & R1).
@@ -515,7 +514,7 @@ Proof.
                N.of_nat n + cellsW w + absQ G (dtsN (S p'))).
   { cbn [dtsN absQ]. rewrite lin3e0_fastphi.LpF_eq. (clear - Q1 Q2 T0 u1; lia). }
   assert (Hn2 : 62 <= N.of_nat n2).
-  { apply (n1_big (S p') k0 n n2 _ _ G Hk0 ltac:((clear - E6 ET ET1 EZ1 HG HL5 Hdj Hk0 Hkj Hp T0 u1; lia)) Hsz) with (2 := EQ).
+  { apply (n1_big (S p') k0 n n2 _ _ G Hk0 ltac:((clear - Hp;lia)) Hsz) with (2 := EQ).
     pose proof (cellsW_le3 ((u0 ++ repCA (k0 - 1)) ++ [pB; pDp; pB])) as B. rewrite LZ in B.
     assert (N.of_nat (S (S p') + S p') = N.of_nat (2 * S p' + 1)) by (clear; lia). (clear - B; lia). }
   destruct (tail_run (S p') k0 hb u0 n2 g l rr Hk0 Hsz Hu0 LZ Hn2 Hg) as (Hu & Lu & HE & R3).
@@ -532,7 +531,7 @@ End AEnd.
 Theorem psiE_life PE rho : rho < LpN PE ->
   Z.of_N (usedFN (FE PE tE) rho rho) = (Ev (blkN PE rho) + 2 * Z.of_nat PE + Z.of_N (gB PE 0))%Z.
 Proof.
-  intro Hr. pose proof (LpN_pos PE) as HL.
+  intro Hr.
   assert (HF : famOK (FE PE tE)) by (left; reflexivity).
   rewrite (used_psi (FE PE tE) rho rho HF ltac:(cbn [maxSN]; lia) ltac:(lia)), N.sub_diag.
   unfold psi. rewrite <- !nat_N_Z, !(cells_fam (FE PE tE)) by (try exact HF; cbn [maxSN]; lia).
@@ -600,13 +599,6 @@ Proof.
   exists (N.to_nat rho), (N.to_nat nE).
   split; [unfold a; lia|].
   eapply progress_trans; [exact R|].
-  pose proof (phiFN_eq (FE PE tE) (N.to_nat rho)) as EP. rewrite N2Nat.id in EP. rewrite EP. cbn [phiF fst].
-  pose proof (usedFN_eq (FE PE tE) (N.to_nat rho) (N.to_nat rho)) as EU. rewrite N2Nat.id in EU.
-  assert (Hr' : (N.to_nat rho < Lp PE)%nat) by (rewrite LpN_eq in Hlt; lia).
-  pose proof (bc_ovf_x PE (N.to_nat rho) l K (N.to_nat nE)
-                (Z.to_nat (Z.of_N g - 4 - life - Z.of_nat (cOv PE))) rr Hr') as R2.
-  replace (usedF (FE PE tE) (N.to_nat rho) (N.to_nat rho) + cOv PE + Z.to_nat (Z.of_N g - 4 - life - Z.of_nat (cOv PE)))%nat
-    with (N.to_nat (g - 4)) in R2 by (unfold life in *; (clear - EU EvE Hp Hroom PE V3 rho;lia)).
-  exact R2.
+  rewrite <- Z_N_nat. refine (ovf_N PE rho l K (N.to_nat nE) _ _ rr Hlt _). unfold life in *. clear - V3 Hroom. lia.
 Qed.
 End lin3e22_aend.

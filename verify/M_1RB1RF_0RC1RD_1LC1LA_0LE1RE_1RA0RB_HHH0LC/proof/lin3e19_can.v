@@ -1,6 +1,6 @@
-From L3 Require Import c6_to_m1_ucert d40_to_r20_jumpc e17_to_e19_step e19_chain_to_chain.
+From L3 Require Import c4_to_r14_win d18_to_d26_hand e0_to_e0_fastphi e15_to_e17_bval e19_to_e29_pass e9_to_e16_pi.
 From BusyCoq Require Import Individual62.
-From L3 Require lin3k_phi lin3b1_jump lin3s7_blk lin3r14_win lin3e0_fastphi lin3e16_child lin3e17_abs.
+From L3 Require lin3k_phi lin3b1_jump lin3s7_blk lin3e16_child.
 Import lin3k_phi lin3b1_jump lin3d31_child lin3s7_blk lin3r14_win lin3r20_jumpc lin3e0_fastphi lin3e16_child lin3e17_abs lin3e19_land lin3e19_step
  lin3e19_chain.
 From Coq Require Import List Arith Lia NArith ZArith Bool.
@@ -31,7 +31,7 @@ Proof.
   destruct (lowW_hi (N - k) k e) as [u Eu]. replace (N - k + k)%nat with N in Eu by lia.
   destruct k as [|k]; [lia|]. rewrite lowW_S in Eu, Hok.
   rewrite Eu. apply okW_crit.
-  - rewrite <- Eu. apply NF_lowW.
+  - pose proof (NF_lowW e N) as H. rewrite Eu in H. exact (proj1 (proj1 (NF_app _ _) H)).
   - exact Hok.
   - apply pairOf_nA; [apply N.mod_lt; lia | exact Hd].
   - rewrite lowW_length. pose proof (sD_NF_bnd (lowW e N) (NF_lowW e N)) as B. rewrite lowW_length, Eu in B. lia.
@@ -77,7 +77,7 @@ Proof.
   assert (Hq : e / p4 (S M) < 2) by (apply N.Div0.div_lt_upper_bound; (clear - Hlt;lia)).
   unfold hOf, hvO. set (d := e / p4 (S M)) in *. set (pp := p4 (S M)) in *.
   assert (C : d = 0 \/ d = 1) by (clear - Hq d;lia).
-  destruct C as [C|C]; rewrite C in *; (split; [(first [clear - C ED H4 Hp Hq d pp; (clear - C; lia) | clear - C ED Hp Hq d pp; lia | lia])|]); rewrite ET; (clear - C ED pp; lia).
+  clearbody d pp. rewrite ET. clear - C ED. destruct C; subst d; lia.
 Qed.
 Lemma hvO_S M h : hvO (S M) h = 4 * hvO M h.
 Proof. unfold hvO. rewrite (pow4_S (S M)). lia. Qed.

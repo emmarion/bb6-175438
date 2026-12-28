@@ -2,7 +2,7 @@
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From Coq Require Znumtheory Zpow_facts.
-From L3 Require Import e83_to_e89_tokj e89_to_e701_range.
+From L3 Require Import e83_to_e105_model e89_to_e493_accept e89_to_e701_range.
 From L3 Require lin3e134_tok lin3e94_reg.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.

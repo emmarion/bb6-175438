@@ -1,4 +1,4 @@
-From L3 Require Import b2_to_d1_level2 b2_to_e25_far2 c0_to_c0_closure.
+From L3 Require Import b2_to_d1_level2 b2_to_s3_walk r_to_t_count.
 From BusyCoq Require BB62 Helper TM.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3r_rules lin3r_round lin3b1_jump lin3b2_sim.
@@ -59,7 +59,7 @@ Theorem level0_AO r :
   Aarr ([0]^^(NW + 4) *> r) -[tm]->+ Barr0 ([0]^^NB *> [0]^^(gDn + 4) *> Dw *> r).
 Proof.
   pose proof NW_ge as H6. replace (NW + 4) with (10 + (NW - 6)) by lia. rewrite (zeros_split 10 (NW - 6)).
-  eapply progress_trans; [apply (proj1 leftend_A_half ([0]^^(NW - 6) *> r))|].
+  eapply progress_trans; [apply (leftend_A ([0]^^(NW - 6) *> r))|].
   unfold XAcfg, KA. rewrite <- (zeros_split 6 (NW - 6)). replace (6 + (NW - 6)) with NW by lia. unfold NW.
   rewrite <- XA_eq. eapply progress_evstep_trans; [apply phaseA|]. rewrite BarrD_eq. unfold Barr0, Dw, NB, gDn.
   apply evstep_refl.

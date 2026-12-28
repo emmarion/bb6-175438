@@ -3,8 +3,8 @@ From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require String.
 From BusyCoq Require Helper TM.
-From L3 Require Import b2_to_e25_far2 d0_to_e12_ret e115_to_e362_gate e126_to_e402_gate e196_to_e205_collision e197_to_e213_contact
- e213_to_e220_choice e213_to_e221_partial e36_to_e78_old e74_to_e196_spill e84_to_zq_form e89_to_e701_range.
+From L3 Require Import b2_to_s3_walk c4_to_e30_gen e115_to_e211_gate e121_to_e202_path e136_to_e608_balance e137_to_e293_walk e201_to_e203_parent
+ e210_to_e690_price e21_to_e196_balance e89_to_e701_range.
 From L3 Require lin3e221_loop.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
@@ -19,7 +19,7 @@ Proof. lia. Qed.
 Lemma sub6 n : 6<=n -> n-4=S (S (n-6)).
 Proof. lia. Qed.
 Definition left6 L := resN L (List.map (lin3e78_old.chk 5) (seq 7 (cntA 2 true-6))).
-Local Opaque cntA lin3e78_old.chk P0K.
+Local Opaque cntA lin3e78_old.chk.
 Lemma take2 L (f:nat->nat*list ps) n v r :
  lin3w_wipe.CHr (resN L (List.map f (seq 5 (S (S n))))) [2;v] [Tp] r =
  lin3w_wipe.CHr (resN (resN L (List.map f (seq 7 n))) [f 5;f 6]) [2;v] [Tp] r.
@@ -67,5 +67,5 @@ Proof.
 Qed.
 Import String.
 Local Open Scope string_scope. Local Open Scope nat_scope.
-Local Opaque lin3e35_kap.P0K sizeM lin3e209_supply.tsize lin3e35_kap.PK firstT count5 cntA lin3e78_old.chk.
+Local Opaque count5 cntA.
 End lin3e221_start.

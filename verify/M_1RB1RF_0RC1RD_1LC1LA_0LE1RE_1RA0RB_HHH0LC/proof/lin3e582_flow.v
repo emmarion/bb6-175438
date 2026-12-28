@@ -1,10 +1,10 @@
-From L3 Require Import e110_to_h08_path e17_to_f74_low e208_to_e371_end e221_to_e613_wide e229_to_e233_mark e232_to_e493_land e239_to_e506_start
- e246_to_h10_exit e246_to_i25_sizes e27_to_e38_up e491_to_e706_join e577_to_h36_gate.
+From L3 Require Import d0_to_e18_cycle e197_to_e356_size e206_to_e482_bill e206_to_e618_low e225_to_e226_exit e237_to_xx0_contact e27_to_e38_up
+ e306_to_e534_residue e311_to_e525_entry e39_to_w48_pow e53_to_e231_rear e558_to_e583_call.
 From Coq Require Import List Arith Lia NArith ZArith Bool.
-From L3 Require lin3e41_tow lin3e558_action lin3e537_drive lin3e540_visit.
+From L3 Require lin3e540_visit.
 Import lin3e20_zone lin3e366_train lin3e539_limit lin3e41_tow lin3e34_tr lin3e525_tick lin3e526_scan lin3e299_loose lin3e521_scale lin3e558_quiet
  lin3e558_action lin3e257_budget lin3e258_forecast lin3e257_div lin3e537_drive lin3e233_mark lin3e281_clear lin3e280_gap lin3e529_join lin3e539_unwind
- lin3e540_cross lin3e540_visit lin3e577_tick lin3e577_action lin3e582_tick lin3e582_child lin3e582_path lin3e371_end lin3e582_rows.
+ lin3e540_cross lin3e540_visit lin3e577_tick lin3e582_tick lin3e526_child lin3e526_stop lin3e371_end.
 Import ListNotations.
 Local Open Scope nat_scope.
 Unset Lia Cache.
@@ -27,10 +27,6 @@ Proof.
  - exact (ascendAt _ _ _ _ _ _ (rise_sound _ _ _ _ H)).
  - exact (shortAt _ _ _ _ _ _ _ H (previous_short _ _ _ _ _ H0) H1).
  - exact (contactAt _ _ _ _ _ _ _ _ (descend_sound _ _ _ _ _ _ _ H) H0).
-Qed.
-Lemma include_wide P r a p z b e w : wideAt P r a p z b e w -> routeAt P r a p z b e w.
-Proof.
- intros [H|(-> & -> & H)];[exact (include_action _ _ _ _ _ _ _ _ H)|exact (ascendAt _ _ _ _ _ _ H)].
 Qed.
 Lemma route_order P r a p z b e w : routeAt P r a p z b e w -> p<=e.
 Proof.

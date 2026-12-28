@@ -1,4 +1,4 @@
-From L3 Require Import b2_to_e25_far2 b2_to_r6_sym.
+From L3 Require Import b2_to_s3_walk r2_to_r6_sym.
 From BusyCoq Require BB62 Helper TM.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3r_rules lin3r_round lin3r4_loc.

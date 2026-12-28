@@ -5,4 +5,3 @@ Unset Lia Cache.
 Unset Nia Cache.
 Lemma lam_pos : 0<=lam2.
 Proof. vm_compute. discriminate. Qed.
-Local Opaque Z.pow.

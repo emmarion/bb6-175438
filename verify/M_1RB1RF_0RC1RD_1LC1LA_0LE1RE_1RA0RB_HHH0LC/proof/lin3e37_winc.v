@@ -1,11 +1,11 @@
-From L3 Require Import c0_to_c0_closure c3_to_d28_climb d40_to_r20_jumpc e12_to_e17_bval e16_to_e16_chk e19_chain_to_chain e22_aend_to_aend
- e26_to_e485_digits e27_to_e28_merge e28_to_e272_landing e33_to_e36_yz e35_to_e36_word e35_to_e702_cancel.
+From L3 Require Import d0_to_e18_cycle d25_to_s5_absorb e12_to_e12_place e15_to_e17_bval e19_to_e29_pass e22_aend_to_aend e26_to_e34_link
+ e28_to_e28_merge e28_to_xs8_can e35_to_e702_origin e9_to_e16_pi r_to_t_count.
 From BusyCoq Require Import Individual62.
-From L3 Require lin3k_phi lin3b1_jump lin3s7_blk lin3e9_unit lin3e9_inv lin3e19_can lin3e35_kap.
+From Coq Require Import List Arith Lia NArith ZArith Znumtheory Zpow_facts Bool.
+From L3 Require lin3k_phi lin3b1_jump lin3s7_blk lin3e9_inv lin3e19_can lin3e35_kap.
 Import lin3t_round lin3k_phi lin3b1_jump lin3s7_blk lin3r20_jumpc lin3e9_unit lin3e9_inv lin3e17_law lin3e17_bval lin3e19_head lin3e19_can
  lin3e22_climb lin3e27_merge lin3e28_crit lin3e28_cert lin3e33_lean lin3e35_kap lin3e35_cst lin3e35_hcr lin3e35_wok lin3e35_size lin3e35_mwin
  lin3e36_yz.
-From Coq Require Import List Arith Lia NArith ZArith Znumtheory Zpow_facts Bool.
 Import ListNotations.
 Local Open Scope N_scope.
 Unset Lia Cache.
@@ -24,6 +24,13 @@ Proof.
   induction m as [|m IH]; [reflexivity|]. cbn [rep Tv]. rewrite rep_len.
   replace (N.of_nat (S (S m + length t))) with (N.succ (N.of_nat (S (m + length t)))) by lia. rewrite N.pow_succ_r'.
   revert IH. generalize (p4 (S (m + length t))), (Tv (rep x t m)), (p4 (S (length t))), (Tv t). intros a b c d IH. lia.
+Qed.
+Lemma word_Tv u x t m a b c : a = p4 (length t) * (3 * Tv u + 4 * tdg x) -> 3 * Tv t + c = b + tdg x * p4 (S (length t)) ->
+  3 * Tv (u ++ rep x t m) + c = a * p4 m + b.
+Proof.
+  intros -> H. rewrite Tv_app, rep_len. pose proof (rep_Tv x t m) as T.
+  replace (N.of_nat (S (m + length t))) with (N.succ (N.of_nat m + N.of_nat (length t))) in T by lia.
+  rewrite Nat2N.inj_add. rewrite N.pow_succ_r', !N.pow_add_r in *. nia.
 Qed.
 Lemma okS_repB t l s : okS t = Some (l, s) -> forall m, exists s', okS (rep pB t m) = Some (LpN (length (rep pB t m)), s') /\ s <= s'.
 Proof.
@@ -65,10 +72,6 @@ Variable k : nat.
 Let v := p4 k.
 Lemma pw e : p4 (S (k + e)) = 4 * p4 e * v.
 Proof. unfold v. replace (N.of_nat (S (k + e))) with (N.succ (N.of_nat e + N.of_nat k)) by lia. rewrite N.pow_succ_r', N.pow_add_r. lia. Qed.
-Lemma pw2 e : p4 (S (S (k + e))) = 16 * p4 e * v.
-Proof. replace (N.of_nat (S (S (k + e)))) with (N.succ (N.of_nat (S (k + e)))) by lia. rewrite N.pow_succ_r', pw. lia. Qed.
-Lemma pw3 e : p4 (S (S (S (k + e)))) = 64 * p4 e * v.
-Proof. replace (N.of_nat (S (S (S (k + e))))) with (N.succ (N.of_nat (S (S (k + e))))) by lia. rewrite N.pow_succ_r', pw2. lia. Qed.
 Lemma wy1_len : length (wy1 k) = (k + 5)%nat. Proof. unfold wy1. cbn [length]. rewrite rep_len. cbn [length]. lia. Qed.
 Lemma wyl_len : length (wyl k) = (k + 5)%nat. Proof. unfold wyl. cbn [length]. rewrite rep_len. cbn [length]. lia. Qed.
 Lemma wea_len : length (wea k) = (k + 5)%nat. Proof. unfold wea. cbn [length]. rewrite rep_len. cbn [length]. lia. Qed.
@@ -79,35 +82,15 @@ Lemma wyl_NF : NF (wyl k). Proof. unfold wyl. repeat constructor. apply rep_NF; 
 Lemma wea_NF : NF (wea k). Proof. unfold wea. repeat constructor. apply rep_NF; repeat constructor. Qed.
 Lemma web_NF : NF (web k). Proof. unfold web. repeat constructor. apply rep_NF; repeat constructor. Qed.
 Lemma wy1_Tv : 3 * Tv (wy1 k) = 1280 * v + 52.
-Proof.
-  unfold wy1. cbn [Tv length tdg]. rewrite rep_len. cbn [length]. rewrite pw2, pw.
-  pose proof (rep_Tv pB [pB; lin3k_phi.pA; lin3k_phi.pA] k) as T. cbn [Tv tdg length] in T. rewrite pw in T.
-  change (p4 4) with 256 in T. change (p4 3) with 64 in *. change (p4 2) with 16 in T. change (p4 1) with 4 in T. lia.
-Qed.
+Proof. pose proof (word_Tv [pD;pC] pB [pB;lin3k_phi.pA;lin3k_phi.pA] k 1280 52 0 eq_refl eq_refl) as T. unfold wy1. cbn [app] in *. fold v in T. lia. Qed.
 Lemma wyl_Tv : 3 * Tv (wyl k) = 1280 * v + 64.
-Proof.
-  unfold wyl. cbn [Tv length tdg]. rewrite rep_len. cbn [length]. rewrite pw2, pw.
-  pose proof (rep_Tv pB [lin3k_phi.pA; pD; pD] k) as T. cbn [Tv tdg length] in T. rewrite pw in T.
-  change (p4 4) with 256 in T. change (p4 3) with 64 in *. change (p4 2) with 16 in T. change (p4 1) with 4 in T. lia.
-Qed.
+Proof. pose proof (word_Tv [pD;pC] pB [lin3k_phi.pA;pD;pD] k 1280 64 0 eq_refl eq_refl) as T. unfold wyl. cbn [app] in *. fold v in T. lia. Qed.
 Lemma wea_Tv : 3 * Tv (wea k) + 116 = 9728 * v.
-Proof.
-  unfold wea. cbn [Tv length tdg]. rewrite rep_len. cbn [length]. rewrite pw2, pw.
-  pose proof (rep_Tv pB [pB; pD; pC] k) as T. cbn [Tv tdg length] in T. rewrite pw in T.
-  change (p4 4) with 256 in T. change (p4 3) with 64 in *. change (p4 2) with 16 in T. change (p4 1) with 4 in T. lia.
-Qed.
+Proof. pose proof (word_Tv [lin3k_phi.pA;pD] pB [pB;pD;pC] k 9728 0 116 eq_refl eq_refl) as T. unfold wea. cbn [app] in *. fold v in T. lia. Qed.
 Lemma web_Tv : 3 * Tv (web k) + 440 = 2048 * v.
-Proof.
-  unfold web. cbn [Tv length tdg]. rewrite rep_len. cbn [length]. rewrite pw.
-  pose proof (rep_Tv pB [pB; pD; pC; pB] k) as T. cbn [Tv tdg length] in T. rewrite pw in T.
-  change (p4 5) with 1024 in T. change (p4 4) with 256 in *. change (p4 3) with 64 in T. change (p4 2) with 16 in T. change (p4 1) with 4 in T. lia.
-Qed.
+Proof. pose proof (word_Tv [pD] pB [pB;pD;pC;pB] k 2048 0 440 eq_refl eq_refl) as T. unfold web. cbn [app] in *. fold v in T. lia. Qed.
 Lemma wRr_Tv : 3 * Tv (wRr k) + 128 = 9728 * v.
-Proof.
-  unfold wRr. cbn [Tv length tdg]. rewrite rep_len. cbn [length]. rewrite pw2, pw.
-  pose proof (rep_Tv pB [pB; pD; pDp] k) as T. cbn [Tv tdg length] in T. rewrite pw in T.
-  change (p4 4) with 256 in T. change (p4 3) with 64 in *. change (p4 2) with 16 in T. change (p4 1) with 4 in T. lia.
-Qed.
+Proof. pose proof (word_Tv [lin3k_phi.pA;pD] pB [pB;pD;pDp] k 9728 0 128 eq_refl eq_refl) as T. unfold wRr. cbn [app] in *. fold v in T. lia. Qed.
 Lemma M_v : p4 (S (k + 5)) = 4096 * v.
 Proof. rewrite pw. reflexivity. Qed.
 Lemma Yc_3 : 3 * YcN k = 1280 * v + 55.

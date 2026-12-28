@@ -1,7 +1,6 @@
-From L3 Require Import c0_to_c0_closure d31_to_e16_pi d40_to_r20_jumpc.
-From L3 Require lin3e0_fastphi.
+From L3 Require Import d25_to_s5_absorb e0_to_e0_fastphi e9_to_e16_pi r_to_t_count.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3k_phi lin3b1_jump lin3s7_blk lin3e9_unit.
+From L3 Require lin3k_phi lin3b1_jump lin3s7_blk.
 Import lin3t_round lin3k_phi lin3b1_jump lin3r13_psi lin3s7_blk lin3s7_cells lin3r20_round lin3r20_jumpc lin3e9_unit.
 From Coq Require Import List Arith Lia NArith ZArith Bool.
 Import ListNotations.
@@ -46,7 +45,7 @@ Proof.
   induction w as [|x v IH]; cbn [okG]; intro H.
   - cbn. split; [lia|]. split; [lia|reflexivity].
   - destruct H as [Hv Hx]. destruct (IH Hv) as (Hf & Hlt & Hb).
-    set (m := length v) in *. pose proof (LpN_pos m) as Hl.
+    set (m := length v) in *.
     assert (Ei : idx (x :: v) = offp x (LpN m) + idx v - (if nfz x then 0 else LpN m - 1)).
     { unfold idx in *. cbn [valW fex]. fold m. lia. }
     assert (Ef : fex (x :: v) <= valW (x :: v)).

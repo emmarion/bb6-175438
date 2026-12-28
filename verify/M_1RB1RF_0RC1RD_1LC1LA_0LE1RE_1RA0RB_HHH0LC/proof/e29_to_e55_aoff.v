@@ -1,10 +1,9 @@
-(* 3 former files, each a module of its old name. *)
+(* 2 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require BB62 Helper TM.
-From L3 Require Import b2_to_e25_far2 c0_to_c0_closure c2_to_c9_glue c3_to_d28_climb c6_to_m1_ucert d28_to_d44_partial d31_to_e16_pi d40_to_r20_jumpc
- e12_to_e17_bval e17_to_e19_step e19_chain_to_chain e22_aend_to_aend m1_to_m2_reent.
-From L3 Require lin3e29_pass.
+From L3 Require Import b2_to_s3_walk c2_to_c9_glue d18_to_d26_hand d25_to_s5_absorb e0_to_e0_fastphi e15_to_e17_bval e19_to_e29_pass e22_aend_to_aend
+ e9_to_e16_pi r_to_t_count.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 Local Open Scope N_scope.
@@ -104,12 +103,13 @@ Hypothesis Hkj : (k0 <= jw)%nat.
 Hypothesis Hp : (2 * k0 + jw <= p)%nat.
 Hypothesis Hsz : 4 * N.of_nat (S (S p) + p) + 7 <= p4 k0.
 Hypothesis Hx4 : x' mod 4 = 0.
-Hypothesis Hxlt : x' < 10 * p4 (S p).
+Hypothesis Hxlo : 8 * p4 (S (S p)) <= 15 * x'.
+Hypothesis Hxlt : x' < 16 * p4 (S p).
 Hypothesis Hdj : (x' / p4 jw) mod 4 <> 3.
 Hypothesis Hwj : okW (lowW x' jw).
 Theorem stop_tail Z1 (n1 : nat) g l rr :
   okG Z1 -> length Z1 = S (S p) -> 1 <= idx Z1 -> 4100 <= g ->
-  (Ev Z1 - Z.of_N (6 * LpN p - 6) = Z.of_N (x' + 2 * p4 (S p) + p4 (S (S p))))%Z ->
+  (Ev Z1 - Z.of_N (6 * LpN p - 6) = Z.of_N (x' - 2 * p4 (S p)))%Z ->
   exists u nE,
     NF u /\ length u = (2 * p - 1)%nat /\ okG (wEof false u) /\
     Ev (u ++ [pB; pDp; pB]) = absT (Ev Z1) (6 * LpN p - 4) (dtsN p) /\
@@ -118,18 +118,18 @@ Theorem stop_tail Z1 (n1 : nat) g l rr :
       (tc t1 *> [S0]^^(N.to_nat (6 * LpN p - 4)) *> trainR (map N.to_nat (dtsN p)) (Dd *> [S0]^^(N.to_nat g) *> rr))
       -[tm]->+
     cfgR l (N.to_nat nE) (enc (fst (phiFN (FE (2 * p + 5) tE) (idx (wEof false u))))) (tc tE *> [S0]^^(N.to_nat (g - 4)) *> rr).
-Proof using Hk0 Hkj Hp Hsz Hx4 Hxlt Hdj Hwj.
+Proof using Hk0 Hkj Hp Hsz Hx4 Hxlo Hxlt Hdj Hwj.
   intros KZ1 LZ1 IZ1 Hg ET.
   assert (Hp1 : (5 <= p)%nat) by (clear - Hdj Hk0 Hkj Hp; lia).
   pose proof (p4_pos p) as Hpp.
   assert (HL5 : 5 <= LpN p) by (destruct p as [|q]; [(clear - Hp1; lia)|]; rewrite LpN_S; pose proof (LpN_pos q); (clear - H Hdj Hp1; lia)).
-  set (T1 := x' + 2 * p4 (S p) + p4 (S (S p))) in *.
+  set (T1 := x' - 2 * p4 (S p)) in *.
   assert (HS : ClimbAt p (S (S p)) x' 0 p (S (S p)) T1).
   { pose proof Hxlt as Hx2. unfold ClimbAt, T1. rewrite !pow4_S in *. change (p4 0) with 1.
-    split; [clear; lia|]. split; [clear; lia|]. split; [clear - Hx2 Hpp; lia|]. exists 0, 1. clear; lia. }
+    split; [clear; lia|]. split; [clear; lia|]. split; [clear - Hx2 Hpp; lia|]. exists 1, 0. clear - Hxlo; lia. }
   destruct (climb_from p (S (S p)) k0 jw 0 x' ltac:((clear - Hk0; lia)) Hkj Hp ltac:((clear - HL5 Hdj Hk0 Hp Hp1; lia)) Hsz Hx4 Hdj
               ltac:(cbn [N.of_nat]; rewrite N.pow_0_r, N.mul_1_l, Nat.add_0_r; exact Hwj)
-              0 p (S (S p)) T1 HS ltac:(unfold T1; rewrite !pow4_S; clear; lia) ltac:((clear; lia)) ltac:((clear - Hdj Hkj Hp Hp1; lia))) as [HC (u0 & Hu0 & EZ)].
+              0 p (S (S p)) T1 HS ltac:(unfold T1; rewrite !pow4_S in *; clear - Hxlo; lia) ltac:((clear; lia)) ltac:((clear - Hdj Hkj Hp Hp1; lia))) as [HC (u0 & Hu0 & EZ)].
   assert (ET1 : (Ev Z1 - Z.of_N (6 * LpN p - 4 - 2) = Z.of_N T1)%Z).
   { replace (6 * LpN p - 4 - 2) with (6 * LpN p - 6) by (clear - HL5 Hdj Hp1; lia). exact ET. }
   pose proof (abs_CL p (S (S p)) T1 Z1 (6 * LpN p - 4) ltac:((clear - Hp1; lia)) ltac:((clear - Hp1; lia)) ltac:((clear - ET ET1 HL5 Hdj Hp1 T1; lia)) ET1 HC) as HA. rewrite EZ in HA.
@@ -159,20 +159,8 @@ Proof using Hk0 Hkj Hp Hsz Hx4 Hxlt Hdj Hwj.
   - eapply evstep_progress_trans; [exact R2|]. exact R3.
 Qed.
 End Tail.
-Lemma okW_T0 p jw k0 (y : N) : (1 <= jw)%nat -> (jw <= p)%nat -> (k0 <= jw)%nat ->
-  4 * N.of_nat (S p) + 7 <= p4 k0 -> (y / p4 jw) mod 4 <> 3 -> okW (lowW y jw) ->
-  okW (lowW (y + 2 * p4 (S p)) (S p)).
-Proof.
-  intros Hj Hjp Hkj Hsz Hdj Hwj.
-  assert (Esp : 2 * p4 (S p) = 2 * p4 (S p - S jw) * p4 (S jw)).
-  { rewrite <- N.mul_assoc, <- p4_add. f_equal. f_equal. f_equal. lia. }
-  apply (okW_low _ (S p) jw Hj ltac:(lia)).
-  - rewrite Esp, (pow4_S jw).
-    replace (2 * p4 (S p - S jw) * (4 * p4 jw)) with (2 * p4 (S p - S jw) * 4 * p4 jw) by lia.
-    rewrite N.div_add by (pose proof (p4_pos jw); lia). rewrite N.Div0.mod_add. exact Hdj.
-  - rewrite lin3r20_jumpc.lowW_mod, Esp, N.Div0.mod_add, <- lin3r20_jumpc.lowW_mod. exact Hwj.
-  - pose proof (p4_le k0 jw Hkj) as Hm. clear - Hm Hsz. lia.
-Qed.
+(* Use the full value y. Its low digits determine the word, and the
+   next climb only needs 8/15 of a leading unit at its entrance. *)
 Section Stop.
 Variables (p k0 jw : nat).
 Hypothesis Hk0 : (2 <= k0)%nat.
@@ -180,42 +168,40 @@ Hypothesis Hkj : (k0 <= jw)%nat.
 Hypothesis Hp : (2 * k0 + jw <= p)%nat.
 Hypothesis Hsz : 4 * N.of_nat (S (S p) + p) + 7 <= p4 k0.
 Theorem e29_stop_r0 (y : N) (jw1 : nat) w G (n : nat) g l rr :
-  y mod 4 = 0 -> y + 2 < 2 * p4 (S p) -> (k0 <= jw1)%nat -> (jw1 <= p)%nat ->
+  y mod 4 = 0 -> 8 * p4 (S p) <= 15 * y -> y + 2 < 4 * p4 (S p) -> (k0 <= jw1)%nat -> (jw1 <= p)%nat ->
   (y / p4 jw1) mod 4 <> 3 -> okW (lowW y jw1) ->
   ((4 * y + 8) / p4 jw) mod 4 <> 3 -> okW (lowW (4 * y + 8) jw) ->
   okG w -> length w = S p -> 1 <= idx w -> 1 <= G -> 4100 <= g ->
-  (Ev w + Z.of_N (p4 (S (S p))) - Z.of_N G = Z.of_N (y + 2 * p4 (S p)))%Z ->
-  StopOut p (Z.of_N (y + 2 * p4 (S p)) + 2) w G n g l rr.
+  (Ev w + Z.of_N (p4 (S (S p))) - Z.of_N G = Z.of_N y)%Z ->
+  StopOut p (Z.of_N y + 2) w G n g l rr.
 Proof using Hk0 Hkj Hp Hsz.
-  intros Hy4 Hylt Hkj1 Hj1p Hdj Hwj Hdj' Hwj' Hw Lw H1 HG Hg ET.
-  set (Tx := y + 2 * p4 (S p)) in *.
-  pose proof (p4_pos p) as Hpp.
-  assert (HL5 : 5 <= LpN p) by (destruct p as [|q]; [(clear - Hdj Hdj' Hk0 Hkj Hp; lia)|]; rewrite LpN_S; pose proof (LpN_pos q); (clear - H Hdj Hdj'; lia)).
+  intros Hy4 Hylo Hylt Hkj1 Hj1p Hdj Hwj Hdj' Hwj' Hw Lw H1 HG Hg ET.
+  assert (HL5 : 5 <= LpN p) by (destruct p as [|q]; [(clear - Hk0 Hp;lia)|]; rewrite LpN_S; pose proof (LpN_pos q); (clear - H Hdj Hdj'; lia)).
   pose proof (six_LpN p) as E6.
-  assert (T4 : Tx mod 4 = 0).
-  { unfold Tx. rewrite (pow4_S p). replace (y + 2 * (4 * p4 p)) with (y + 2 * p4 p * 4) by (clear; lia).
-    rewrite N.Div0.mod_add. exact Hy4. }
-  assert (Tlt : Tx < p4 (S (S p))) by (unfold Tx; rewrite (pow4_S (S p)); (clear - Hylt; lia)).
-  pose proof (okW_T0 p jw1 k0 y ltac:((clear - Hk0 Hkj1; lia)) Hj1p Hkj1 ltac:((clear - Hsz; lia)) Hdj Hwj) as Hok0. fold Tx in Hok0.
-  set (X := lowW Tx (S p)) in *.
+  assert (Tlt : y < p4 (S (S p))) by (rewrite (pow4_S (S p)); clear - Hylt; lia).
+  assert (Hok0 : okW (lowW y (S p))).
+  { apply (okW_low _ (S p) jw1); try assumption; try lia.
+    pose proof (p4_le k0 jw1 Hkj1). clear - H Hsz. lia. }
+  set (X := lowW y (S p)) in *.
   assert (HX : NF X) by apply NF_lowW. assert (LX : length X = S p) by apply lowW_length.
-  assert (EvX : Ev X = Z.of_N Tx).
-  { rewrite (Ev_NF X HX). pose proof (Tv_lowW Tx (S p)) as E. fold X in E.
-    rewrite T4, (N.mod_small _ _ Tlt) in E. (clear - E Hdj Hdj' Tx X; lia). }
+  assert (EvX : Ev X = Z.of_N y).
+  { rewrite (Ev_NF X HX). pose proof (Tv_lowW y (S p)) as E. fold X in E.
+    rewrite Hy4, (N.mod_small _ _ Tlt) in E. (clear - E;lia). }
   unfold StopOut. change (dtsN (S p)) with (6 * lin3e0_fastphi.LpF p :: dtsN p). rewrite lin3e0_fastphi.LpF_eq. cbn [map trainR].
   destruct (markX0 (S p) w X G (N.to_nat (6 * LpN p)) l n
               (trainR (map N.to_nat (dtsN p)) (Dd *> [S0]^^(N.to_nat g) *> rr))
-              Hw Lw ltac:((clear - Hk0 Hp; lia)) H1 HG ltac:((clear - HL5; lia)) HX Hok0 LX ltac:(rewrite EvX; (clear - ET Tx; lia))) as (KZ1 & IZ1 & EZ1 & n1 & Q1 & R1).
+              Hw Lw ltac:((clear - Hk0 Hp; lia)) H1 HG ltac:((clear - HL5; lia)) HX Hok0 LX ltac:(rewrite EvX; (clear - ET y; lia))) as (KZ1 & IZ1 & EZ1 & n1 & Q1 & R1).
   assert (LZ1 : length (X ++ [pD]) = S (S p)) by (rewrite length_app, LX; cbn [length]; (clear; lia)).
-  assert (Hx'lt : 4 * y + 8 < 10 * p4 (S p)) by (clear - Hylt; lia).
+  assert (Hx'lo : 8 * p4 (S (S p)) <= 15 * (4 * y + 8)) by (rewrite pow4_S; clear - Hylo; lia).
+  assert (Hx'lt : 4 * y + 8 < 16 * p4 (S p)) by (clear - Hylt; lia).
   assert (Hx'4 : (4 * y + 8) mod 4 = 0).
   { replace (4 * y + 8) with ((y + 2) * 4) by (clear; lia). apply N.Div0.mod_mul. }
-  assert (ETl : (Ev (X ++ [pD]) - Z.of_N (6 * LpN p - 6) = Z.of_N (4 * y + 8 + 2 * p4 (S p) + p4 (S (S p))))%Z).
-  { rewrite EZ1, EvX. unfold Tx. rewrite !pow4_S in *. (clear - E6 HL5 Tx; lia). }
-  destruct (stop_tail p k0 jw (4 * y + 8) Hk0 Hkj Hp Hsz Hx'4 Hx'lt Hdj' Hwj' (X ++ [pD]) n1 g l rr KZ1 LZ1 IZ1 Hg ETl)
+  assert (ETl : (Ev (X ++ [pD]) - Z.of_N (6 * LpN p - 6) = Z.of_N (4 * y + 8 - 2 * p4 (S p)))%Z).
+  { rewrite EZ1, EvX. clear - E6 HL5 Hylo. lia. }
+  destruct (stop_tail p k0 jw (4 * y + 8) Hk0 Hkj Hp Hsz Hx'4 Hx'lo Hx'lt Hdj' Hwj' (X ++ [pD]) n1 g l rr KZ1 LZ1 IZ1 Hg ETl)
     as (u & nE & Hu & Lu & HE & EvZ & QE & R2).
   exists u, nE. split; [exact Hu|]. split; [exact Lu|]. split; [exact HE|]. split.
-  - rewrite EvZ, EZ1, EvX. f_equal. (clear - Tx; lia).
+  - rewrite EvZ, EZ1, EvX. f_equal. (clear - y; lia).
   - split; [clear - QE Q1; lia|].
     eapply progress_trans; [exact R1|].
     replace (N.to_nat (6 * LpN p) - 4)%nat with (N.to_nat (6 * LpN p - 4)) by (clear; lia). exact R2.
@@ -228,7 +214,6 @@ Proof.
   intros Hp Hu Lu EZ.
   pose proof (Ev_wE false u Hu) as EE. rewrite EZ in EE.
   pose proof (absT_closed p (4 * T0 - 8) (6 * LpN p - 4) Hp) as EA.
-  assert (HL5 : 5 <= LpN p) by (destruct p as [|q]; [lia|]; rewrite LpN_S; pose proof (LpN_pos q); lia).
   pose proof (six_LpN p) as E6.
   rewrite Lu in EE. replace (S (2 * p - 1)) with (2 * p)%nat in EE by lia.
   assert (E2 : (4 ^ Z.of_nat (2 * p) = 16 ^ Z.of_nat p)%Z).
@@ -244,89 +229,6 @@ Proof.
   set (aa := (a * a)%Z) in *. clearbody aT aa. lia.
 Qed.
 End lin3e29_stop.
-
-Module lin3e29_first.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3c2_coll lin3d25_train lin3d28_dd lin3d31_child lin3r13_psi lin3s7_blk
- lin3r20_round lin3r20_jumpc lin3e15_psi lin3e17_word lin3e17_abs lin3e17_val lin3e17_ddj lin3e29_stop lin3e29_pass.
-Definition EvES (p : nat) (T0 : Z) : Z := ((65536 * 16 ^ Z.of_nat p - 1920 * 4 ^ Z.of_nat p * T0 - 76) / 15)%Z.
-Theorem e29_stop_pass p (T0 : Z) w G (n : nat) g l c V Yr R : (1 <= p)%nat -> okG w -> length w = S p ->
-  StopOut p T0 w G n g l (D7 (T1 :: V) (tc tE *> [S0]^^c *> R)) ->
-  let Y := (EvES p T0 - (Z.of_N g - 4))%Z in
-  (0 <= Y)%Z -> Z.to_N Y mod 4 = 0 -> Z.to_N Y < 4 ^ N.of_nat (S (2 * p + 5)) -> okW (lowW (Z.to_N Y) (2 * p + 5)) ->
-  5 <= g -> dsweep (T1 :: V) tE = Some (Yr, tE, c) ->
-  let wJ := lowW (Z.to_N Y) (2 * p + 5) in
-  exists s K' cnt, stk (dg wJ) = s :: K' /\
-    (Z.of_nat cnt + Z.of_N (cellsW wJ) =
-     Z.of_nat n + Z.of_N (cellsW w) + Z.of_N G + Z.of_N (absQ (6 * LpN p - 4) (dtsN p)) + Z.of_N g + 10)%Z /\
-    cfgR l n (reg true w)
-      (tc t1 *> [S0]^^(N.to_nat G) *> trainR (map N.to_nat (dtsN (S p)))
-         (Dd *> [S0]^^(N.to_nat g) *> D7 (T1 :: V) (tc tE *> [S0]^^c *> R)))
-      -[tm]->+
-    cfgR (ls l (lin3c9_glue.c7toks (keyE 0) s ++ (K' ++ [3%nat]) ++ [O; cnt])) 2 Yr (tc tE *> R).
-Proof.
-  intros Hp Hw Lw (u & nE & Hu & Lu & HE & EZ & EQ & R1) Y HY0 HY4 HYlt HYok Hg Hd wJ.
-  pose proof (stop_value p T0 u Hp Hu Lu EZ) as EV.
-  assert (EE : Ev (wEof false u) = EvES p T0).
-  { unfold EvES. apply Z.div_unique_exact; [lia|]. rewrite <- EV. reflexivity. }
-  assert (LE : length (wEof false u) = (2 * p + 5)%nat) by (rewrite wE_length, Lu; lia).
-  set (rho := idx (wEof false u)) in *.
-  destruct (okG_blk _ HE) as (_ & Hlt & _). rewrite LE in Hlt. fold rho in Hlt.
-  pose proof (psiE_G (2 * p + 5) _ HE LE) as EP. fold rho in EP. rewrite EE in EP.
-  assert (EY : (Z.of_N (Z.to_N Y) = psi (FE (2 * p + 5) tE) rho - Z.of_N (g - 4) + (4 * Z.of_nat (2 * p + 5) + 8))%Z).
-  { rewrite Z2N.id by exact HY0. rewrite EP. unfold Y. clear - Hg;lia. }
-  destruct (pass_numE (2 * p + 5) rho (g - 4) (Z.to_N Y) l (N.to_nat nE) c V Yr R ltac:(clear - Hg Hp;lia) ltac:(clear - Hg Hlt Hp rho;lia) ltac:(clear - EE EP EV EY HY4 Hg Hp Lw Y rho;lia)
-              EY HY4 HYlt HYok Hd) as (Hle & s & K' & Es & R2).
-  fold wJ in Hle, Es, R2.
-  exists s, K', (3 + (3 * N.to_nat (rho - valW wJ) + N.to_nat nE))%nat.
-  split; [exact Es|]. split.
-  - pose proof (idx3 _ (okG_fex _ HE)) as I3. rewrite LE in I3. fold rho in I3. rewrite EE in I3.
-    pose proof (NF_lowW (Z.to_N Y) (2 * p + 5)) as HnJ. fold wJ in HnJ.
-    pose proof (okW_okG _ HYok) as HGJ. fold wJ in HGJ.
-    pose proof (idx3 _ (okG_fex _ HGJ)) as I3J. unfold idx in I3J. rewrite (fex_NF _ HnJ), N.sub_0_r in I3J.
-    assert (LJ : length wJ = (2 * p + 5)%nat) by apply lowW_length. rewrite LJ in I3J.
-    assert (EvJ : Ev wJ = Y).
-    { rewrite (Ev_NF _ HnJ). pose proof (Tv_lowW (Z.to_N Y) (2 * p + 5)) as E. fold wJ in E.
-      rewrite HY4, (N.mod_small _ _ HYlt) in E. clear - E EP EY Hg Y rho wJ;lia. }
-    rewrite EvJ in I3J. unfold Y in I3J. clear - I3 I3J EQ Hle Hg. lia.
-  - eapply progress_trans; [exact R1|]. exact R2.
-Qed.
-Theorem e29_stop_ovf p (T0 : Z) w G (n : nat) g l K rr : (1 <= p)%nat -> okG w -> length w = S p ->
-  StopOut p T0 w G n g (ls l K) rr ->
-  let PE := (2 * p + 5)%nat in
-  let life := (EvES p T0 + 2 * Z.of_nat PE + Z.of_N (gB PE 0))%Z in
-  let a := (EvES p T0 + 2 * Z.of_nat PE + Z.of_nat n + Z.of_N (cellsW w) + Z.of_N G
-            + Z.of_N (absQ (6 * LpN p - 4) (dtsN p)) + 16)%Z in
-  (life + Z.of_nat (lin3m2_ahalf.cOv PE) + 4 <= Z.of_N g)%Z ->
-  exists rho nE,
-    (5 + 3 * Z.of_nat rho + Z.of_nat nE = a)%Z /\
-    cfgR (ls l K) n (reg true w)
-      (tc t1 *> [S0]^^(N.to_nat G) *> trainR (map N.to_nat (dtsN (S p))) (Dd *> [S0]^^(N.to_nat g) *> rr)) -[tm]->+
-    lin3w_wipe.CHr l K (repeat Tp (S (3 + (3 * rho + nE))))
-      (lin3m2_ahalf.WOv PE *> [S0]^^(Z.to_nat (Z.of_N g - 4 - life - Z.of_nat (lin3m2_ahalf.cOv PE))) *> rr).
-Proof.
-  intros Hp Hw Lw (u & nE & Hu & Lu & HE & EZ & EQ & R1) PE life a Hroom.
-  pose proof (stop_value p T0 u Hp Hu Lu EZ) as EV.
-  assert (EE : Ev (wEof false u) = EvES p T0).
-  { unfold EvES. apply Z.div_unique_exact; [lia|]. rewrite <- EV. reflexivity. }
-  assert (LE : length (wEof false u) = PE) by (unfold PE; rewrite wE_length, Lu; lia).
-  set (rho := idx (wEof false u)) in *.
-  destruct (okG_blk _ HE) as (_ & Hlt & Hb). rewrite LE in Hlt, Hb. fold rho in Hlt, Hb.
-  pose proof (idx3 _ (okG_fex _ HE)) as I3. rewrite LE in I3. fold rho in I3. rewrite EE in I3.
-  pose proof (lin3e22_aend.psiE_life PE rho Hlt) as V3. rewrite Hb, EE in V3.
-  exists (N.to_nat rho), (N.to_nat nE).
-  split; [unfold a; clear - I3 EQ; lia|].
-  eapply progress_trans; [exact R1|]. fold PE.
-  pose proof (phiFN_eq (FE PE tE) (N.to_nat rho)) as EP. rewrite N2Nat.id in EP. rewrite EP. cbn [phiF fst].
-  pose proof (usedFN_eq (FE PE tE) (N.to_nat rho) (N.to_nat rho)) as EU. rewrite N2Nat.id in EU.
-  assert (Hr' : (N.to_nat rho < Lp PE)%nat) by (rewrite LpN_eq in Hlt; lia).
-  pose proof (lin3m2_ahalf.bc_ovf_x PE (N.to_nat rho) l K (N.to_nat nE)
-                (Z.to_nat (Z.of_N g - 4 - life - Z.of_nat (lin3m2_ahalf.cOv PE))) rr Hr') as R2.
-  replace (usedF (FE PE tE) (N.to_nat rho) (N.to_nat rho) + lin3m2_ahalf.cOv PE
-           + Z.to_nat (Z.of_N g - 4 - life - Z.of_nat (lin3m2_ahalf.cOv PE)))%nat
-    with (N.to_nat (g - 4)) in R2 by (unfold life in *; (clear - EU Hp Hroom PE V3 rho;lia)).
-  exact R2.
-Qed.
-End lin3e29_first.
 
 Module lin3e55_aoff.
 Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3c2_coll lin3d25_train lin3d28_dd lin3d31_child lin3r13_psi lin3s7_blk
@@ -454,14 +356,7 @@ Proof.
   exists (N.to_nat rho), (N.to_nat nE).
   split; [unfold a; lia|].
   eapply progress_trans; [exact R|].
-  pose proof (phiFN_eq (FE PE tE) (N.to_nat rho)) as EP. rewrite N2Nat.id in EP. rewrite EP. cbn [phiF fst].
-  pose proof (usedFN_eq (FE PE tE) (N.to_nat rho) (N.to_nat rho)) as EU. rewrite N2Nat.id in EU.
-  assert (Hr' : (N.to_nat rho < Lp PE)%nat) by (rewrite LpN_eq in Hlt; lia).
-  pose proof (bc_ovf_x PE (N.to_nat rho) l K (N.to_nat nE)
-                (Z.to_nat (Z.of_N g - 4 - life - Z.of_nat (cOv PE))) rr Hr') as R2.
-  replace (usedF (FE PE tE) (N.to_nat rho) (N.to_nat rho) + cOv PE + Z.to_nat (Z.of_N g - 4 - life - Z.of_nat (cOv PE)))%nat
-    with (N.to_nat (g - 4)) in R2 by (unfold life in *; lia).
-  exact R2.
+  rewrite <- Z_N_nat. refine (ovf_N PE rho l K (N.to_nat nE) _ _ rr Hlt _). unfold life in *. clear - V3 Hroom. lia.
 Qed.
 Theorem aoff_pass q M hb w G (n : nat) g l c V Yr R : (1 <= q)%nat -> (3 <= M + q)%nat ->
   AOffOut q M hb w G n g l (D7 (T1 :: V) (tc tE *> [S0]^^c *> R)) ->

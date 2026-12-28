@@ -1,10 +1,8 @@
-From L3 Require Import b2_to_r6_sym c0_to_c0_closure d31_to_e16_pi d40_to_r20_jumpc.
+From L3 Require Import e0_to_e0_fastphi e9_to_e16_pi r2_to_r6_sym r_to_t_count.
 From BusyCoq Require BB62 Helper TM.
-From L3 Require lin3e0_fastphi.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3s7_blk lin3e8_arith lin3e9_unit.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3s3_ret lin3s3_fdesc lin3r20_round lin3r20_jumpc lin3s7_blk lin3r13_psi
- lin3e8_arith lin3e9_unit.
+From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3s7_blk lin3e8_arith.
+Import lin3r_rules lin3t_round lin3k_phi lin3b1_jump lin3s3_fdesc lin3r20_round lin3r20_jumpc lin3s7_blk lin3r13_psi lin3e8_arith lin3e9_unit.
 From Coq Require Import List Arith Lia NArith ZArith Bool Znumtheory.
 Import ListNotations.
 Local Open Scope N_scope.
@@ -19,7 +17,7 @@ Proof. unfold cellsFN. destruct (phiFN_O P s) as [-> ->]. reflexivity. Qed.
 Lemma cQ_cells P : (1 <= P)%nat ->
   (cellsFN (FO P t1) (scN P + 1) + cQ (S P) = cellsFN (FO P t1) (scN P) + 3)%nat.
 Proof.
-  intro HP. pose proof (LpN_ge5 P HP) as H5. pose proof (LpN_eq P) as EL. pose proof (Lp_pos P) as Hp.
+  intro HP. pose proof (LpN_ge5 P HP) as H5. pose proof (LpN_eq P) as EL.
   unfold cQ. replace (S P - 1)%nat with P by lia.
   assert (EX : phiOF P (2 * lin3e0_fastphi.LpF P - 1) = phiO P (2 * Lp P - 1)).
   { rewrite lin3e0_fastphi.LpF_eq, LpN_eq.
@@ -165,11 +163,11 @@ Proof.
   assert (HYnm : Yn mod 4 ^ N.of_nat (S h) = Ym).
   { apply N2Z.inj. rewrite N2Z.inj_mod, EmN, EYn. exact HYm. }
   split; [apply N2Z.inj; rewrite N2Z.inj_mod; exact Hr4|].
-  split; [(clear - Hlo Hm; lia)|]. split; [exact HY0|]. split; [(clear - EYn H H2 HY HYnm Hm Hr2 Ym Yn; lia)|]. split.
+  split; [(clear - Hlo Hm; lia)|]. split; [exact HY0|]. split; [(clear - Hr2 HY;lia)|]. split.
   { rewrite <- (mod_mZ_4 h), HYm. change 4%Z with (Z.of_N 4). rewrite <- N2Z.inj_mod, H2. reflexivity. }
   fold Yn.
   assert (Elow : lowW Yn P = lowW (Yn / 4 ^ N.of_nat h) (P - h) ++ om).
-  { replace P with ((P - h) + h)%nat at 1 by (clear - H H0 H2 HYnm Hm Ym Yn; lia). rewrite lowW_app. f_equal.
+  { replace P with ((P - h) + h)%nat at 1 by (clear - H0;lia). rewrite lowW_app. f_equal.
     unfold om. rewrite <- HYnm. apply lowW_mod. }
   pose proof (last_split om (lastP_nil_inv om Hl)) as Es.
   set (hi := lowW (Yn / 4 ^ N.of_nat h) (P - h)) in *.
@@ -204,48 +202,6 @@ Lemma btoks_app A B : btoks (A ++ B) = btoks A ++ btoks B.
 Proof. unfold btoks. apply flat_map_app. Qed.
 Lemma trR_ne K r Gs : trR K r Gs <> [].
 Proof. destruct Gs; discriminate. Qed.
-Theorem e9_cross P : (1 <= P)%nat -> forall Gs s n G l0 rr, s <= 2 * LpN (S P) ->
-  CrossZ P (Z.of_N G - Z.of_N (bOf (S P) s)) Gs ->
-  let '(Bs, s', n', Ge) := crossSt P s n G Gs in
-  s' <= 2 * LpN (S P) /\
-  (Z.of_N Ge - Z.of_N (bOf (S P) s') = rAt (KR P) (Z.of_N G - Z.of_N (bOf (S P) s)) (map gz Gs))%Z /\
-  (map Z.of_N (rev Bs) ++ [Z.of_N (6 + 3 * s' + n')] =
-     Z.of_N (6 + 3 * s + n) ::
-       map (fun r => KU P + 6 - 3 * r)%Z (removelast (trR (KR P) (Z.of_N G - Z.of_N (bOf (S P) s)) (map gz Gs)))) /\
-  cfgR l0 (N.to_nat n) (enc (phiO (S P) (N.to_nat s))) (tc t1 *> [S0]^^(N.to_nat G) *> trailR Gs rr) -[tm]->*
-  cfgR (ls l0 (btoks Bs)) (N.to_nat n') (enc (phiO (S P) (N.to_nat s'))) (tc t1 *> [S0]^^(N.to_nat Ge) *> rr).
-Proof.
-  intro HP. induction Gs as [|G2 Gs IH]; intros s n G l0 rr Hs HC.
-  - cbn [crossSt map rAt trR removelast rev app btoks flat_map ls trailR].
-    split; [exact Hs|]. split; [reflexivity|]. split; [reflexivity|]. apply evstep_refl.
-  - cbn [CrossZ] in HC. destruct HC as (H0 & HL & HG2 & HC).
-    assert (Hb : bOf (S P) s <= G) by lia.
-    assert (Er : Z.to_N (Z.of_N G - Z.of_N (bOf (S P) s)) = G - bOf (S P) s) by lia.
-    rewrite Er in HL.
-    destruct (e9_unit P HP s n G G2 l0 (trailR Gs rr) Hs Hb HL HG2) as (Hs1 & _ & HU & HR & Run).
-    cbn [crossSt]. cbv zeta.
-    set (r := G - bOf (S P) s) in *. set (s1 := exS P r) in *. set (n1 := exN P r) in *.
-    assert (Erz : (Z.of_N G - Z.of_N (bOf (S P) s) = Z.of_N r)%Z) by (unfold r; lia).
-    assert (Enext : (gz G2 + 4 * (Z.of_N G - Z.of_N (bOf (S P) s)) - KR P = Z.of_N (G2 - 4) - Z.of_N (bOf (S P) s1))%Z).
-    { rewrite Erz. unfold gz. lia. }
-    rewrite Enext in HC.
-    specialize (IH s1 n1 (G2 - 4) (ls l0 [2; 6 + 3 * N.to_nat s + N.to_nat n]%nat) rr Hs1 HC).
-    destruct (crossSt P s1 n1 (G2 - 4) Gs) as [[[Bs s'] n'] Ge].
-    destruct IH as (Hs' & HRl & HBl & Run2).
-    split; [exact Hs'|]. split; [|split].
-    + cbn [map rAt]. rewrite Enext. exact HRl.
-    + cbn [map trR]. rewrite Enext.
-      rewrite rev_app_distr. cbn [rev app map].
-      assert (ERL : forall (x : Z) l, l <> [] -> removelast (x :: l) = x :: removelast l)
-        by (intros x l Hl; destruct l; [contradiction|reflexivity]).
-      rewrite ERL by apply trR_ne. cbn [map]. f_equal. rewrite HBl. f_equal.
-      rewrite Erz. rewrite !N2Z.inj_add, !N2Z.inj_mul. fold s1 n1 in HU. change (Z.of_N 6) with 6%Z.
-      change (Z.of_N 3) with 3%Z. lia.
-    + cbn [trailR]. eapply evstep_trans; [exact Run|].
-      rewrite btoks_app, ls_app3. cbn [btoks flat_map app].
-      replace (N.to_nat (6 + 3 * s + n)) with (6 + 3 * N.to_nat s + N.to_nat n)%nat by lia.
-      exact Run2.
-Qed.
 Fixpoint RangeAll (P : nat) (rz : Z) (Gs : list N) : Prop :=
   match Gs with
   | [] => True
@@ -258,10 +214,8 @@ Lemma res_step P h c rz G2 : (rz mod mZ h = c)%Z -> (Z.of_N G2 mod mZ h = gapRes
 Proof.
   intros Hr Hg. pose proof (mZ_pos h) as Hm. unfold gapRes, gz in *.
   pose proof (Z.div_mod (Z.of_N G2) (mZ h) ltac:(lia)) as D1.
-  pose proof (Z.div_mod (KR P + 4 - 3 * c) (mZ h) ltac:(lia)) as D2.
   pose proof (Z.div_mod rz (mZ h) ltac:(lia)) as D3. rewrite Hg in D1. rewrite Hr in D3.
   set (q1 := (Z.of_N G2 / mZ h)%Z) in *. set (q2 := ((KR P + 4 - 3 * c) / mZ h)%Z) in *. set (q3 := (rz / mZ h)%Z) in *.
-  set (x := ((KR P + 4 - 3 * c) mod mZ h)%Z) in *.
   assert (E : (Z.of_N G2 - 4 + 4 * rz - KR P = c + (q1 - q2 + 4 * q3) * mZ h)%Z) by lia.
   rewrite E, Z.mod_add by lia. rewrite <- Hr. apply Z.mod_mod. lia.
 Qed.

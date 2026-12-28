@@ -1,7 +1,7 @@
-From L3 Require Import b2_to_r6_sym c0_to_c0_closure c1_to_e25_sim c2_to_c9_glue d31_to_e16_pi d40_to_r20_jumpc e17_to_e19_step.
+From L3 Require Import c1_to_s8_bor c2_to_c9_glue d20_to_d32_climb d25_to_s5_absorb e0_to_e0_fastphi e19_to_e29_pass e1b_to_e1b_sim8 r_to_t_count.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3k_phi lin3b1_jump lin3s7_blk lin3e0_fastphi lin3e9_inst lin3e19_cert lin3e35_kap.
-Import lin3t_round lin3k_phi lin3b1_jump lin3c2_coll lin3c2_phi lin3s7_blk lin3e0_fastphi lin3e9_inst lin3e19_step lin3e19_cert lin3e35_kap.
+From L3 Require lin3k_phi lin3b1_jump lin3s7_blk lin3e9_inst lin3e19_cert lin3e35_kap.
+Import lin3t_round lin3k_phi lin3b1_jump lin3c2_phi lin3s7_blk lin3e0_fastphi lin3e9_inst lin3e19_step lin3e19_cert lin3e35_kap.
 From Coq Require Import List Arith Lia ZArith NArith Bool.
 Import ListNotations.
 Unset Lia Cache.
@@ -16,18 +16,13 @@ Proof.
 Qed.
 Theorem debB_all P : (1 <= P)%nat -> debB P = true.
 Proof. intro HP. destruct (dsw_eq P HP) as [c Hc]. unfold debB. rewrite Hc. apply rts_eqb_refl. Qed.
-Lemma rnd_end w : ~ In pBp w -> snd (rnd w) = true.
-Proof.
-  intro Hb. pose proof (rndc_carry w Hb) as H. unfold rnd.
-  destruct (rndc false w) as [[w1 c1] e1]. destruct (rndc true w) as [[w2 c2] e2]. destruct H as [H _]. exact H.
-Qed.
 Theorem debc_nb P : (1 <= P)%nat -> ~ In pBp (blk P (Lp P - 2)) -> debc P = 4%nat.
 Proof.
-  intros HP Hb. pose proof (Lp_ge5 P HP) as HL.
+  intros HP Hb.
   unfold debc. rewrite lin3m3_child.VplN_eq. unfold Vpl, WP. rewrite (WP_split P HP). cbn [dg pdig app].
   change (1 :: 0 :: dg (blk P (Lp P - 2)) ++ [0])%nat with ([1;0] ++ dg (blk P (Lp P - 2)) ++ [0])%nat.
   rewrite (dsweep_dig [1;0]%nat _ tE ltac:(discriminate) ltac:(repeat constructor) (or_introl eq_refl)).
-  pose proof (rnd_end _ Hb) as He. destruct (rnd (blk P (Lp P - 2))) as [[w' c] e]. cbn [snd] in He. subst e. reflexivity.
+  pose proof (lin3d32_rho.rnd_end _ Hb) as He. destruct (rnd (blk P (Lp P - 2))) as [[w' c] e]. cbn [snd] in He. subst e. reflexivity.
 Qed.
 Local Open Scope N_scope.
 Definition nb (w : list ps) : Prop := ~ In pBp w.
@@ -66,7 +61,7 @@ Proof.
   rewrite (blkN_B (S (S k))) by (rewrite !LpN_S; lia).
   rewrite (blkN_C (S k)) by (rewrite !LpN_S; lia).
   do 3 (apply nb_cons; [discriminate|]). rewrite !LpN_S.
-  match goal with |- context [blkN (S k) ?r] => replace r with (N.of_nat (S k) + j) by lia end.
+  match goal with |- context [blkN (S k) ?r] => replace r with (N.of_nat (S k) + j) by (clear - Hc3 Hj E Hl;lia) end.
   apply nb_tail; lia.
 Qed.
 Lemma debc_blkN P : (1 <= P)%nat -> nb (blkN P (LpN P - 2)) -> debc P = 4%nat.
@@ -85,8 +80,6 @@ Proof.
   apply debc_blkN; [unfold P0K; lia|].
   apply (nbB_fam k 2 (P0K ka) 1); unfold P0K, lK; fold k; lia.
 Qed.
-Theorem debB_cK : debB (2 * PK ka + 3) = true.
-Proof. apply debB_all. lia. Qed.
 Theorem debc_cK : debc (2 * PK ka + 3) = 4%nat.
 Proof.
   apply debc_blkN; [lia|].

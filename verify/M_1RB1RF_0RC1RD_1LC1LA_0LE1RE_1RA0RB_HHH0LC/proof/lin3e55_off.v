@@ -1,9 +1,8 @@
-From L3 Require Import b2_to_e25_far2 c0_to_c0_closure c2_to_c9_glue c3_to_d28_climb c6_to_m1_ucert d0_to_e12_ret d20_to_d39_inst d28_to_d44_partial
- d31_to_e16_pi d40_to_r20_jumpc e12_to_e17_bval e17_to_e19_step e19_chain_to_chain e19_to_e21_chk e22_aend_to_aend e22_to_e55_even e29_to_e55_aoff
- m1_to_m2_reent.
+From L3 Require Import b2_to_s3_walk c2_to_c9_glue c4_to_e30_gen d0_to_e18_cycle d18_to_d26_hand d20_to_d32_climb d25_to_s5_absorb e0_to_e0_fastphi
+ e15_to_e17_bval e19_to_e29_pass e22_aend_to_aend e22_to_e57_ev e29_to_e55_aoff e9_to_e16_pi r_to_t_count.
 From BusyCoq Require BB62 Helper TM.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3s7_blk lin3e0_fastphi lin3e9_unit lin3e15_psi lin3e17_abs lin3e19_can lin3e19_cert.
+From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3s7_blk lin3e15_psi lin3e17_word lin3e19_can lin3e19_cert.
 Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3c2_coll lin3c2_phi lin3c3_marker lin3d25_train lin3d28_dd lin3d31_child
  lin3s7_blk lin3r20_round lin3r20_jumpc lin3e0_fastphi lin3e9_unit lin3e15_psi lin3e17_word lin3e17_abs lin3e17_val lin3e17_law lin3e19_head
  lin3e19_can lin3e19_cert lin3e21_chk lin3e22_climb lin3e22_aend lin3e22_fam lin3e29_stop lin3e13_turn lin3e55_aoff lin3e55_even.
@@ -79,7 +78,7 @@ Proof.
   destruct (mark0 M hb w X G (N.to_nat (6 * LpF q)) (0inf) n 0inf Hw Lw HM H1 HG ltac:(clear - HL HM Hdj Tx;lia) HX Hok LX
               ltac:(rewrite EvX; unfold Tx; (clear - H0 HM Hdj Tx;lia))) as (KZ & IZ & EZ & n' & Q & _).
   exists n'. split; [exact KZ|]. split; [rewrite length_app, LX; cbn [length]; (clear;lia)|]. split; [exact IZ|].
-  split; [rewrite EZ, EvX; unfold Tx; replace (6 * LpF q - 4 - 2) with (6 * LpF q - 6) by (clear - HM Hdj Tx; lia); (clear - H0 HM Hdj Tx; lia)|].
+  split; [rewrite EZ, EvX; unfold Tx; replace (6 * LpF q - 4 - 2) with (6 * LpF q - 6) by (clear;lia); (clear - H0;lia)|].
   split; [(clear - HM Hdj Q Tx X;lia)|].
   intros l Y. change (dtsN (S q)) with (6 * LpF q :: dtsN q). cbn [map trainR].
   destruct (mark0 M hb w X G (N.to_nat (6 * LpF q)) l n (trainR (map N.to_nat (dtsN q)) Y) Hw Lw HM H1 HG ltac:(clear - HL HM Hdj Tx;lia) HX Hok LX
@@ -166,7 +165,7 @@ Definition lifeF (M q : nat) (G : N) : Z :=
   (EvEF M q G + 2 * Z.of_nat (M + q + 3) + Z.of_N (cellsW (blkFast (M + q + 3) 0)))%Z.
 Definition gF (M q : nat) (G g : N) : Z := (Z.of_N g - 4 - lifeF M q G - Z.of_nat (lin3m3_ovf.cOvN (M + q + 3)))%Z.
 Definition ovfB (M q : nat) (G g : N) : bool := (lifeF M q G + Z.of_nat (lin3m3_ovf.cOvN (M + q + 3)) + 4 <=? Z.of_N g)%Z.
-Local Opaque Nat.add Nat.mul Nat.pow Nat.sub Z.add Z.mul Z.pow Z.sub N.add N.mul N.pow N.sub Z.of_nat Z.to_nat N.to_nat N.of_nat Z.to_N Z.of_N lin3e9_unit.KR lin3r13_psi.psi lin3m2_ahalf.cOv lin3e0_fastphi.LpF lin3b1_jump.LpN.
+Local Opaque Z.of_nat Z.to_nat N.to_nat N.of_nat Z.to_N Z.of_N lin3e0_fastphi.LpF.
 Theorem offOvf_ok M q k0 jw1 jw G g : offAllB M q k0 jw1 jw G g = true -> ovfB M q G g = true ->
   OffOvf M (lin3d32_climb.hc (q - 1)) (M + q + 3) G g (aF M q G) (Z.to_nat (gF M q G g)).
 Proof.
@@ -195,7 +194,7 @@ Proof.
       match type of Rn with _ -[tm]->+ lin3w_wipe.CHr _ _ _ (_ *> [S0]^^?b *> _) => replace a with b by (f_equal; lia) end end.
     exact Rn.
 Qed.
-Local Transparent Nat.add Nat.mul Nat.pow Nat.sub Z.add Z.mul Z.pow Z.sub N.add N.mul N.pow N.sub Z.of_nat Z.to_nat N.to_nat N.of_nat Z.to_N Z.of_N lin3e9_unit.KR lin3r13_psi.psi lin3m2_ahalf.cOv lin3e0_fastphi.LpF lin3b1_jump.LpN.
+Local Transparent Z.of_nat Z.to_nat N.to_nat N.of_nat Z.to_N Z.of_N lin3e0_fastphi.LpF.
 Definition YF (M q : nat) (G g : N) : Z := (EvEF M q G - (Z.of_N g - 4))%Z.
 Definition passB (M q j : nat) (G g : N) : bool :=
   let Y := YF M q G g in let PE := (M + q + 3)%nat in
@@ -210,7 +209,7 @@ Definition toksF (M q : nat) (G g : N) : list nat :=
   | s :: K' => lin3c9_glue.c7toks (keyE 0) s ++ (K' ++ [3%nat]) ++ [O; Z.to_nat (cntF M q G g)]
   | [] => []
   end.
-Local Opaque Nat.add Nat.mul Nat.pow Nat.sub Z.add Z.mul Z.pow Z.sub N.add N.mul N.pow N.sub Z.of_nat Z.to_nat N.to_nat N.of_nat Z.to_N Z.of_N lin3e9_unit.KR lin3r13_psi.psi lin3m2_ahalf.cOv lin3e0_fastphi.LpF lin3b1_jump.LpN.
+Local Opaque Z.of_nat Z.to_nat N.to_nat N.of_nat Z.to_N Z.of_N lin3e0_fastphi.LpF.
 Theorem offPass_ok M q k0 jw1 jw jp G g Pm : offAllB M q k0 jw1 jw G g = true -> passB M q jp G g = true ->
   debB Pm = true -> (M + q + 3 = S (S Pm))%nat -> (1 <= Pm)%nat ->
   OffPass M (lin3d32_climb.hc (q - 1)) Pm G g (debc Pm) (toksF M q G g).
@@ -238,11 +237,11 @@ Proof.
   change (lowW (Z.to_N (YF M q G g)) (M + q + 3)) with (wJF M q G g) in Es, Ec.
   unfold toksF. rewrite Es.
   assert (Ecnt : Z.to_nat (cntF M q G g) = cnt).
-  { unfold cntF. cbv zeta. fold t. rewrite (absQ_G (tq t) _ Hq') in Ec. rewrite <- qKz_eq. (clear - ES Ec H3 H7 HM Hq t; lia). }
+  { unfold cntF. cbv zeta. fold t. rewrite (absQ_G (tq t) _ Hq') in Ec. rewrite <- qKz_eq. (clear - ES Ec;lia). }
   rewrite Ecnt.
   destruct (fresh_reg M HM) as (ER & _). rewrite ER.
   replace (lin3d32_climb.hc (q - 1)) with (map N.to_nat (dtsN q)).
   2: { rewrite <- hc_dts. f_equal. f_equal. (clear - H3 H7 HM Hq; lia). }
   eapply evstep_progress_trans; [exact (RT l _)|]. exact Rn.
 Qed.
-Local Transparent Nat.add Nat.mul Nat.pow Nat.sub Z.add Z.mul Z.pow Z.sub N.add N.mul N.pow N.sub Z.of_nat Z.to_nat N.to_nat N.of_nat Z.to_N Z.of_N lin3e9_unit.KR lin3r13_psi.psi lin3m2_ahalf.cOv lin3e0_fastphi.LpF lin3b1_jump.LpN.
+Local Transparent Z.of_nat Z.to_nat N.to_nat N.of_nat Z.to_N Z.of_N lin3e0_fastphi.LpF.

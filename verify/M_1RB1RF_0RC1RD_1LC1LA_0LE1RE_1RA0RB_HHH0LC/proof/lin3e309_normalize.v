@@ -10,8 +10,6 @@ Lemma normalized x a Y M T : 1024<=x -> a=16*x^4 -> 0<Y ->
 Proof.
  intros B A P [M0 M1] [T0 T1] X V.
  assert (D:0<=a) by (rewrite A; apply Z.mul_nonneg_nonneg;[lia|apply Z.pow_nonneg;lia]).
- assert (U:0<=2^108*a^3) by (apply Z.mul_nonneg_nonneg;[lia|apply Z.pow_nonneg;lia]).
- assert (W:0<=2^17*x^3) by (apply Z.mul_nonneg_nonneg;[lia|apply Z.pow_nonneg;lia]).
  unfold X,V. split.
  - transitivity (2^108*a^3*(2^17*x^3)*Y*x).
    + rewrite A. apply Z.le_refl || (apply Z.eq_le_incl;ring).

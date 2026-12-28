@@ -1,4 +1,4 @@
-From L3 Require Import e116_to_e208_marker e82_to_e456_cap.
+From L3 Require Import e101_to_i18_meter e50_to_e87_run.
 From Coq Require Import Lia.
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import List Arith NArith ZArith Bool.
@@ -12,7 +12,7 @@ Unset Nia Cache.
 Lemma retained_margin R X T g :
  100<=R -> (16*R)^2<=3*X<=2*(16*R)^2 ->
  0<=g<=(16*R)^2 ->
- 15*T=15*R*(4*X+4-(2*(4*R)-2))+30*R-8*R^2-22 ->
+ 15*T=15*R*(4*X+6-2*(4*R))+30*R-8*R^2-22 ->
  4*(16*R)^3<=64*T+152-g<=12*(16*R)^3.
 Proof.
  intros A [B C] D E.

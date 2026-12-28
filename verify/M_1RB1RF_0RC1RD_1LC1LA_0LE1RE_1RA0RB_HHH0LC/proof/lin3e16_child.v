@@ -1,9 +1,8 @@
-From L3 Require Import b2_to_e25_far2 c0_to_c0_closure c2_to_c9_glue c6_to_m1_ucert d31_to_e16_pi d40_to_r20_jumpc r13_to_r13_tlaw s_collision_to_shed.
-From L3 Require lin3s7_blk.
+From L3 Require Import b2_to_s3_walk c2_to_c9_glue d18_to_d26_hand d25_to_s5_absorb e9_to_e16_pi r_to_t_count s_frame_to_shed.
+From L3 Require lin3r13_tlaw lin3s7_blk.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3r_round lin3k_phi lin3b1_jump.
-Import lin3r_round lin3r_count lin3t_round lin3k_phi lin3b1_jump lin3c2_coll lin3c3_marker lin3d31_child lin3m1_ucert lin3m3_child lin3r13_psi
- lin3e16_pi.
+Import lin3r_round lin3r_count lin3t_round lin3k_phi lin3b1_jump lin3c3_marker lin3d31_child lin3m1_ucert lin3m3_child lin3r13_psi lin3e16_pi.
 From Coq Require Import List Arith Lia ZArith NArith Bool.
 Import ListNotations.
 Definition eqv (A B : list rt) : Prop := pw A = pw B /\ rl A = rl B /\ dig A = dig B.
@@ -293,7 +292,6 @@ Proof.
     rewrite Nat2Z.inj_add, Z.pow_add_r by lia. ring. }
   rewrite (pow4_SZ P) in HL. rewrite (pow4_SZ (S P)), (pow4_SZ P) in HE.
   rewrite XP' in HO. rewrite X16. rewrite HL in HG. rewrite HL in E3. rewrite HL in E2.
-  assert (EP' : Z.of_nat P' = 2 * Z.of_nat P + 3) by (clear - E1 HP;lia).
   replace (Z.of_nat (P - 1)) with (Z.of_nat P - 1) in HS by lia. rewrite Nat2Z.inj_succ in HE.
   set (X := 4 ^ Z.of_nat P) in *. set (v := pos (enc (phiEN (S P) rho))) in *.
   set (g := gfold (-2 * (v - Z.of_N gbc) - (2 * (4 * X) - 2)) (gapsN (P - 1) ++ [6%N])) in *.

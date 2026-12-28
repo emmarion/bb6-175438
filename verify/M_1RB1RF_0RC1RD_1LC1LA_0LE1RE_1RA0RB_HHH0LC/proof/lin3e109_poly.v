@@ -83,14 +83,8 @@ Lemma b3_o : b3 65536 X a = 8796093022208 * X ^ 2 - 828 * a - 248.
 Proof. cbv [b3 p P]. ring. Qed.
 Lemma o_G1 : 25 * b3 65536 X a + 900 * qq a <= g75 65536 X Fi a.
 Proof using HF HX Ha HA. rewrite b3_o, g75_o. polyfin 16 X Fi a Hc HF HX Ha HA. Qed.
-Lemma o_G3 : 600 * qq a <= I75 65536 X Fi a true.
-Proof using HF HX Ha HA. rewrite I75_o. polyfin 16 X Fi a Hc HF HX Ha HA. Qed.
-Lemma o_G4 : I75 65536 X Fi a true + 675 <= 75 * 16777216 * (P 65536 X * P 65536 X * P 65536 X * P 65536 X).
-Proof using HF HX Ha HA. rewrite I75_o, P4_o. polyfin 16 X Fi a Hc HF HX Ha HA. Qed.
 Lemma o_G5 : 320 * (32 * qq a + 28) + 256 <= H0 65536 X Fi a.
 Proof using HF HX Ha HA. rewrite H0_o. polyfin 16 X Fi a Hc HF HX Ha HA. Qed.
-Lemma o_G6 : 75 * H0 65536 X Fi a <= 1280 * I75 65536 X Fi a true + 672000.
-Proof using HF HX Ha HA. rewrite H0_o, I75_o. polyfin 16 X Fi a Hc HF HX Ha HA. Qed.
 Lemma o_mod : g75 65536 X Fi a mod 4 = 3 /\ b3 65536 X a mod 4 = 0.
 Proof.
   split.
@@ -120,10 +114,6 @@ Lemma e_G1 : 25 * b3 16384 X a + 900 * qq a <= g75 16384 X Fi a.
 Proof using HF HX Ha HA. rewrite b3_e, g75_e. polyfin 64 X Fi a Hc HF HX Ha HA. Qed.
 Lemma e_G3 : 600 * qq a <= I75 16384 X Fi a false.
 Proof using HF HX Ha HA. rewrite I75_e. polyfin 64 X Fi a Hc HF HX Ha HA. Qed.
-Lemma e_G4 : I75 16384 X Fi a false + 675 <= 75 * 16777216 * (P 16384 X * P 16384 X * P 16384 X * P 16384 X).
-Proof using HF HX Ha HA. rewrite I75_e, P4_e. polyfin 64 X Fi a Hc HF HX Ha HA. Qed.
-Lemma e_G5 : 320 * (32 * qq a + 28) + 256 <= H0 16384 X Fi a.
-Proof using HF HX Ha HA. rewrite H0_e. polyfin 64 X Fi a Hc HF HX Ha HA. Qed.
 Lemma e_G6 : 1280 * I75 16384 X Fi a false + 24000 * (3 * qq a + 35) + 19200 <= 75 * H0 16384 X Fi a.
 Proof using HF HX Ha HA. rewrite H0_e, I75_e. polyfin 64 X Fi a Hc HF HX Ha HA. Qed.
 Lemma e_mod : g75 16384 X Fi a mod 4 = 3 /\ b3 16384 X a mod 4 = 0.

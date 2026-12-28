@@ -1,5 +1,5 @@
-From L3 Require Import b2_to_d1_level2 c0_to_c0_closure c2_to_c9_glue c3_to_d28_climb d0_to_e12_ret e19_to_e21_chk e22_to_e55_even e25_to_e74_c0
- e26_to_e485_digits e29_to_e67_alg e36_to_e78_old e55_to_e63_step e56_to_e57_ev e67_to_e72_word e72_to_e76_stop m1_to_m2_reent.
+From L3 Require Import b2_to_d1_level2 c2_to_c9_glue c4_to_e30_gen d0_to_e18_cycle d18_to_d26_hand d25_to_s5_absorb e21_to_e196_balance e22_to_e57_ev
+ e25_to_e67_next e35_to_e702_origin e56_to_e71_step e63_to_e72_lev e72_to_e76_num e74_to_e76_ev e74_to_e91_irr r_to_t_count.
 From BusyCoq Require BB62 Helper TM.
 From Coq Require Import Lia.
 From BusyCoq Require Import Individual62 ES_v3.
@@ -7,7 +7,7 @@ From L3 Require lin3r_rules lin3r_round lin3k_phi lin3e19_cert lin3e35_kap lin3e
 Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3c2_coll lin3c2_phi lin3d24_leftend lin3d26_debris lin3e13_turn lin3e19_cert lin3e22_chk
  lin3e23_body lin3e23_seq lin3e25_body lin3e65_tp lin3e65_lock lin3e69_easy lin3e69_seq lin3e35_kap lin3e36_deb lin3e55_off.
 From Coq Require Import List Arith NArith ZArith Bool.
-From L3 Require lin3e36_res.
+From L3 Require lin3e55_chk lin3e76_stop lin3e76_gap lin3e76_odd.
 Import lin3e56_memo lin3e63_step lin3e22_stop lin3e71_step lin3e74_cyc lin3e74_ctr lin3e55_chk lin3e69_stop lin3e76_num lin3e76_stop lin3e76_gap
  lin3e76_odd lin3e35_hcr lin3e36_res lin3e36_resK lin3e29_chain lin3e16_res lin3e21_res lin3e23_end.
 Import ListNotations.
@@ -109,7 +109,7 @@ Lemma memE jw j0 Fb0 R0 : winsB p (m0 + 5) jw (m0 + 2) j0 = true -> Good m0 l 0 
 Proof.
   intros HW HG. destruct HR as (_ & HN & HL & HNA). pose proof HN as (Hp & HgA & HgB & HC).
   destruct (fits_even m0 l Hm He HN HL) as (_ & I4 & IK & _).
-  pose proof (k_le m0 l ltac:(lia) HN HL) as KL. pose proof (lev_pa m0 l ltac:(lia) HN HL) as Pa. pose proof (lev_am m0 l ltac:(lia) HN HL) as Am.
+  pose proof (k_le m0 l ltac:(lia) HN HL) as KL.
   assert (Hk3 : (3 <= ka)%nat) by lia.
   assert (Hgaps : forall k', (k' < nn)%nat ->
             Z.to_nat (gapZ p c K (m0 + 2) gA gB Fb0 (k' + S (i0 - 1))) = (4 + N.to_nat (gk (dK ka) (G0K ka) k'))%nat).
@@ -182,7 +182,6 @@ Proof.
   intros HW HF HG. pose proof HR as (_ & HN & HL & HNA). pose proof HN as (Hp & HgA & HgB & HC).
   destruct (fits_odd m0 l Hm HN HL Ho) as (_ & I4 & IK).
   pose proof (k_le m0 l Hm HN HL) as KL. pose proof (lev_pa m0 l Hm HN HL) as Pa. pose proof (lev_am m0 l Hm HN HL) as Am.
-  pose proof (kOf_ge2 m0 l Hm HN HL) as K2.
   assert (Hk3 : (3 <= ka)%nat) by lia.
   assert (Hgaps : forall k', (k' < nn)%nat ->
             Z.to_nat (gapZ p c K (m0 + 2) gA gB Fb0 (k' + S (i0 - 1))) = (4 + N.to_nat (gk (dK ka) (G0K ka) k'))%nat).

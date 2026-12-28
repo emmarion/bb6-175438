@@ -52,8 +52,6 @@ Proof using HF HX Ha HA.
   assert (N1 : 0 <= X * a) by (apply Z.mul_nonneg_nonneg; lia).
   assert (N2 : 3 * (X * a) <= X ^ 2).
   { replace (X ^ 2) with (X * X) by ring. replace (3 * (X * a)) with (X * (3 * a)) by ring. apply Z.mul_le_mono_nonneg_l; lia. }
-  assert (N3 : X ^ 3 <= X ^ 4).
-  { replace (X ^ 4) with (X ^ 3 * X) by ring. rewrite <- (Z.mul_1_r (X ^ 3)) at 1. apply Z.mul_le_mono_nonneg_l; lia. }
   assert (N4 : 64 * X ^ 3 <= X ^ 4).
   { replace (X ^ 4) with (X ^ 3 * X) by ring. rewrite (Z.mul_comm 64). apply Z.mul_le_mono_nonneg_l; (clear - HF HX M15 M4;lia). }
   repeat split; (clear - E HA HF HX Ha M1 M10 M12 M14 M15 M16 M3 M6 M8 N1 N2 N4;lia).
@@ -105,8 +103,6 @@ Hypothesis HN : (4 ^ Z.of_nat (m0 + 7) | 225 * (4 * N) + 169200 * a + 60840).
 Let w := 4 ^ Z.of_nat (S m0).
 Lemma M6 : 4 ^ Z.of_nat (m0 + 6) = 1024 * w.
 Proof. unfold w. replace (Z.of_nat (m0 + 6)) with (5 + Z.of_nat (S m0)) by lia. rewrite Z.pow_add_r by lia. reflexivity. Qed.
-Lemma w64 : 64 <= w.
-Proof. unfold w. change 64 with (4 ^ 3). apply Z.pow_le_mono_r; lia. Qed.
 Lemma N15 : (4 ^ Z.of_nat (m0 + 6) | 15 * N + 940 * w + 74).
 Proof using Hm Hw HN.
   destruct HN as [c E].
@@ -120,7 +116,7 @@ Proof using Hm Hw HN.
 Qed.
 Lemma high_ok r : 1 <= r <= 184 * a + 59 -> (N + r) mod 4 ^ Z.of_nat (m0 + 6) <> 0.
 Proof using Hm Hw HN.
-  intros Hr E. pose proof N15 as [c Ec]. pose proof M6 as E6. pose proof w64 as W. fold w in Hw.
+  intros Hr E. pose proof N15 as [c Ec]. pose proof M6 as E6. fold w in Hw.
   apply Z.mod_divide in E; [|lia]. destruct E as [d Ed].
   assert (HV : (4 ^ Z.of_nat (m0 + 6) | 940 * w + 74 - 15 * r)).
   { exists (c - 15 * d). lia. }
@@ -129,7 +125,6 @@ Qed.
 Lemma low_ok (j : nat) r : (j < m0 + 6)%nat -> 1 <= r <= Z.of_nat j + 1 -> (N + r) mod 4 ^ Z.of_nat (S j) <> 0.
 Proof using Hm Hw HN.
   intros Hj Hr E. pose proof N15 as HN15. fold w in Hw.
-  assert (P0 : 0 < 4 ^ Z.of_nat (S j)) by (apply Z.pow_pos_nonneg; lia).
   apply Z.mod_divide in E; [|lia].
   set (n := Nat.min (S j) (S m0)).
   assert (D1 : (4 ^ Z.of_nat n | N + r)) by (apply Z.divide_trans with (4 ^ Z.of_nat (S j)); [apply pdiv; unfold n; lia|exact E]).

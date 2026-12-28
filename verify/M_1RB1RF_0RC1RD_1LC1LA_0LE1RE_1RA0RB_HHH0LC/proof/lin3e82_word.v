@@ -1,7 +1,7 @@
-From L3 Require Import c0_to_c0_closure e12_to_e17_bval e48_to_e88_norm e82_to_e90_run.
+From L3 Require Import b2_to_d1_level2 e17_to_e54_endl r_to_t_count.
 From Coq Require Import Lia.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3r_round lin3k_phi lin3b1_jump lin3s7_blk lin3e15_psi.
+From L3 Require lin3r_round lin3k_phi lin3b1_jump lin3s7_blk lin3e15_psi lin3e82_tok.
 Import lin3r_round lin3r_count lin3t_round lin3t_count lin3k_phi lin3b1_jump lin3s7_blk lin3e15_psi lin3e17_any lin3e48_abse lin3e82_tok.
 From Coq Require Import List Arith NArith ZArith Bool.
 Import ListNotations.
@@ -89,37 +89,9 @@ Qed.
 Definition teq (S T : tailT) : bool := Nat.eqb (tlen S) (tlen T).
 Lemma teq_eq S T : teq S T = true -> S = T.
 Proof. destruct S, T; cbn; intro H; try discriminate; reflexivity. Qed.
-Fixpoint undig (k : nat) (X : list rt) : option (list nat) :=
-  match X with
-  | [] => match k with O => Some [] | _ => None end
-  | Tp :: X' => undig (S k) X'
-  | T1 :: X' => match undig 0 X' with Some Dg => Some (S k :: Dg) | None => None end
-  | T0 :: X' => match k with O => match undig 0 X' with Some Dg => Some (0 :: Dg) | None => None end | _ => None end
-  end.
-Definition pof (a b : nat) : option ps :=
-  match a, b with
-  | 1, 0 => Some lin3k_phi.pA | 1, 1 => Some pB | 1, 2 => Some pBp | 0, 0 => Some pC | 0, 1 => Some pD | 0, 2 => Some pDp
-  | _, _ => None
-  end.
-Fixpoint prs (Dg : list nat) : option (list ps) :=
-  match Dg with
-  | [] => Some []
-  | a :: Dr => match Dr with
-               | b :: Ds => match pof a b, prs Ds with Some x, Some w => Some (x :: w) | _, _ => None end
-               | [] => None
-               end
-  end.
-Definition lo (T : tailT) : option nat := match T with t11 => Some 0 | t011 => Some 1 | t0011 => Some 2 | _ => None end.
-Definition splitH (Dg : list nat) : option (list nat * list ps) :=
-  if Nat.even (length Dg) then match prs Dg with Some Z => Some ([], Z) | None => None end
-  else match Dg with h :: Dr => match prs Dr with Some Z => Some ([h], Z) | None => None end | [] => None end.
 Definition cand (Y : list rt) (T : tailT) : option (list nat * list ps) :=
-  match undig 0 Y with
-  | Some (2 :: Dg) =>
-    match lo T with
-    | Some b => splitH (Dg ++ [b])
-    | None => match rev_append Dg [] with 0 :: Rv => splitH (rev_append Rv []) | _ => None end
-    end
+  match lin3b2_dec.undig 0 Y with
+  | Some (2 :: Dg) => lin3b2_dec.lpw Dg T
   | _ => None
   end.
 Definition chk (Y : list rt) (T : tailT) (Hd : list nat) (Z : list ps) : bool :=

@@ -1,4 +1,4 @@
-From L3 Require Import b2_to_e25_far2 c0_to_c0_closure s_collision_to_shed.
+From L3 Require Import b2_to_s3_walk r_to_t_count s_frame_to_shed.
 From BusyCoq Require BB62 Helper TM.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3c1_entry.
@@ -89,7 +89,6 @@ Theorem kappa_ident_gen F X g : (exists P T, (F = FE P T \/ F = FO P T) /\ (T = 
 Proof.
   intros (P & T0' & HF & HT) Hn T.
   assert (HT' : T = T0') by (unfold T; destruct HF as [-> | ->]; reflexivity).
-  assert (HTu : snd (encF (up F) 0) = T) by (unfold T; destruct HF as [-> | ->]; reflexivity).
   rewrite <- HT' in HT.
   unfold Ul, beta. fold T. rewrite (fstQ_g0 X g T HT).
   pose proof (rl_qf0 X) as H1. rewrite Hn in H1.
@@ -112,8 +111,6 @@ Lemma len_phiE P s : length (phiE P s) = 2 * P + 2.
 Proof. unfold phiE. cbn [length]. rewrite length_app, dg_len', blk_len. cbn. lia. Qed.
 Lemma dsum_phiO0 P : dsum (phiO P 0) = 4 + SW P.
 Proof. unfold phiO, SW. cbn [Nat.eqb]. cbn [dsum]. rewrite dsum_app. cbn [dsum]. lia. Qed.
-Lemma dsum_phiE0 p : dsum (phiE (S p) 0) = 4 + SW p.
-Proof. unfold phiE, SW. rewrite blkS_0. cbn [dg pdig app dsum]. rewrite dsum_app. cbn [dsum]. lia. Qed.
 Lemma Q0_FO P T : T = tE \/ T = t1 -> (3 * Q0 (FO P T) = 8 * 4 ^ Z.of_nat (S P) - 6 * Z.of_nat (S P) + 10)%Z.
 Proof. intro HT. unfold Q0, encF, phiF. cbn [fst snd]. rewrite (QO P 0 T HT) by lia. lia. Qed.
 Theorem beta_FO P T : T = tE \/ T = t1 ->

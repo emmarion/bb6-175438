@@ -41,7 +41,6 @@ Proof.
   intros Hl HE HA HW. unfold Gz, cz.
   assert (H1 : W * 1 <= W * E) by (apply Z.mul_le_mono_nonneg_l; lia).
   assert (H2 : 0 <= l * (W * E)) by (apply Z.mul_nonneg_nonneg; lia).
-  assert (H3 : 0 <= l * A) by (apply Z.mul_nonneg_nonneg; lia).
   lia.
 Qed.
 Lemma sz_gmax l W E A : 21 <= l -> 1 <= E -> 5 * A + 1 = E -> 256 * ((3 * l + 1) * E) <= W -> Gz l W E A <= Czz l W.
@@ -50,8 +49,6 @@ Proof.
   assert (W0 : 0 <= W) by lia.
   assert (H1 : 256 * ((3 * l + 1) * E) * W <= W * W) by (apply Z.mul_le_mono_nonneg_r; lia).
   assert (H2 : 64 * (E * W) <= (3 * l + 1) * (E * W)) by (apply Z.mul_le_mono_nonneg_r; [apply Z.mul_nonneg_nonneg|]; lia).
-  assert (H3 : (3 * l + 1) * (5 * A + 1) = (3 * l + 1) * E) by (rewrite HA; reflexivity).
-  assert (H4 : 64 * E <= (3 * l + 1) * E) by (apply Z.mul_le_mono_nonneg_r; lia).
   lia.
 Qed.
 Lemma sz_q l W E A : 21 <= l -> 1 <= E -> 5 * A + 1 = E -> 256 * ((3 * l + 1) * (16 * E)) <= W ->
@@ -61,9 +58,6 @@ Proof.
   assert (W0 : 0 <= W) by lia.
   assert (H1 : 256 * ((3 * l + 1) * (16 * E)) * W <= W * W) by (apply Z.mul_le_mono_nonneg_r; lia).
   assert (H2 : 64 * (E * W) <= (3 * l + 1) * (E * W)) by (apply Z.mul_le_mono_nonneg_r; [apply Z.mul_nonneg_nonneg|]; lia).
-  assert (H3 : (3 * l + 1) * (5 * A + 1) = (3 * l + 1) * E) by (rewrite HA; reflexivity).
-  assert (H4 : 64 * E <= (3 * l + 1) * E) by (apply Z.mul_le_mono_nonneg_r; lia).
-  assert (H5 : 1024 * W <= W * W) by (apply Z.mul_le_mono_nonneg_r; lia).
   lia.
 Qed.
 Lemma Qz_pos l W E A : 21 <= l -> 0 <= W -> 0 <= Gz l W E A -> 0 <= Qz l W E A.
@@ -71,7 +65,7 @@ Proof. intros Hl HW HG. unfold Qz, Czz, dz. lia. Qed.
 Lemma sz_fam l W E : 21 <= l -> 1 <= E -> 256 * ((3 * l + 1) * E) <= W -> (48 * (3 * l + 1) + 139 + 1) * E <= 4 * W.
 Proof.
   intros Hl HE HW.
-  assert (H4 : 64 * E <= (3 * l + 1) * E) by (apply Z.mul_le_mono_nonneg_r; lia). lia.
+  lia.
 Qed.
 Lemma V_form l W E A X : 5 * A + 1 = E -> 5 * X + 5 * (64 * l + 27) + 1 = E ->
   6 * (23 * l + 4) + 14 + 2 * Gz l W E A = 4 * W * (cz l * E - 1) + (48 * (3 * l + 1) + 139) * E + X.

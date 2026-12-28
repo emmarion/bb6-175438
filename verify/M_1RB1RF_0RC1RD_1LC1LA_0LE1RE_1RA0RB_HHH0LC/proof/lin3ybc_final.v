@@ -1,32 +1,45 @@
-From L3 Require Import ex1_to_ya1_cond xy9_to_yb7_step xz1_to_zf0_level ya4_to_ya4_cover14 ya4_to_ze2_short z01_to_z01_entry8_run.
-(* The machine 1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_---0LC does not halt from the blank tape.
-   entry8      : level 8 is entered from the blank tape (lin3z01_entry8_run.blank_eight_entry).
-   level_step  : every level k >= 8 makes its step (lin3ex1_levels.stepAt); 8 is a child level:
-     child_step       : k = 0 mod 4, lin3ya4_cover14.child_target with lin3ze2_short.short_target;
-     line             : k = 1 mod 4, lin3yb7_step.line_step;
-     pinch and fold   : k = 2, 3 mod 4, lin3ze1_level.reg_step10.
-   never_halts : ~halts tm c0, no premise.  What tm, c0 and halts are: lin3ybc_check.
-   never_halts_text : the same with the machine written as text.   runs_forever : after every number n of steps the machine is in some configuration. *)
+From L3 Require Import c5_armed_to_end ex1_to_ya1_cond v06_to_x47_face xy1_to_yb7_step xz1_to_ze1_level zl4_end_to_end.
+(* Each cycle starts just after contact at the end of a line.
+   The first such line is level 5. No history is part of this condition. *)
+From L3 Require lin3e221_loop lin3z10_open4.
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import String Arith Lia.
 From L3 Require lin3r_rules.
 Import lin3r_rules lin3ex1_levels.
 Local Open Scope nat_scope.
-Theorem entry8 : exists c,regular 8 c.
-Proof. exact lin3z01_entry8_run.blank_eight_entry. Qed.
 Theorem child_step : forall k,8<=k -> k mod 4=0 -> lin3ex1_levels.stepAt k.
-Proof. exact (lin3ya4_cover14.child_target lin3ze2_short.short_target). Qed.
-Theorem level_step : forall k,8<=k -> stepAt k.
+Proof. exact (lin3ya4_cover14.child_target). Qed.
+
+Definition checkpoint j := lin3v11_rear.rear (2+j*4) (j*4).
+
+Theorem cycle j c : checkpoint j c -> exists d,c -[tm]->+ d /\ checkpoint (S j) d.
 Proof.
- intros k L. pose proof (Nat.mod_upper_bound k 4 ltac:(discriminate)) as B.
- assert (C:k mod 4=0 \/ k mod 4=1 \/ (k mod 4=2 \/ k mod 4=3)) by (clear - B;lia).
- destruct C as [M|M];[exact (child_step k L M)|]. assert (L9:9<=k) by (destruct (Nat.eq_dec k 8) as [->|Ne];[destruct M as [M|[M|M]];discriminate M|clear -L Ne;lia]).
- destruct M as [M|M];[exact (lin3yb7_step.line_step k L9 M)|exact (lin3ze1_level.reg_step10 k L9 M)].
+ unfold checkpoint. change (S j*4) with (4+j*4). set (i:=j*4).
+ assert (lin3e221_loop.level (2+i) mod 4=2 /\
+         lin3e221_loop.level (3+i) mod 4=3 /\
+         lin3e221_loop.level (4+i) mod 4=0 /\
+         lin3e221_loop.level (5+i) mod 4=1) as (P & F & C & L).
+ { unfold lin3e221_loop.level,i. repeat split;symmetry;
+     first [apply (Nat.mod_unique _ _ (1+j));lia|apply (Nat.mod_unique _ _ (2+j));lia]. }
+ intro At. destruct (lin3v11_rear.enter _ _ _ At) as (p & Rp & Ep).
+ destruct (lin3ze1_level.level_wide (1+i) i ltac:(unfold lin3e221_loop.level;lia)
+   (or_introl P) p Ep) as (f & Rf & Ef).
+ destruct (lin3ze1_level.level_wide (2+i) (1+i) ltac:(unfold lin3e221_loop.level;lia)
+   (or_intror F) f Ef) as (a & Ra & Ea).
+ destruct (lin3ya4_cover14.step_child (3+i) (1+i) ltac:(unfold lin3e221_loop.level;lia)
+   C a Ea) as (b & Rb & Eb).
+ destruct (lin3yb7_step.to_rear (5+i) ltac:(unfold lin3e221_loop.level;lia) L b Eb) as (d & Rd & Ed).
+ exists d. split;[|exact Ed]. exact (progress_trans _ _ _ _ Rp (progress_trans _ _ _ _ Rf
+   (progress_trans _ _ _ _ Ra (progress_trans _ _ _ _ Rb Rd)))).
 Qed.
 Theorem never_halts : ~halts tm c0.
 Proof.
- destruct entry8 as (c & R). apply (lin3ex1_levels.never_halts 8 c);[lia|discriminate|exact R|].
- intros k L. apply level_step. lia.
+ destruct lin3c5_end.from_blank as (c & R & At).
+ rewrite (halts_evstep_iff _ _ _ (progress_evstep _ _ _ R)).
+ apply (progress_nonhalt tm (fun d=>exists j,checkpoint j d) c).
+ - intros d [j D]. destruct (cycle j d D) as (e & Run & E).
+   exists e. split;[exists (S j);exact E|exact Run].
+ - exists 0. exact At.
 Qed.
 Theorem never_halts_text : ~halts (TM_from_str "1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_---0LC"%string) c0.
 Proof. exact never_halts. Qed.

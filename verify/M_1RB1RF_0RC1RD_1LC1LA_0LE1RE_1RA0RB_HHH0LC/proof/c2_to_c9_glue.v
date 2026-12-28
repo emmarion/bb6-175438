@@ -1,8 +1,8 @@
-(* 4 former files, each a module of its old name. *)
+(* 5 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List Lia.
 From BusyCoq Require BB62 Helper TM.
-From L3 Require Import c0_to_c0_closure s_collision_to_shed.
+From L3 Require Import r_to_t_count s_frame_to_shed.
 From L3 Require lin3k_phi.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
@@ -35,18 +35,19 @@ Lemma j1_t0011_g3 : forall l r, l <* <[0;1;1;0] {{B}}> [0;0;1;1;0;0;0;1;1;1;1;1;
 Proof. intros l r. es' & l r. Qed.
 End lin3s_coll.
 
+Module lin3s_collision.
+Import lin3r_rules lin3r_round lin3s_frame.
+Lemma arrive l0 n W s K R : psweep [3] W = Some (2 :: s :: K) ->
+  cfgr l0 n (Tp :: T1 :: W) R -[tm]->+ (ls (base l0 (3 + n)) K <* [1]^^s) <* <[0;1;1;0] {{B}}> R.
+Proof.
+  intro H. pose proof (round_reach_end W _ l0 n R H) as H1. unfold CBr in H1. cbn [ls rs lpow app Str_app] in H1 |- *.
+  exact H1.
+Qed.
+End lin3s_collision.
+
 Module lin3c2_coll.
 Import lin3r_rules lin3r_round lin3t_round.
 Definition D7 (V : list rt) (r : side) : side := [1;1;1;1;1;1;1] *> rs V r.
-Definition dsweep (V : list rt) (Td : tailT) : option (list rt * tailT * nat) :=
-  match sweepE [] V with
-  | Turn K W' => match walk K W' with Some Y => Some (Y, Td, 0%nat) | None => None end
-  | End K => match endT K Td with
-             | Some (K', W', T', c) => match walk K' W' with Some Y => Some (Y, T', c) | None => None end
-             | None => None
-             end
-  | Fail => None
-  end.
 Lemma walk_sPO K : forall W Y, walk K W = Some Y -> sPO W -> sPO Y.
 Proof.
   induction K as [|t K IH]; intros W Y H HS; cbn [walk] in H.
@@ -140,56 +141,8 @@ Qed.
 End lin3c2_coll.
 
 Module lin3c2_phi.
-Import lin3r_round lin3t_round lin3k_phi lin3c2_coll.
+Import lin3r_round lin3t_round lin3k_phi.
 Local Open Scope nat_scope.
-Lemma inc_head_app X Y : X <> [] -> inc_head (X ++ Y) = inc_head X ++ Y.
-Proof. destruct X; [congruence | reflexivity]. Qed.
-Lemma addLast_ne' c D : D <> [] -> addLast c D <> [].
-Proof.
-  intro HD. destruct D as [|d D] using rev_ind; [congruence|].
-  rewrite addLast_snoc. intro Hn. apply app_eq_nil in Hn. destruct Hn; discriminate.
-Qed.
-Theorem dsweep_dig H w T : H <> [] -> Forall (fun x => x <= 1) H -> T = tE \/ T = t1 ->
-  dsweep (enc (H ++ dg w ++ [0])) T =
-  let '(w', c, e) := rnd w in Some (enc (inc_head (addLast c H) ++ dg w' ++ [0]), T, if e then 4 else 0).
-Proof.
-  intros HH0 HH HT. unfold dsweep. rewrite !enc_app.
-  change (sweepE [] (enc H ++ enc (dg w) ++ enc [0])) with (sweepE (stk []) (enc H ++ enc (dg w) ++ enc [0])).
-  rewrite sw01 by exact HH. cbn [app].
-  assert (HV : forall c, addLast c H <> []) by (intro c; apply addLast_ne'; exact HH0).
-  destruct (bfree_or_split w) as [Hb | (u & v & -> & Hu)].
-  -
-    pose proof (rndc_carry w Hb) as Hc. unfold rnd.
-    rewrite (sw_pairs w H _) by (exact HH0 || exact Hb).
-    destruct (rndc false w) as [[w1 c1] e1]. destruct (rndc true w) as [[w2 c2] e2].
-    destruct Hc as [-> Hc].
-    set (V := addLast c1 H ++ dg w1).
-    assert (HVn : V <> []) by (unfold V; intro Hn; apply app_eq_nil in Hn; destruct Hn as [Hn _]; exact (HV c1 Hn)).
-    cbn [enc dt sweepE].
-    destruct (exists_last HVn) as [V' [v0 HV0]].
-    assert (HV1 : V' ++ [S v0] = addLast c2 H ++ dg w2)
-      by (rewrite <- Hc; fold V; rewrite HV0, addLast_snoc; reflexivity).
-    rewrite HV0, stk_snoc.
-    assert (HE : endT (2 :: (v0 + 2) :: stk V') T = Some (stk (V' ++ [S v0]), [T1], T, 4)).
-    { rewrite stk_snoc. destruct HT as [-> | ->]; cbn [endT]; replace (S (v0 + 2)) with (S v0 + 2) by lia; reflexivity. }
-    rewrite app_nil_r. cbn [sweepE]. rewrite HE.
-    rewrite walk_stk by (try reflexivity; intro Hn; apply app_eq_nil in Hn; destruct Hn; discriminate).
-    cbn [tl0]. rewrite HV1, inc_head_app by exact (HV c2). rewrite !enc_app. cbn [enc dt]. rewrite <- !app_assoc.
-    reflexivity.
-  -
-    unfold rnd. rewrite rndc_split by exact Hu.
-    rewrite dg_app, enc_app, <- app_assoc.
-    rewrite (sw_pairs u H _) by (exact HH0 || exact Hu).
-    destruct (rndc false u) as [[u1 c1] e1].
-    set (V := addLast c1 H ++ dg u1).
-    assert (HVn : V <> []) by (unfold V; intro Hn; apply app_eq_nil in Hn; destruct Hn as [Hn _]; exact (HV c1 Hn)).
-    cbn [dg pdig enc dt repeat app sweepE].
-    replace (3 <=? 3) with true by reflexivity. cbn [Nat.sub repeat app].
-    rewrite walk_stk by (try exact HVn; reflexivity).
-    cbn [tl0]. f_equal. f_equal. f_equal.
-    unfold V. rewrite inc_head_app by exact (HV c1). rewrite dg_app, !enc_app. cbn [dg pdig enc dt app repeat].
-    rewrite ?enc_app. cbn [enc dt app repeat]. rewrite <- !app_assoc. cbn [app]. reflexivity.
-Qed.
 Lemma Lp_ge5 P : 1 <= P -> 5 <= Lp P.
 Proof. intro HP. destruct P as [|P]; [lia|]. cbn [Lp]. pose proof (Lp_pos P). lia. Qed.
 Lemma WP_split P : 1 <= P -> blk (S P) (Lp (S P) - 1) = pA :: blk P (Lp P - 2).
