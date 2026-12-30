@@ -40,43 +40,29 @@ Qed.
 End lin3e133_frzb.
 
 Module lin3e240_wake.
-Import lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3e51_wakef lin3e82_word lin3e93_frz lin3e98_frz0 lin3e93_sweep lin3zg_touch lin3e107_cfold.
+Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3e51_wakef lin3e82_word lin3e93_frz lin3e98_frz0 lin3e93_sweep lin3zg_touch lin3e107_cfold.
 Definition wakeCost q := 4*(mf q+1)+32*q+8.
 Definition wakeF q I := (-2*I-4+4*p4 q)%Z.
 (* The first contact rewrites the word into a train and an end.
    Count the outstanding suffix on the same side of the balance
    until the second step consumes it. *)
-Definition before_word s (obj:side->side) n (beh:side->side) m a :=
- forall W G, Rep s W G -> forall l t r, exists X H u, Rep a X H /\
- cfgS s W l t ([S0]^^(N.to_nat G) *> obj r) -[tm]->*
- cfgS a X l u ([S0]^^(N.to_nat H) *> beh r) /\
- u+clS a X+N.to_nat H+m=t+clS s W+N.to_nat G+n.
-Lemma finish_word s obj n beh m a b :
- before_word s obj n beh m a -> StepOKC a beh m b -> StepOKC s obj n b.
-Proof.
- intros Start Finish W G R l t r.
- destruct (Start W G R l t r) as (X & H & u & A & P & C).
- destruct (Finish X H A l u r) as (Y & I & v & B & Q & D).
- exists Y,I,v. exact (conj B (conj (evstep_trans _ _ _ _ P Q) (eq_trans D C))).
-Qed.
-
-Definition wake_step Hd q I p := turnE Hd q I (Z.of_N (6*LpN p)) 8 12 16.
+Definition wake_step Hd q I p a :=
+ forall obj beh,
+   lin3zg_core.Touches tE tE (aftE (bres I)) (fun r=>[S0]^^(bres I) *> obj r) beh (6*Lp p) ->
+   LandsAll KE KE Hd q I (6*Lp p) obj beh a.
 Lemma wake_word p Y far beh Mo Mb Hd q I a :
  Wakes Y far beh (6*Lp p) ->
  (forall r,[S1]^^7 *> rs (T1::Y) (far r)=Mo *> r) ->
  (forall r,beh r=Mb *> r) ->
- wake_step Hd q I p=Some a ->
+ wake_step Hd q I p a ->
  before_word (KE,Hd,q,I) (fun r=>[S1]^^7 *> rs (T1::Y) (far r))
    (length Mo) beh (length Mb) a.
 Proof.
- intros Run Start Rest E. unfold wake_step in E. rewrite room_Z in E.
- refine (land_step KE Hd q I KE (6*Lp p) _ _ _ _ _ Start Rest _).
- refine (turn_lands Hd q I _ 8 12 16 _ _ _ _ _ _
-   (touch_wakes (bres I) Y far beh (6*Lp p) ltac:(destruct (bres_spec I);lia) Run) E).
- all:destruct (bres I) as [|[|b]];cbn [oE];lia.
+ intros Run Start Rest E. refine (land_step KE Hd q I KE (6*Lp p) _ _ _ _ _ Start Rest _).
+ intros _. exact (E _ _ (touch_wakes (bres I) Y far beh (6*Lp p) ltac:(destruct (bres_spec I);lia) Run)).
 Qed.
 Lemma wake_plain p Hd q I g a :
- 1<=p -> wake_step Hd q I p=Some a ->
+ 1<=p -> wake_step Hd q I p a ->
  before_word (KE,Hd,q,I) (fun r=>fzB p ([S0]^^(Nfz p+g) *> r))
    (length (fzBL p (Nfz p+g))) (fbehind p g) (length (fbL p g)) a.
 Proof.
@@ -88,12 +74,17 @@ Definition wakeV q p I := (wakeF q I-Z.of_nat (6*Lp p))%Z.
 Definition awake q p I : sst := (KE,[0],q,wakeV q p I).
 Lemma wake_paid q p I :
  1<=q -> (8<=I)%Z -> wakeCost q<=6*Lp p -> (0<=wakeV q p I)%Z ->
- wake_step [] q I p=Some (awake q p I).
+ wake_step [] q I p (awake q p I).
 Proof.
- intros Q L C A. unfold wakeV,wakeF,wakeCost in *.
- destruct (bres_spec I) as (_ & _ & D).
- unfold wake_step,turnE,lval. rewrite room_Z,mf_Z. cbn [hv].
- repeat match goal with |- context[(?x <=? ?y)%Z] =>
-   rewrite (proj2 (Z.leb_le x y) ltac:(lia)) end;reflexivity.
+ intros Q L C A obj beh T. destruct (bres_spec I) as (_ & _ & D).
+ assert (B:mE (bres I) q<=mf q) by (destruct (bres I);[unfold mE,mf;nia|reflexivity]).
+ assert ((oE (bres I)<=4)%Z) by (destruct (bres I) as [|[|b]];cbn [oE];lia).
+ unfold awake,wakeV,wakeF,wakeCost,LandsAll,lval in *. cbn [lin3e82_word.hv]. rewrite !p4_eq, ?p4S in *.
+ split;[lia|]. intros X HX LX EX EL. subst q.
+ pose proof (touchE_nil (bres I) _ _ _ ltac:(lia) T X) as W. feed W.
+ destruct W as (h & Z & k & c & Hh & E & J & LZ & V & U & Run).
+ assert (h=0) by (apply (proj1 (head_of Z h _ E J Hh eq_refl));lia). subst h.
+ exists [0],Z,k,c. split; [intros ->;cbn [length] in *;lia|].
+ split;[reflexivity|]. split;[lia|]. split;[apply sst_eq;lia|exact Run].
 Qed.
 End lin3e240_wake.

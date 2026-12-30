@@ -13,9 +13,9 @@ Section RegG.
 Variable n : nat.
 Hypothesis HR : RegSz n.
 Let Hn : (976 <= n)%nat. Proof. exact (proj1 HR). Qed.
-Theorem LvG_R cl h c lam kap ent k0 : 2 <= lam -> ClsOb cl -> 0 <= uD cl <= 1000 -> WokG (AP n) cl n h c = true ->
-  mwin ent n k0 h (Z.to_N ((12 * Z.of_nat n + 16 + 4 * c) mod 4 ^ Z.of_nat (S (S h)))) = true ->
-  LvG cl n h c lam kap (Z.of_N (RloG cl n)) ((4 ^ Z.of_nat n - (12 * Z.of_nat n + 16)) / 4) ent k0 (12 * Z.of_nat n + 16).
+Theorem LvG_R cl h c lam k0 : 2 <= lam -> ClsOb cl -> 0 <= uD cl <= 1000 -> WokG (AP n) cl n h c = true ->
+  mwin false n k0 h (Z.to_N ((12 * Z.of_nat n + 16 + 4 * c) mod 4 ^ Z.of_nat (S (S h)))) = true ->
+  LvG cl n h c lam (Z.of_N (RloG cl n)) ((4 ^ Z.of_nat n - (12 * Z.of_nat n + 16)) / 4) k0 (12 * Z.of_nat n + 16).
 Proof.
   intros Hlam HCl HuD HW Hwin.
   pose proof (A_big n HR) as HA. pose proof (L_A n HR) as EL. pose proof (p4_lin n ltac:(clear - Hn; lia)) as HnA.
@@ -41,33 +41,27 @@ Proof.
   rewrite lin3e0_fastphi.LpF_eq. unfold D in *. clear - A EL HA Hn;lia.
 Qed.
 End RegG.
-Theorem lvg_PL cl ka i h c lam kap ent k0 : (3 <= ka)%nat -> 2 <= lam -> ClsOb cl -> 0 <= uD cl <= 1000 ->
-  WokG (AP (PL ka i)) cl (PL ka i) h c = true ->
-  mwin ent (PL ka i) k0 h (Z.to_N ((12 * Z.of_nat (PL ka i) + 16 + 4 * c) mod 4 ^ Z.of_nat (S (S h)))) = true ->
-  LvG cl (PL ka i) h c lam kap (Z.of_N (RloG cl (PL ka i))) ((4 ^ Z.of_nat (PL ka i) - (12 * Z.of_nat (PL ka i) + 16)) / 4) ent k0
-      (12 * Z.of_nat (PL ka i) + 16).
-Proof. intros Hk. exact (LvG_R (PL ka i) (regPL ka i Hk) cl h c lam kap ent k0). Qed.
 End lin3e40_reg.
 
 Module lin3e38_fin.
-Import lin3e12_inv2 lin3e15_ucls lin3e15_inst lin3e28_merge lin3e40_lvg lin3e40_reg lin3e20_zone lin3e27_geo lin3e34_tr lin3e35_kap lin3e38_sz lin3e38_k2
+Import lin3e15_cross lin3e9_unit lin3e15_ucls lin3e15_inst lin3e28_merge lin3e40_lvg lin3e40_reg lin3e20_zone lin3e27_geo lin3e34_tr lin3e35_kap lin3e38_sz lin3e38_k2
  lin3e38_win.
 Definition D02K (ka : nat) : Z := 12 * Z.of_nat (Pnx (PK ka)) + 16.
 Definition M2K (ka : nat) : Z := (4 ^ Z.of_nat (Pnx (PK ka)) - (12 * Z.of_nat (Pnx (PK ka)) + 16)) / 4.
 Definition lo2K (ka : nat) : Z := Z.of_N (RloG ucfz (Pnx (PK ka))).
 Lemma lv2_window ka h k c : (3<=ka)%nat ->
-  Wok2 (Pnx (PK ka)) h c=true ->
+  WokG (AP (Pnx (PK ka))) ucfz (Pnx (PK ka)) h c=true ->
   mwin false (Pnx (PK ka)) k h
     (Z.to_N ((D02K ka+4*c) mod 4^Z.of_nat (S (S h))))=true ->
-  LvG ucfz (Pnx (PK ka)) h c lam2 (kap2K ka) (lo2K ka) (M2K ka) false k (D02K ka).
+  LvG ucfz (Pnx (PK ka)) h c lam2 (lo2K ka) (M2K ka) k (D02K ka).
 Proof.
   intros K W T.
-  exact (LvG_R _ (regP2 ka K) ucfz h c lam2 (kap2K ka) false k
+  exact (LvG_R _ (regP2 ka K) ucfz h c lam2 k
          ltac:(unfold lam2;lia) ClsOb_cfz ltac:(change (0<=4<=1000);lia)
-         (wok2_generic _ _ _ W) T).
+         W T).
 Qed.
 Theorem lvg2_K ka : (3 <= ka)%nat ->
-  LvG ucfz (Pnx (PK ka)) (ka + 5) (c2K ka) lam2 (kap2K ka) (lo2K ka) (M2K ka) false (ka + 5) (D02K ka).
+  LvG ucfz (Pnx (PK ka)) (ka + 5) (c2K ka) lam2 (lo2K ka) (M2K ka) (ka + 5) (D02K ka).
 Proof.
   intro K. destruct (paired2 ka K) as [W T].
   exact (lv2_window ka _ _ _ K W T).

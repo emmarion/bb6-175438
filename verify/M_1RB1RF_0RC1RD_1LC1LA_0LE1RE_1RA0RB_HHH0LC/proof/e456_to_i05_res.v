@@ -10,17 +10,17 @@ Unset Lia Cache. Unset Nia Cache.
 Module lin3e456_fit.
 Import lin3e196_num lin3e196_train lin3e123_tg lin3e111_marg lin3e456_mar lin3e93_sweep.
 Local Open Scope nat_scope. Local Open Scope Z_scope.
-Definition residue m b := bres (sweptI m b).
-Lemma small_res m b : (residue m b<4)%nat.
-Proof. destruct (bres_spec (sweptI m b)) as (_ & _ & H). exact H. Qed.
-Theorem start_margin m b : Nat.odd m=true ->
- fitsT (sweptC m b) ((KV,1%nat,sweep_size m,residue m b),1000000000).
+Definition residue m := bres (sweptI m).
+Lemma small_res m : (residue m<4)%nat.
+Proof. destruct (bres_spec (sweptI m)) as (_ & _ & H). exact H. Qed.
+Theorem start_margin m : Nat.odd m=true ->
+ fitsT (sweptC m) ((KV,1%nat,sweep_size m,residue m),1000000000).
 Proof.
  intro H. split.
  - split;[reflexivity|]. split;[reflexivity|]. split;[reflexivity|].
-   left. exact (conj (small_res m b) eq_refl).
+   left. exact (conj (small_res m) eq_refl).
  - exists (4*scale m^3).
-   pose proof (swept_margin m b H) as A. pose proof (sweep_volume m) as E.
+   pose proof (swept_margin m H) as A. pose proof (sweep_volume m) as E.
    unfold sweptC. fold (sweep_size m). split.
    + cbn [Mg]. split;[lia|]. lia.
    + cbn [zl]. change UU with 4294967296. lia.
@@ -46,9 +46,9 @@ End lin3e456_mod.
 Module lin3e456_branch.
 Import lin3k_phi lin3e82_step lin3e140_dth lin3e93_sweep.
 Local Open Scope nat_scope. Local Open Scope Z_scope.
-Lemma need_res m b : exists y,needL m b=4*y.
+Lemma need_res m : exists y,needL m=4*y.
 Proof.
- unfold needL. destruct (Ew_4 (ZL m b)) as [x X].
+ unfold needL. destruct (Ew_4 (ZL m)) as [x X].
  rewrite X,p4_eq,Nat2Z.inj_succ,Z.pow_succ_r by lia.
  exists (x+(1-Z.of_nat (hL m))*4^Z.of_nat (qS m)+2*Z.of_nat (Lp (qS m-1))+2). ring.
 Qed.
@@ -103,10 +103,10 @@ Proof.
  - set (x:=Z.of_nat (rk P (dK ka) (G0K ka) (nnL m-1))) in *.
    exists ((x-3*k)/8). lia.
 Qed.
-Theorem residue_one m b : residue m b=1%nat.
+Theorem residue_one m : residue m=1%nat.
 Proof.
  destruct (last_res_gen m) as (v & E).
- destruct (need_res m b) as (y & Y).
+ destruct (need_res m) as (y & Y).
  unfold residue,bres,sweptI,gd2L. cbv zeta in E |- *. rewrite E,Y.
  replace ((120*v+30)/30) with (4*v+1) by lia.
  match goal with |- context[64*?tt+152-_] => set (t:=tt) end. replace ((-(64*t+152-(4*v+1-4*y))) mod 4) with 1 by lia.

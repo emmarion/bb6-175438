@@ -1,19 +1,21 @@
-From L3 Require Import b2_to_s3_walk d0_to_e18_cycle e270_to_e615_leaf e318_to_i23_rows e39_to_w48_pow e415_to_e415_join e556_to_i44_tape
+From L3 Require Import b2_to_s3_walk d0_to_e18_cycle e235_to_x75_room e270_to_e615_leaf e318_to_i23_rows e39_to_w48_pow e415_to_e415_join e556_to_i44_tape
  e724_to_xv5_poly.
 (* Once the first turn has placed the slot, a line row acts on the free suffix. *)
 From Coq Require Import List Arith ZArith NArith Lia.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3r_rules.
-Import lin3r_rules lin3e20_zone lin3b2_rle lin3e41_tow lin3e565_seed lin3e570_row lin3e594_prefix lin3e716_rear lin3i36_visit.
+Import lin3r_rules lin3e20_zone lin3b2_rle lin3e41_tow lin3e565_seed lin3e570_row lin3e594_prefix lin3e716_rear lin3i36_visit lin3e636_base lin3e636_ports.
 Import ListNotations.
 Local Open Scope nat_scope.
 Unset Lia Cache.
 Unset Nia Cache.
 Local Notation tapeMap := (list run -> list run).
-(* Any turn at the date u = third h1 + q that leaves a kept rear is a row end *)
-Definition turnsTo (d:ldat) (r:Z) (u:nat) (Z0:tapeMap) : Prop := forall T z j G a b,
+(* The turn consumes the suffix T and leaves a kept rear with slot B.
+   Without a carry the slot is built on T itself. *)
+Definition turnsOn (d:ldat) (r:Z) (u:nat) T B : Prop := forall z j G a b,
  lin3e729_caller.returnedRow d r u z [] -> lin3e729_caller.returnFields d r u=(j,G,a,b) ->
- exists w Y,lin3e672_lean.walks (dP d) (rowIn d r u) [(passGaps d r u (u/2)++[G],a,b)] T w Y /\ kept d r (S u) (u/2) Y w (Z0 T).
+ lin3e716_turn.slotWalk d r u (u/2) G a b T B.
+Definition turnsTo d r u (Z0:tapeMap) := forall T,turnsOn d r u T (Z0 T).
 (* Arrival is the same for all deadlines at or after the cut, whether the row pays or carries. *)
 Lemma arrive d r h u m A R t c : u<=thirdDate h+3 -> thirdDate h<=u<=m ->
  (forall x,thirdDate h<=x<u -> rowFund d r x) ->
@@ -34,10 +36,9 @@ Qed.
 (* With no carry we can use the tape as it stands. A carry needs one
    additional walk on that tape before the row below can use it. *)
 Definition advance (carry:bool) P x (R U:list run) :=
- if carry then lin3e672_lean.walks P x [] R [] U else R=U.
-(* The rising visits consume the same stack produced on the way in.
-   The first and last widths are known, and the bottom date is h. *)
-Definition rowsPassM P g (l:lin3h53_stack.rowsT) h W m b (B:tapeMap) : Prop :=
- forall A R z t c, visitsV P g m A -> A R h z c -> lin3h53_stack.stackOver l z t ->
- exists T dst,c -[tm]->* dst /\ A T m [] dst /\
-   advance b P (g m) T (B (runsZ W t R)).
+ if carry then lin3e672_lean.walks P x [] R [] U else U=R.
+(* At the tenth visit the returned tape is already determined.
+   A nonempty interval from the stop to the deadline makes progress. *)
+Definition rowsPassM P g (l:visitState->visitState) W u m (B:tapeMap) : Prop :=
+ forall A R t c, visitsV P g m A -> l A R 10 t c ->
+ exists dst,c -[tm]->* dst /\ A (B (runsZ W t R)) m [] dst /\ (u<m -> c -[tm]->+ dst).

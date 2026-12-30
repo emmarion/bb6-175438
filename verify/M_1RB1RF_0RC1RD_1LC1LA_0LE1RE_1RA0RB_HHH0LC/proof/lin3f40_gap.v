@@ -10,10 +10,10 @@ Import ListNotations.
 Local Open Scope nat_scope.
 Unset Lia Cache.
 Unset Nia Cache.
-Definition DeathGap (m:nat) (Fb1:N) (g:nat) (rr:side) (dst:Q*tape) : Prop :=
+Definition DeathGap (m:nat) (g:nat) (rr:side) (dst:Q*tape) : Prop :=
  exists gd:nat,
- Z.of_nat gd=gDeath (S (S m)) (seqL (S m)) (Fb0of m (aEBN m Fb1)) (dtsN (S (qE m))) /\
- dst=DthAt (S m) (Z.to_N (Fb1I (S (S m)) (seqL (S m)) (Fb0of m (aEBN m Fb1)) (dtsN (S (qE m))))) true gd
+ Z.of_nat gd=gDeath (S (S m)) (seqL (S m)) (Fb0of m (aEBN m)) (dtsN (S (qE m))) /\
+ dst=DthAt (S m) true gd
    (lin3e51_wakef.fzB (PbS m (S (qE m))) ([S1] *> [S0]^^g *> rr)).
 Lemma next_front m : PbS m (S (qE m))=lin3e201_law.front (lin3e201_apply.t0 m).
 Proof. unfold lin3e201_law.front,lin3e201_apply.t0. rewrite !lin3e84_seq.lp_S. lia. Qed.

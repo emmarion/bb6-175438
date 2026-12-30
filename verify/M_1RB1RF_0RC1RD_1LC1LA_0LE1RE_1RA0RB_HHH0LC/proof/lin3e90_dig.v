@@ -85,7 +85,7 @@ Theorem dround_sound D D' c T : T = tE \/ T = t1 -> dround D = Some (D', c) ->
   roundT (enc (2 :: D)) T = Some (enc (2 :: D'), T, c).
 Proof.
   intros HT H. unfold dround in H. pose proof (dsc_sw D []) as HS.
-  change (enc (2 :: D)) with (Tp :: T1 :: enc D). cbn [roundT]. change [3] with (stkL []).
+  change (enc (2 :: D)) with (Tp :: T1 :: enc D). cbv [roundT rest]. change [3] with (stkL []).
   destruct (dsc [] D) as [D1|K|]; [| |discriminate].
   - injection H as <- <-. destruct HS as (K1 & W & -> & ->). reflexivity.
   - rewrite HS. destruct K as [|[|f] K1]; [discriminate| |].

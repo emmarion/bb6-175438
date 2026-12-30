@@ -3,8 +3,8 @@ From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From Coq Require Znumtheory Zpow_facts.
 From BusyCoq Require BB62 Helper TM.
-From L3 Require Import b2_to_d1_level2 b2_to_s3_walk d18_to_d26_hand e126_to_e133_vlife e12_to_e12_place e17_to_e54_endl e22_to_e57_ev e50_to_e87_run
- e52_to_e52_e2 e93_to_e191_boundary r2_to_r6_sym r_to_t_count s_frame_to_shed.
+From L3 Require Import e136_to_e608_balance b2_to_d1_level2 b2_to_s3_walk d18_to_d26_hand e126_to_e133_vlife e12_to_e12_place e17_to_e54_endl e22_to_e57_ev e50_to_e87_run
+ e52_to_e52_e2 e93_to_e191_boundary r2_to_r6_sym r_to_t_count.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 
@@ -39,8 +39,6 @@ Proof.
  rewrite <-EPh.
  eapply evstep_progress_trans;[exact (parent_life q sp (3+np) _ GG g X Hq Hsp HG)|].
  set (m:=6+3*sp+(3+np)).
- change (lin3s_frame.CHr (ls (ls 0inf (KK++lin3d24_leftend.KA)) [2;m]) (lin3e51_blife.dstk (q-1)) [T1] ([S1] *> [S0]^^g *> X))
-   with (lin3w_wipe.CHr (ls (ls 0inf (KK++lin3d24_leftend.KA)) [2;m]) (lin3e51_blife.dstk (q-1)) [T1] ([S1] *> [S0]^^g *> X)).
  unfold lin3w_wipe.CHr. rewrite <-!lin3s3_vdesc.ls_app4.
  replace ((lin3e51_blife.dstk (q-1)++[2;m])++KK++lin3d24_leftend.KA)
    with ([]++((lin3e51_blife.dstk (q-1)++[2;m])++KK)++lin3d24_leftend.KA)
@@ -66,7 +64,7 @@ Proof.
  rewrite lin3e52_even.fw_tail by discriminate. fold (lin3e52_even.fwK Kp).
  assert (E:lin3w_wipe.cfgr (lowL KK) np (lin3e52_even.fwK Kp++repeat Tp (2+GG)++V) r=
            cfgR (lowL KK) np (lin3e52_even.fwK Kp) ([S0]^^(2+GG) *> rs V r)).
- { unfold lin3w_wipe.cfgr,cfgR,lin3w_wipe.CHr,lin3s_frame.CHr.
+ { unfold lin3w_wipe.cfgr,cfgR,lin3w_wipe.CHr,lin3t_round.CHr.
    rewrite !rs_app,lin3w_episodes.rs_rep_nil. reflexivity. }
  rewrite E. exact (parent_run Kp q sp np U KK GG g (rs V r) OK HKK HG).
 Qed.
@@ -104,18 +102,13 @@ Definition endOK (st:sst) : Prop :=
  end.
 Definition endGap (st:sst) : Z :=
  match st with
- | (KV,[],q,Fv) => Fv-4*Z.of_nat q
- | (k,[],q,Fv) => Fv-4*Z.of_nat q-4-Z.of_nat (tlen (kT k))
- | (k,_,q,Fv) => Fv+p4 (S q)-4*Z.of_nat q+tofs k-2
+ | (k,[],q,Fv) => lin3e136_frz.freeze_count k (Fv-4*Z.of_nat q)
+ | (k,_,q,Fv) => Fv+p4 (S q)-4*Z.of_nat q+lin3e136_gap.tofs k-2
  end%Z.
 Definition endTail (st:sst) : side :=
  match st with
- | (KV,[],q,_) => lin3e52_even.fzV q 0inf
- | (k,[],q,_) => lin3e51_wakef.fzB (q-1) (tc (kT k) *> 0inf)
- | (KE,_,q,_) => deadTail (6*Lp (q-1)) (trainR (lin3e51_wake.dts (q-1)) (lin3e50_btrain.Db *> 0inf))
- | (KV,_,q,_) => deadTail (6*Lp (q-1)) (trainR (lin3e51_wake.dts (q-1)) (lin3e126_dv.Dv *> 0inf))
- | (K1,_,q,_) => deadTail (6*Lp (q-1))
-     (trainR (lin3e12_place.dtr (q-1)) (mk6 *> [S0]^^6 *> lin3d27_death.Ddeath *> 0inf))
+ | (k,[],q,_) => lin3e136_frz.freeze_tape k q 0inf
+ | (k,_,q,_) => deadTail (6*Lp (q-1)) (lin3e136_gap.last_train k (q-1) 0inf)
  end.
 Lemma Fin_endTail st : lin3e25_body.Fin (endTail st).
 Proof.
@@ -129,7 +122,7 @@ Proof.
      (trainR (lin3e12_place.dtr (q-1)) (mk6 *> [S0]^^6 *> lin3d27_death.Ddeath *> 0inf)))).
  { apply Fin_deadTail. apply lin3e25_body.Fin_trainR. apply (lin3e25_body.Fin_app mk6).
    apply lin3e25_body.Fin_pow. apply lin3e25_body.Fin_app. exact (lin3e25_body.Fin_den []). }
- destruct k,H as [|h H];cbn [endTail];
+ destruct k,H as [|h H];cbn [endTail lin3e136_frz.freeze_tape isV lin3e136_gap.last_train];
   try exact A;try apply B;try exact B1;apply lin3e53_q3.Fin_fzV.
 Qed.
 Theorem end_return s obj len st W G n Kp q sp np U KK GG g :
@@ -141,38 +134,17 @@ Theorem end_return s obj len st W G n Kp q sp np U KK GG g :
 Proof.
  intros HR HS HE OK HKK HG EZ.
  destruct st as [[[k H] qc] Fv]. destruct H as [|h [|h2 H]];cbn [endOK] in HE;[| |contradiction].
- - destruct HE as [Hq HF]. destruct k.
-   + destruct (freeze_P_blank s obj len qc Fv Hq KE ltac:(discriminate) HS HF W G HR
-       (lowL KK) (Kp++[O;np]) n) as (Zc & Run & Eq).
-     cbn [endGap] in EZ. assert (EZc:Zc=3+GG) by lia. subst Zc.
-     eapply progress_trans;[exact Run|].
-     exact (blank_return Kp q sp np U KK _ GG g OK HKK HG).
-   + destruct (freeze_P_blank s obj len qc Fv Hq K1 ltac:(discriminate) HS HF W G HR
-       (lowL KK) (Kp++[O;np]) n) as (Zc & Run & Eq).
-     cbn [endGap] in EZ. assert (EZc:Zc=3+GG) by lia. subst Zc.
-     eapply progress_trans;[exact Run|].
-     exact (blank_return Kp q sp np U KK _ GG g OK HKK HG).
-   + destruct (freeze_V_blank s obj len qc Fv Hq HS HF W G HR
-       (lowL KK) (Kp++[O;np]) n) as (Zc & Run & Eq).
-     cbn [endGap] in EZ. assert (EZc:Zc=3+GG) by lia. subst Zc.
-     eapply progress_trans;[exact Run|].
-     exact (blank_return Kp q sp np U KK _ GG g OK HKK HG).
- - destruct HE as [Hq HF]. destruct k.
-   + destruct (death_E_blank s obj len qc Fv Hq h HS HF W G HR (ls (lowL KK) (Kp++[O;np])) n)
-       as (Y & Run & Eq).
-     cbn [endGap tofs] in EZ.
-     eapply evstep_progress_trans;[exact Run|].
-     exact (death_return Kp q sp np U KK Y (6*Lp (qc-1)) _ GG g OK HKK HG ltac:(lia)).
-   + destruct (death_1_blank s obj len qc Fv Hq h HS HF W G HR (ls (lowL KK) (Kp++[O;np])) n)
-       as (Y & Run & Eq).
-     cbn [endGap tofs] in EZ.
-     eapply progress_trans;[exact Run|].
-     rewrite (Nat.add_comm (6*Lp (qc-1)) 2).
-     exact (death_return Kp q sp np U KK Y (6*Lp (qc-1)) _ GG g OK HKK HG ltac:(lia)).
-   + destruct (death_V_blank s obj len qc Fv Hq h HS HF W G HR (ls (lowL KK) (Kp++[O;np])) n)
-       as (Y & Run & Eq).
-     cbn [endGap tofs] in EZ.
-     eapply evstep_progress_trans;[exact Run|].
-     exact (death_return Kp q sp np U KK Y (6*Lp (qc-1)) _ GG g OK HKK HG ltac:(lia)).
+ - destruct HE as [Hq HF].
+   destruct (freeze_blank s obj len qc Fv Hq k HS HF W G HR
+       (lowL KK) (Kp++[O;np]) n) as (X & Run & Eq).
+   assert (X=3+GG) by (destruct k;cbn [endGap lin3e136_frz.freeze_count isV] in EZ,Eq;lia).
+   subst X. eapply progress_trans;[exact Run|].
+   exact (blank_return Kp q sp np U KK _ GG g OK HKK HG).
+ - destruct HE as [Hq HF].
+   destruct (death_blank s obj len qc Fv Hq k h HS HF W G HR (ls (lowL KK) (Kp++[O;np])) n)
+     as (Y & Run & Eq).
+   cbn [endGap] in EZ.
+   eapply progress_trans;[exact Run|].
+   exact (death_return Kp q sp np U KK Y (6*Lp (qc-1)) _ GG g OK HKK HG ltac:(lia)).
 Qed.
 End lin3f07_parent.

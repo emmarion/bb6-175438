@@ -17,27 +17,6 @@ Module lin3e101_hand.
 Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3e17_word lin3e51_wakef lin3e58_hand lin3d18_frame lin3d18_late lin3e9_unit
  lin3e15_psi lin3s7_blk lin3r20_round lin3r20_jumpc.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
-Lemma UO_ivt P : forall s, s <= 2 * Lp P ->
-  (UO P t1 s mod 4 = 0)%Z /\
-  forall Lam : Z, (Lam mod 4 = 0)%Z -> (4 <= Lam <= UO P t1 s)%Z ->
-    exists s', 1 <= s' <= s /\ UO P t1 s' = Lam /\ UO P t1 (s' - 1) = (Lam - 4)%Z.
-Proof.
-  induction s as [|s IH]; intro Hs.
-  - rewrite UO_zero. split; [reflexivity|]. intros Lam _ H. lia.
-  - destruct (IH ltac:(lia)) as [M0 IV].
-    destruct (UO_step P t1 (S s) (or_intror eq_refl) ltac:(lia)) as (c & Ec & Hc & _).
-    replace (S s - 1) with s in Ec by lia.
-    split.
-    + rewrite Ec. destruct Hc as [-> | ->]; [rewrite Z.add_0_r; exact M0|].
-      change (Z.of_nat 4) with (1 * 4)%Z. rewrite Z.mod_add by lia. exact M0.
-    + intros Lam HM HL. destruct (Z.le_gt_cases Lam (UO P t1 s)) as [Hle|Hgt].
-      * destruct (IV Lam HM ltac:(lia)) as (s' & H1 & H2 & H3). exists s'. split; [lia|]. split; assumption.
-      * exists (S s). replace (S s - 1) with s by lia.
-        assert (E : UO P t1 (S s) = Lam /\ UO P t1 s = (Lam - 4)%Z).
-        { destruct Hc as [-> | ->]; [lia|]. change (Z.of_nat 4) with 4%Z in Ec.
-          lia. }
-        split; [lia|]. exact E.
-Qed.
 Lemma jump_UO P s s' g l n rr : s' <= s -> s <= 2 * Lp P ->
   exists D, Z.of_nat D = (UO P t1 s - UO P t1 s')%Z /\
     cfgR l n (enc (phiO P s)) (tc t1 *> [S0]^^(D + g) *> rr) -[tm]->*
@@ -101,8 +80,11 @@ Theorem hand_law P p sf nf gf g l rr : 1 <= P -> 2 <= p -> sf <= 2 * Lp P ->
     cfgR (ls l (Kpar P s' ++ [O; npar sf nf s'])) 2 (enc (phiO (p - 1) (2 * Lp (p - 1) - 3))) (tc t1 *> [S0]^^g *> rr).
 Proof.
   intros HP Hp Hs HM H4 HLd. set (Lam := (UO P t1 sf - Z.of_nat gf)%Z) in *.
-  destruct (UO_ivt P sf Hs) as [_ IV].
-  destruct (IV Lam HM ltac:(lia)) as (s' & Hs' & E1 & E2).
+  destruct (first_contact P t1 sf (- Lam) (or_intror eq_refl) Hs ltac:(lia) ltac:(lia))
+    as (s' & Hs' & Hg & E2 & _).
+  destruct (Ul_phiO_mod4 P t1 s' (or_intror eq_refl) ltac:(lia)) as [k Hk].
+  assert (E1 : UO P t1 s' = Lam) by lia.
+  rewrite E1 in E2.
   pose proof (HLd s' ltac:(lia) E1 E2) as HN.
   exists s'. split; [exact Hs'|]. split; [exact E1|]. split; [exact E2|]. split; [exact HN|].
   destruct (jump_UO P sf s' 0 l nf (fzB p ([S1] *> [S0]^^(hcost p + g) *> rr)) ltac:(lia) Hs) as (D & ED & RJ).
@@ -119,12 +101,6 @@ Proof.
   unfold Kpar, npar. fold X h. rewrite lin3e61_bnd.ls_app61. change (ls l [O; ?n]) with (lin3r_round.base l n).
   exact HC.
 Qed.
-Lemma okG_NF_okW w : okG w -> NF w -> okW w.
-Proof.
-  induction w as [|x v IH]; [exact (fun _ _ => I)|]. cbn [okG okW]. intros [Hv Hx] H. inversion H as [|? ? Hn HNv]; subst.
-  split; [exact (IH Hv HNv)|]. destruct x; cbn [nfz] in Hn; try discriminate; try exact I.
-  unfold idx in Hx. rewrite (fex_NF v HNv) in Hx. lia.
-Qed.
 Lemma stk_snoc3 D : 3 :: 3 :: 2 :: stk D = stk (D ++ [0; 1; 1]).
 Proof. unfold stk. rewrite map_app, rev_app_distr. reflexivity. Qed.
 Theorem parent_law P s' : 1 <= P -> s' <= 2 * Lp P -> NF (blkS P s') ->
@@ -139,7 +115,7 @@ Proof.
   intros HP Hs HN. set (X := blkS P s') in *. set (hb := hbS P s') in *.
   destruct (rho_pos P s' HP Hs HN) as [H1 Hr].
   assert (HG : okG X) by (apply blk_okG; exact Hr).
-  pose proof (okG_NF_okW X HG HN) as HW.
+  pose proof (okG_fzl X HG (lin3s7_blk.fzl_NF X HN)) as HW.
   pose proof (snoc_ok X pD HW HN ltac:(right; left; reflexivity)) as HW'.
   pose proof (okW_okG _ HW') as HG'.
   pose proof (val_snoc X pD HN) as EV. cbn [offp] in EV.
@@ -153,7 +129,7 @@ Proof.
   destruct (okG_blk _ HG') as (_ & Hlt & Hb). rewrite HLn in Hlt, Hb.
   split; [|split; [|split; [|split; [exact HG'|split; [exact Hpos|split; [rewrite EI, EI0; lia|]]]]]].
   - unfold Kpar. fold X hb. repeat (apply Forall_cons; [lia|]). apply lin3e19_head.stk_ge2.
-  - apply Forall_cons; [destruct hb; cbn; lia|]. apply Forall_app. split; [apply lin3e19_head.dg_le1; exact HN|repeat constructor].
+  - apply Forall_cons; [destruct hb; cbn; lia|]. apply Forall_app. split; [apply lin3s7_blk.dg_le1; exact HN|repeat constructor].
   - unfold Kpar. fold X hb. rewrite stk_snoc3. unfold lin3e52_even.fwK. fold (lin3w_episodes.fw (stk (([1; hdd hb] ++ dg X) ++ [0; 1; 1])) [Tp]).
     assert (HD : ([1; hdd hb] ++ dg X) ++ [0; 1; 1] <> []) by (cbn [app]; discriminate).
     rewrite (lin3d0_closure.fw_walk _ _ _ (walk_stk _ [Tp] HD eq_refl)).

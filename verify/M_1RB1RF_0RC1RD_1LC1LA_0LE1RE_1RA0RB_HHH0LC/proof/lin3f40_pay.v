@@ -1,4 +1,4 @@
-From L3 Require Import e111_conv_to_int e112_to_e216_room e121_to_e202_path e122_to_i44_rear e134_to_i06_rear e15_to_e17_bval e17_to_e54_endl
+From L3 Require Import e136_to_e608_balance e111_conv_to_int e112_to_e216_room e121_to_e202_path e122_to_i44_rear e134_to_i06_rear e15_to_e17_bval e17_to_e54_endl
  e22_to_e57_ev e25_to_e67_next e51_to_z07_low e52_to_e52_e2 e56_to_e84_odd e59_to_f07_parent e61_to_e112_gap e74_to_e91_irr e74_to_e96_ind
  f10_to_f10_stage.
 From L3 Require lin3e82_word.
@@ -50,7 +50,7 @@ Proof.
  pose proof (p4_lin (q-15) ltac:(lia)) as L.
  pose proof (lin3xs6_rel.keep_nn k X HX). pose proof (p4_next q).
  destruct Hd as [|d [|a ds]];[|destruct d as [|[|d]]|];try discriminate.
- all: cbn [lin3e82_word.hv] in Pay;destruct k;cbn [endGap endOK];unfold tofs;lia.
+ all: cbn [lin3e82_word.hv] in Pay;destruct k;cbn [endGap endOK lin3e136_frz.freeze_count isV];unfold lin3e136_gap.tofs;lia.
 Qed.
 Lemma EvE_upper p x : EvEOf p x<=530*16^Z.of_nat p.
 Proof.
@@ -72,7 +72,7 @@ Proof.
    by (apply Z.mul_le_mono_nonneg_l;lia).
  lia.
 Qed.
-Theorem costL_upper m Fb : Nat.even m=false -> costL m Fb<=p4 (3*qE m+6).
+Theorem costL_upper m : Nat.even m=false -> costL m<=p4 (3*qE m+6).
 Proof.
  intro Em.
  set (p:=lin3e56_memo.lp (lin3e72_ind.seqL (S m))).
@@ -94,27 +94,27 @@ Proof.
  assert (E2:a*(a*(a*262144))=262144*(a*(a*a))) by ring.
  rewrite E1,E2. lia.
 Qed.
-Theorem kEB_lower m Fb t g R c :
- Nat.even m=false -> atChild m Fb t g R c -> -6*Z.of_nat (Lp (S (qE m)))<=kEB m Fb.
+Theorem kEB_lower m t g R c :
+ Nat.even m=false -> atChild m t g R c -> -6*Z.of_nat (Lp (S (qE m)))<=kEB m.
 Proof.
  intros Em (s' & np & B1 & B2 & B4 & B5 & HRp & _).
  destruct (parent_law (qE m) s' ltac:(lia) ltac:(lia) B4) as (_ & _ & _ & _ & _ & _ & sp & Hsp & Esp & EP).
- pose proof (eb_cells m Fb s' sp Em B1 B2 B4 Esp EP) as Ek. lia.
+ pose proof (eb_cells m s' sp Em B1 B2 B4 Esp EP) as Ek. lia.
 Qed.
 Lemma tlen_kT k : (tlen (kT k)<=16)%nat.
 Proof. destruct k;vm_compute;lia. Qed.
-Theorem margin_pays m Fb t g R c (len:nat) st r X k h q b (res:nat) :
- Nat.even m=false -> atChild m Fb t g R c ->
+Theorem margin_pays m t g R c (len:nat) st r X k h q b (res:nat) :
+ Nat.even m=false -> atChild m t g R c ->
  rOK r -> 0<=X -> lin3e714_reserve.margin r X k h q b st ->
  (3*qE m+24<=q)%nat -> (res+21<=q)%nat ->
- endOK st /\ costL m Fb<=ggR m Fb len st /\
- 1024*p4 res<=ggR m Fb len st-costL m Fb.
+ endOK st /\ costL m<=ggR m len st /\
+ 1024*p4 res<=ggR m len st-costL m.
 Proof.
  intros Em HA Hr HX HM Hq Hres.
  destruct (margin_endpoints r X k h q b st Hr HX ltac:(lia) HM) as (End & HG).
  split;[exact End|].
- pose proof (costL_upper m Fb Em) as HC.
- pose proof (kEB_lower m Fb t g R c Em HA) as HK.
+ pose proof (costL_upper m Em) as HC.
+ pose proof (kEB_lower m t g R c Em HA) as HK.
  pose proof (tlen_kT k) as HT.
  pose proof (Lp_p4a (qE m)) as L1. pose proof (Lp_p4b (qE m)) as L2.
  pose proof (p4_lin (q-15) ltac:(lia)) as HL.

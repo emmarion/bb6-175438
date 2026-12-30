@@ -1,14 +1,14 @@
-(* 26 former files, each a module of its old name. *)
+(* 25 former files, each a module of its old name. *)
 From L3 Require lin3e775_mark.
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require BB62 Helper TM.
 From L3 Require Import b2_to_s3_walk c7_to_e531_head d0_to_e18_cycle d18_to_d26_hand d25_to_e24_law_p1 d25_to_s5_absorb e0_to_e0_fastphi e108_to_xv8_fall
- e110_to_e766_turn e126_to_e402_gate e12_to_e12_place e15_to_e17_bval e17_to_e54_endl e210_to_e690_price e221_to_e308_gate e22_aend_to_aend
+ e110_to_e766_turn e126_to_e402_gate e12_to_e12_place e15_to_e17_bval e17_to_e54_endl e210_to_e690_price e221_to_e308_gate e227_to_e373_lift e22_aend_to_aend
  e237_to_xx0_contact e270_to_e615_leaf e27_to_e38_up e28_to_e28_merge e318_to_i23_rows e331_to_e709_stage e35_to_e702_origin e37_to_e127_toti
- e38_to_e239_charge e39_to_e311_floor e39_to_w48_pow e40_to_e273_merge e448_to_e450_trail e485_to_e493_digits e516_to_e581_gate e556_to_i44_tape
+ e38_to_e239_charge e39_to_e311_floor e39_to_w48_pow e40_to_e273_merge e450_end_to_trail e485_to_e493_digits e516_to_e581_gate e556_to_i44_tape
  e772_bounds_to_bounds e774_to_e775_base e774_to_xu9_res e89_to_e701_range e98_frz0_to_wake e98_to_e106_ev e9_to_e16_pi r2_to_r6_sym r_to_t_count
- v07_to_xw2_touch.
+ v07_to_xw2_touch w58_to_xw2_room.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 
@@ -260,7 +260,7 @@ Qed.
 End lin3e774_cost.
 
 Module lin3e774_merge.
-Import lin3r_rules lin3t_round lin3b1_jump lin3d28_dd lin3r20_round lin3r20_jumpc lin3e9_unit lin3e15_psi lin3e17_word lin3e17_ddj lin3e22_climb lin3e22_aend
+Import lin3s7_blk lin3r_rules lin3t_round lin3b1_jump lin3d28_dd lin3r20_round lin3r20_jumpc lin3e9_unit lin3e15_psi lin3e17_word lin3e17_ddj lin3e22_climb lin3e22_aend
  lin3e27_merge lin3e774_tail lin3e20_zone lin3e767_cross lin3e767_merge lin3e774_cost.
 Local Open Scope N_scope. Local Open Scope Z_scope.
 Theorem finish_train p h a b G x w :
@@ -273,16 +273,13 @@ Proof.
  intros H P Size Data K L I A E (u & W & N & Form & Ok & Len & Id & Val & Run).
  destruct (Run 0inf (N.to_nat b) 0inf) as (v & C & _). rewrite N2Nat.id in C.
  pose proof (count_end p a b G x w W (N.of_nat v) ltac:(lia) Data K L A E Val C) as End.
- assert (Big:(62<=N.of_nat v)%N).
- { pose proof (cellsW_le3 W) as R. rewrite Len in R. rewrite absQ_G in C by lia.
-   pose proof (qK_ge (p-1)) as F. pose proof (p4_le h (p-1)%nat ltac:(lia)) as B.
-   clear -R F B C Size H P. lia. }
- subst W.
- destruct (tail_run p h false u v 4100 0inf 0inf H Size N Len Big ltac:(clear;lia))
-   as (Nu & Lu & Ku & _).
+ replace (2*p+1)%nat with (S p+p)%nat in Size by lia.
+ pose proof (n1_big p h _ W G v ltac:(lia) Size Len ltac:(clear - C;lia)) as Big.
+ subst W. destruct (tail_run _ h false u H Size N Len) as (Nu & Lu & Ku & Step).
+ replace (S p+p+3)%nat with (2*p+4)%nat in Step by lia.
  set (Zf:=wEof false (u++repCA (h-1))).
  exists (idx Zf),(N.of_nat v+9)%N.
- split;[|exact (cost_end p x _ _ ltac:(lia) Nu Lu Ku End)].
+ split;[|exact (cost_end p x _ _ ltac:(lia) Nu ltac:(lia) Ku End)].
  split.
  - pose proof (proj1 (proj2 (okG_blk _ Ku))) as R.
    rewrite wE_length in R. unfold PEof. replace (2*p+4)%nat with (length (u++repCA (h-1))+6)%nat by lia. exact R.
@@ -293,7 +290,7 @@ Proof.
    { unfold stOf,offR. cbn [isOdd levF regN N.eqb Pos.eqb]. lia. }
    rewrite D,(proj1 (phiFN_O _ _)) in R. rewrite R.
    eapply evstep_progress_trans;[exact Path|].
-   exact (proj2 (proj2 (proj2 (tail_run p h false u v g l rr H Size N Len Big Hg)))).
+   exact (Step v g l rr Big Hg).
 Qed.
 End lin3e774_merge.
 
@@ -343,8 +340,7 @@ Proof.
  destruct (proj1 (proj2 (proj2 Good))) as (Hh & Size & Sz & _). rewrite <-X in I.
  refine (finish_train P h a b G x w Hh Size Sz C K L (proj1 I) ltac:(rewrite X;unfold r;(clear - H;lia)) Y _).
  assert (T:clock P (startT P x) 0 P (aim w G)) by (rewrite Z;apply first_clock;unfold startT;lia).
- exact (run_clock P _ _ Good P 0 (S P) w G T ltac:(clear;lia) ltac:(clear - Hh Size;lia) K L (proj1 I) Hg
-    ltac:(rewrite Z;pose proof (proj1 (proj2 Good)) as V;pose proof (scale_pos (S P)) as V1;(clear - V V1;lia))).
+ exact (lin3xu9_res.run_full P h _ w G Good T K L (proj1 I) Hg).
 Qed.
 Lemma middle_merge d x a b :
  let P:=dP d in let e:=ue (dcl d) in let G:=(sixGap P-e)%N in
@@ -488,17 +484,21 @@ Qed.
 End lin3v04_base.
 
 Module lin3v08_short.
-Import lin3r_rules lin3e775_walk lin3e35_cst lin3e93_sweep.
+Import lin3r_rules lin3e775_bill lin3e775_walk lin3e35_cst lin3e93_sweep.
 Local Open Scope nat_scope. Local Open Scope Z_scope.
 Local Notation ChSz := lin3e39_sz.ChSz.
-Lemma short_cost_form n T : ChSz n -> shortCost n n T=shortE n n T+6*Z.of_nat n+12.
+(* The switch of the head charges exactly the digit sum of the next width. *)
+Lemma short_charge q n T : let p:=(q+n+2)%nat in
+ shortCost q n T=shortE n T+2*Z.of_nat p+6+Z.of_N (lin3e35_kap.kapG 1 (S p)).
 Proof.
- intros (_ & K1 & _). unfold shortCost. cbv zeta.
- replace (n+n+3)%nat with (S (2*n+2)) by lia.
- rewrite lin3e35_cst.psiE_gen.
- pose proof (lin3e35_cst.cOv_gen (2*n+2)) as C.
- replace (S (2*n+2)) with (2*n+3)%nat in C |- * by lia. rewrite K1 in C.
- clear - C;lia.
+ intro p. unfold shortCost. cbv zeta. replace (q+n+3)%nat with (S p) by (unfold p;lia).
+ rewrite psiE_gen. pose proof (cOv_gen p). lia.
+Qed.
+Lemma short_cost_form P q n T : ChSz P -> (q+n=2*P)%nat ->
+ shortCost q n T=shortE n T+6*Z.of_nat P+12.
+Proof.
+ intros (_ & K1 & _) E. rewrite short_charge, E.
+ replace (S (2*P+2)) with (2*P+3)%nat by lia. rewrite K1. lia.
 Qed.
 End lin3v08_short.
 
@@ -569,12 +569,6 @@ Local Opaque KR.
 Definition priceSeek p x := seek p (lowStart p x) (KR p-3*x+6).
 End lin3e775_law.
 
-Module lin3e777_child.
-Import lin3e774_residue lin3e772_index.
-Local Open Scope N_scope. Local Open Scope Z_scope.
-Definition switchBand p x := 15*chargeAt p x<=472*scale p.
-End lin3e777_child.
-
 Module lin3exk_contact.
 (* the shorter child at the root's contact, for the whole band 352 X < 15 A <= 472 X (X = 4^P, A = 12P+16+4x; to leading order 88/15 < x/X <= 118/15). For any level k >= 3. *)
 Import lin3e9_unit lin3e774_residue lin3e774_clock lin3e767_cross lin3e9_inv lin3e35_kap lin3e772_index lin3e38_lvl lin3e38_win lin3e38_k2 lin3e775_drop
@@ -639,7 +633,7 @@ Module lin3xu2_fall.
 (* The cascade for every strip index j.
    later j q n T v : from a dropped marker v (register size q, n train markers ahead, value T < 0), j more drops: the markers left and the final state.
    The machine does it, any j: lin3xu9_cast.later_runG.
-   later_closed : the final marker index and value are those of `seek` started from the seed raised by `raise q j` (strip j = strip 0 at a lowered price).
+   The first negative price is determined by the final height and value (lin3xu9_mark.stopped_at).
    shortEnd     : from the last dropped marker the shorter child is built; lin3xu9_cast.short_endG.
    place_end    : or the register falls as a whole train of its own size (value T <= -(8 LpN q + 6)). *)
 Import lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3r13_psi lin3b2_rle lin3s3_ret lin3d25_comp lin3d28_dd lin3m2_ahalf lin3s7_blk lin3e9_inv lin3e12_ret
@@ -654,37 +648,14 @@ Fixpoint later (j q n:nat) (T v:Z) : list Z * (nat*nat*Z*Z) :=
  end.
 Definition leftOf (ws:list Z) : list N := rev (map Z.to_N ws).
 
-Lemma seek_stop n : forall T v,let '(u,Y,_):=seek n T v in u=O \/ Y<0.
-Proof. induction n as [|n IH];intros T v;cbn [seek];[left;reflexivity|]. destruct (Z.ltb_spec T 0);[right;assumption|apply IH]. Qed.
-Lemma seek_again u Y w : u=O \/ Y<0 -> fst (seek u Y w)=(u,Y).
-Proof. intros [E|N];[subst u;reflexivity|]. destruct u;cbn [seek];[reflexivity|]. rewrite (proj2 (Z.ltb_lt _ _) N). reflexivity. Qed.
-Theorem later_closed j : forall q n T v,(j<=q)%nat -> n=O \/ T<0 ->
- let '(ws,(q1,u,Y,w)):=later j q n T v in
- (u,Y)=fst (seek n (T+raise q j) 0) /\ q1=(q-j+(n-u))%nat.
-Proof.
- induction j as [|j IH];intros q n T v J Neg.
- - cbn [later raise]. rewrite Z.add_0_r,(seek_again _ _ _ Neg). split;[reflexivity|lia].
- - cbn [later raise].
-   pose proof (seek_shift (raise (q-1) j) (raise_nonneg _ _) n (T+2*scale (S q)) (6*Z.of_N (LpN q)+2) 0) as Sh.
-   pose proof (seek_stop n (T+2*scale (S q)) (6*Z.of_N (LpN q)+2)) as St.
-   pose proof (seek_le n (T+2*scale (S q)) (6*Z.of_N (LpN q)+2)) as Le.
-   destruct (seek n (T+2*scale (S q)) (6*Z.of_N (LpN q)+2)) as [[u0 Y0] w0]. cbn [fst] in Le.
-   specialize (IH (q-1+(n-u0))%nat u0 Y0 w0 ltac:(lia) St).
-   pose proof (seek_le u0 (Y0+raise (q-1+(n-u0)) j) 0) as Lu.
-   destruct (later j (q-1+(n-u0)) u0 Y0 w0) as [ws [[[q1 u] Y] w]].
-   destruct IH as [E Q]. rewrite <-E in Lu. cbn [fst] in Lu. split;[|(clear - J Le Lu Q;lia)].
-   rewrite E. rewrite (raise_scale (n-u0) j (q-1)) by lia.
-   rewrite Z.mul_1_r in Sh. rewrite Z.add_assoc,Sh. reflexivity.
-Qed.
-
 (* the last marker: the shorter child *)
-Definition shortEnd q n T v := exists i m,bill q n T true (T+scale (S q)) i m /\
+Definition shortEnd q n T v := exists i m,bill q n T i m /\
  forall g l rr,(4100<=g)%N -> freshAt q n T v l (Dd *> [S0]^^(N.to_nat g) *> rr) -[tm]->+ post q n v i m g l rr.
 Lemma short_cost P q n T i m :
- (q+n<=2*P)%nat -> bill q n T true (T+scale (S q)) i m ->
+ (q+n<=2*P)%nat -> bill q n T i m ->
  shortCost q n T<=256*scale P*scale P+18*Z.of_nat P+40.
 Proof.
- intros J (I & _ & V). fold (shortE q n T) in V. unfold shortCost. cbv zeta.
+ intros J (I & _ & V). unfold shortCost. cbv zeta.
  replace (q+n+3)%nat with (S (q+n+2)) in * by lia.
  pose proof (pow4_L (S (q+n+2))) as L. fold (scale (S (S (q+n+2)))) in L.
  assert (B:scale (S (S (q+n+2)))<=scale (4+(P+P))) by (unfold scale;apply Z.pow_le_mono_r;lia).
@@ -721,8 +692,8 @@ Module lin3xu2_core.
    15A/X.
    Strip j (`onStrip`, edges in `strip_edges`): (512 - 160/4^j) X < 15A <= (512 - 40/4^j) X, that is 352..472 (j = 0), 472..502, 502..509.5,
    509.5..511.375, ... -> 512.
-   The visit leaves j + 1 markers, the token and the word WOv(2P+3-j). The marker index n and the value T are those of lin3e775_law.priceSeek at the
-   lowered price x - (raise P j)/4 = x - (8X/3)(1 - 4^-j) (`lowered_seed`), and so is the token (`token_down`).
+   The visit leaves j + 1 markers, the token and the word WOv(2P+3-j). If n markers remain, the last step bounds the price by 8·4^n.
+   When n = P there was no step and the final price is the starting value plus raise P j.
    There are two entries: lin3xu9_cast.visitBG from the contact inside the slot (lin3xt9_core.ddSlot; needs 4x <= KR, w <= about 480) and lin3xu9_cast.visitHG from the contact
    behind the surviving six-gap marker (`highSlot`; w > about 480), where the first two labels change places. No route or level enters. *)
 (* Numbers. *)
@@ -751,38 +722,15 @@ Proof.
    destruct (IH (p-1)%nat) as [c C]. exists (2*scale p+c). rewrite C,scaleS. ring. }
  destruct E as [c C]. unfold lowered,lowStart,chargeAt. rewrite C,(Z.mul_comm 4 c),Z.div_mul by lia. ring.
 Qed.
-Theorem token_down q n T : (2<=q+n)%nat -> shortToken q n T=shortToken (S q) n T.
-Proof.
- intro H. unfold shortToken,shortE,evenValue,afterValue. change (Z.of_nat (hdd true)) with 0.
- replace (S q+n-2)%nat with (S (q+n-2)) by lia. rewrite !scaleS.
- assert (E:scale n*scale q=16*scale (q+n-2)).
- { change 16 with (scale 2). rewrite <-!scale_add. f_equal. lia. }
- set (c:=6*Z.of_N (LpN n)-6).
- replace (scale n*(T+4*(4*scale q)+6*Z.of_N (LpN n)-6)) with (scale n*(T+c)+16*(scale n*scale q)) by (unfold c;ring).
- replace (scale n*(T+4*scale q+6*Z.of_N (LpN n)-6)) with (scale n*(T+c)+4*(scale n*scale q)) by (unfold c;ring).
- rewrite E. lia.
-Qed.
-Theorem token_strip P n T j : (n<=P)%nat -> (j<=P)%nat -> (2<=P)%nat -> shortToken (P-j+(P-n)) n T=shortToken (P+(P-n)) n T.
-Proof.
- intros N J P2. induction j as [|j IH];[rewrite Nat.sub_0_r;reflexivity|].
- rewrite <-IH by lia. rewrite token_down by lia. f_equal. lia.
-Qed.
-
 (* The fall, from the two entries. *)
 Definition cascade P j x := let '(n,T,v):=priceSeek P x in later j (P+(P-n)) n T v.
 Definition cascadeH P i x := let '(n,T,v):=seek P (lowStart P x+2*scale (S P)) (KR P-3*x+6) in later i (P-1+(P-n)) n T v.
 Definition sixLabel P := 6*Z.of_N (LpN P)+2.
 Definition fallsTo P j x ws q n T v :=
- length ws=j /\ Forall (fun m=>6<=m) ws /\ 6<=v /\ (1<=n<=P)%nat /\ (q+n=P+P-j)%nat /\ T< -marginSize P /\ (n,T)=fst (priceSeek P (lowered P j x)).
-Lemma price_label P x v : fst (priceSeek P x)=fst (seek P (lowStart P x) v).
-Proof. unfold priceSeek. apply seek_label. Qed.
-
+ length ws=j /\ Forall (fun m=>6<=m) ws /\ 6<=v /\ (1<=n<=P)%nat /\ (q+n=P+P-j)%nat /\ T< -marginSize P /\ (n=P -> T=lowStart P x+raise P j).
 (* the register stands in its upper half here (a is near 2 LpN P), so only the value below zero is asked, not the lower head digit *)
 Definition highSlot P x a b G := (6<=G)%N /\ (a<=2*LpN P)%N /\ lowStart P x+2*scale (S P)<0 /\
  lowAim (P-1) a G=lowStart P x+2*scale (S P) /\ label a b=KR P-3*x+6.
-Lemma seek_neg n T v : T<0 -> seek n T v=(n,T,v).
-Proof. intro H. destruct n as [|n];cbn [seek];[reflexivity|]. rewrite (proj2 (Z.ltb_lt _ _) H). reflexivity. Qed.
-
 (* The ends. *)
 Lemma reseed_raise P h x i : forall r s,(h+i<=r)%nat -> reseed P h x s -> reseed P h x (s+raise r i).
 Proof.
@@ -790,7 +738,7 @@ Proof.
  rewrite Z.add_assoc. apply IH;[lia|]. apply reseed_add;[exact R|lia].
 Qed.
 (* `start g l rr` reaches the shorter child whose bill is that of (q, n, T), behind the markers ws and v *)
-Definition childOf (start:side -> side -> Q*tape) ws q n T v := exists i m,bill q n T true (T+scale (S q)) i m /\
+Definition childOf (start:side -> side -> Q*tape) ws q n T v := exists i m,bill q n T i m /\
  forall g l rr,(4100<=g)%N -> start l (Dd *> [S0]^^(N.to_nat g) *> rr) -[tm]->+ post q n v i m g (ls l (btoks (leftOf ws))) rr.
 
 (* the other end: past the limit 512 X the register falls as a whole train of its own size.
@@ -799,11 +747,117 @@ Definition fellAll q T := T+8*Z.of_N (LpN q)+6<=0.
 Definition placeTape q n T g R := trRuns (dtr q) (endRuns (Z.to_N (-T-8*Z.of_N (LpN q)-6)) (runsA n (Some g) R)).
 End lin3xu2_core.
 
+Module lin3xu9_mark.
+(* The bounds for a search and the value at its first negative marker.
+   edge n T   : no marker absorbed yet, or the value is within one step below zero.
+   drop_size  : before a further drop the register is at most of the size it started with.
+   last_small : the final price is within 8·4^n of zero at the actual remaining height n. *)
+Import lin3e17_law lin3xu2_fall lin3r_rules lin3t_round lin3k_phi lin3b1_jump lin3s7_blk lin3e17_abs lin3e17_val lin3d27_death lin3e38_sz lin3e774_residue
+ lin3e775_clock lin3xu2_seed lin3xu2_core lin3xu2_seek lin3xu9_res lin3e775_seed lin3e772_index.
+Local Open Scope Z_scope.
+Local Notation scale := lin3e774_residue.scale.
+Definition edge p n T := (n=p \/ -2*scale (S n)<=T) /\ T mod 4=0.
+Lemma scale_mod n : (1<=n)%nat -> scale n mod 4=0.
+Proof. intro H. destruct n as [|n];[lia|]. rewrite scaleS,Z.mul_comm. apply Z.mod_mul. lia. Qed.
+Lemma mod4_add a b : a mod 4=0 -> b mod 4=0 -> (a+2*b) mod 4=0.
+Proof. intros A B. rewrite Z.add_mod,Z.mul_mod,A,B by lia. reflexivity. Qed.
+Lemma scale_mono a b : (a<=b)%nat -> scale a<=scale b.
+Proof. intro H. unfold scale. apply Z.pow_le_mono_r;lia. Qed.
+Lemma low_mod P x : (1<=P)%nat -> lowStart P x mod 4=0.
+Proof.
+ intro H. unfold lowStart,chargeAt. replace (24*scale P-(12*Z.of_nat P+16+4*x)) with ((6*scale P-3*Z.of_nat P-4-x)*4) by lia. apply Z.mod_mul. lia.
+Qed.
+Lemma seek_bound p n : forall T v, edge p n T -> 15*T<8*scale n ->
+ let '(u,Y,w):=seek n T v in edge p u Y /\ v<=w<=v+3*scale n /\ (w-v) mod 4=0.
+Proof.
+ induction n as [|n IH];intros T v Ed B;cbn [seek].
+ - split;[exact Ed|pose proof (scale_pos 0);lia].
+ - destruct (Z.ltb_spec T 0) as [Neg|A];[split;[exact Ed|pose proof (scale_pos (S n));lia]|].
+   rewrite (scaleS n) in B |- *.
+   assert (M:edge p n (4*T-2*(4*scale n))).
+   { split;[right;rewrite (scaleS n);lia|].
+     replace (4*T-2*(4*scale n)) with ((T-2*scale n)*4) by ring. apply Z.mod_mul. lia. }
+   specialize (IH _ (v+3*T) M ltac:(lia)).
+   destruct (seek n (4*T-2*(4*scale n)) (v+3*T)) as [[u Y] w]. destruct IH as [E C]. split;[exact E|pose proof (proj2 Ed);lia].
+Qed.
+Lemma next_bounds p h s r n T v :
+ (r<=p)%nat -> halted p h s r n T v -> edge p n T -> 15*(s+2*scale (S r))<8*scale p ->
+ let q:=(r+(p-n))%nat in (q<=p)%nat /\ edge p n (T+2*scale (S q)) /\ 15*(T+2*scale (S q))<8*scale n.
+Proof.
+ intros R (L & Tr & _) [E M] Top q.
+ assert (U:2*scale (S q)=scale (p-n)*(2*scale (S r))).
+ { rewrite Z.mul_assoc,(Z.mul_comm _ 2),<-Z.mul_assoc,<-scale_add. do 2 f_equal. unfold q;lia. }
+ assert (B:15*(T+2*scale (S q))<8*scale n).
+ { rewrite U. pose proof (clock_slope _ _ _ _ _ (2*scale (S r)) Tr). lia. }
+ split;[|split;[split;[pose proof (scale_pos (S q));lia|apply mod4_add;[assumption|apply scale_mod;lia]]|exact B]].
+ destruct E as [E|E];[unfold q;lia|]. destruct (Nat.le_gt_cases q p);[assumption|].
+ pose proof (scale_mono (S (S n)) (S q) ltac:(lia)) as V.
+ rewrite (scaleS (S n)), (scaleS n) in V. rewrite (scaleS n) in E. pose proof (scale_pos n). lia.
+Qed.
+Lemma six_scale p : sixLabel p=8*scale p.
+Proof.
+ pose proof (LpN_Z p) as E. fold (scale (S p)) in E. rewrite scaleS in E.
+ unfold sixLabel. lia.
+Qed.
+Lemma label_mono a b : (a<=b)%nat -> 6*Z.of_N (LpN a)+2<=6*Z.of_N (LpN b)+2.
+Proof. intro H. change (sixLabel a<=sixLabel b). rewrite !six_scale. pose proof (scale_mono a b H). lia. Qed.
+Definition shortStop P n (T:Z) : Prop :=
+ (n<=P)%nat /\ (P<=2*n+3)%nat /\ T<0 /\ -8*scale n<=T /\ T mod 4=0.
+(* If the search starts below zero, use the slope of this strip.
+   Otherwise the final step itself bounds the overshoot. *)
+Lemma last_small p h s r n T v : (r<=p)%nat -> halted p h s r n T v -> edge p n T -> 8*scale p<=15*(s+2*scale (S r)) ->
+ shortStop p n T /\ -T<=8*scale p.
+Proof.
+ intros R0 (L & (_ & Width & E) & N0 & _) [Ed T4] Sl.
+ pose proof (scale_mono n p (proj2 L)). unfold marginSize in N0.
+ assert (Bound:-8*scale n<=T).
+ { destruct Ed as [->|B];[|rewrite scaleS in B;lia].
+   rewrite Nat.sub_diag in E. change (scale 0) with 1 in E.
+   pose proof (scale_mono r p R0). rewrite scaleS in Sl. pose proof (scale_pos p). lia. }
+ assert (Height:(p<=2*n+3)%nat).
+ { destruct (Nat.le_gt_cases (p-n) (n+3)) as [Ok|Bad];[lia|exfalso].
+   pose proof (scale_mono (4+n) (p-n) ltac:(lia)) as V. rewrite scale_add in V.
+   change (scale 4) with 256 in V. pose proof (scale_pos n). lia. }
+ unfold shortStop. lia.
+Qed.
+(* The first label is supplied by the entering word. Every later label
+   starts at six times the length LpN plus two and can gain at most
+   three times the original scale. *)
+Definition readings p r first (ws:list Z) w :=
+ exists tail, ws++[w]=first::tail /\
+ Forall (fun z=>sixLabel r<=z<=sixLabel p+3*scale p) tail.
+Import lin3e9_unit.
+Local Opaque KR.
+Definition first_read P j x ws v :=
+ exists z, KR P-3*x+6<=z<=KR P-3*x+6+3*scale P /\ readings P (P-j) z ws v.
+(* The first label and the charge sum to a fixed quantity after
+   weighting by four and three. The remaining labels are bounded by
+   the register heights, including when the whole train falls. *)
+Lemma label_bounds P j x f hi ws v : RegSz P -> (j+f<=P)%nat ->
+ 15*(lowStart P x+raise P j)<8*scale P -> x<=9*scale P -> 32*scale P<=hi ->
+ first_read P j x ws v ->
+ KR P-3*x+6<=List.hd v ws /\ scale f+2<=sixLabel P<=hi /\
+ Forall (fun z=>scale f+2<=z<=hi) (ws++[v]).
+Proof.
+ intros Rg J Top Limit U (z & V & tail & E & Rest).
+ pose proof (KR_R P Rg). pose proof (L_A P Rg) as L. pose proof (n_A P Rg) as N.
+ pose proof (A_big P Rg) as Big. fold (scale P) in L,N,Big.
+ assert (Eq:4*(KR P-3*x+6)+3*chargeAt P x=128*scale P+24) by (unfold chargeAt;lia).
+ pose proof (raise_nonneg j P). unfold lowStart in Top.
+ pose proof (scale_mono f (P-j) ltac:(lia)). pose proof (scale_mono (P-j) P ltac:(lia)).
+ pose proof (scale_pos (P-j)). rewrite !six_scale in Rest. rewrite six_scale,E.
+ assert (A:scale f+2<=z<=hi) by (unfold chargeAt in *;lia).
+ split;[replace (List.hd v ws) with z by (destruct ws;cbn in *;congruence);exact (proj1 V)|].
+ split;[lia|].
+ constructor;[exact A|]. eapply Forall_impl;[|exact Rest]. intros y Hy. lia.
+Qed.
+End lin3xu9_mark.
+
 Module lin3xu9_cast.
-(* The cascade for any residue of the price: in place of the hypothesis `windowed` (digits of the price of
-   a root or a row) stands `fam` over a parameter Rq with lin3xu9_res.Residue. Rq = good gives the theorems for roots and rows (`fam_windowed`), Rq =
-   goodE those for a stop. *)
-Import lin3e17_law lin3e772_index lin3e525_tick lin3e775_seed lin3e775_law lin3xu2_fall lin3xu2_core lin3xu9_res lin3e775_mark lin3r_rules lin3r_round
+(* A family is closed under shifts by the window modulus. The root,
+   a row and a stop provide different proofs of its first landing.
+   Every subsequent step uses only the common seed properties. *)
+Import lin3e17_law lin3e772_index lin3e525_tick lin3e775_seed lin3e775_law lin3xu2_fall lin3xu2_core lin3xu9_res lin3xu9_mark lin3e775_mark lin3r_rules lin3r_round
  lin3t_round lin3k_phi lin3b1_jump lin3b2_rle lin3s3_ret lin3d25_train lin3d28_dd lin3s7_blk lin3e9_unit lin3e9_inv lin3e15_psi lin3e17_word lin3e17_abs
  lin3e17_val lin3e20_asc lin3d27_death lin3e774_switch lin3e772_res lin3e35_hcr lin3e35_kap lin3e35_cst lin3e38_sz lin3e774_residue lin3e774_clock
  lin3e774_land lin3e774_tail lin3e775_drop lin3e775_base lin3e775_clock lin3e777_bill lin3xu2_seed lin3xu2_seek.
@@ -815,108 +869,87 @@ Lemma digits_h p h x : digits p h x -> (2<=h)%nat.
 Proof.
  intros (_ & d0 & z0 & _ & _ & _ & M). destruct h as [|[|h]];[| |lia];exfalso;unfold marginSize in M;[change (scale 0) with 1 in M|change (scale 1) with 4 in M];lia.
 Qed.
-Definition fam (Rq:nat->nat->Z->Prop) P h x := forall s,reseed P h x s -> seedG Rq P h s.
-Definition famAt (Rq:nat->nat->Z->Prop) p h s := forall c r,(h<r)%nat -> seedG Rq p h (s+c*scale (S r)).
-Lemma fam_all Rq P h x s : fam Rq P h x -> reseed P h x s -> famAt Rq P h s.
+Definition fam P h x := forall s,reseed P h x s -> seed P h s.
+Definition famAt p h s := forall c r,(h<r)%nat -> seed p h (s+c*scale (S r)).
+Lemma fam_all P h x s : fam P h x -> reseed P h x s -> famAt P h s.
 Proof. intros W R c r H. exact (W _ (reseed_add P h x s c r R H)). Qed.
-Lemma fam_windowed P h x : windowed P h x -> fam good P h x.
-Proof. intros W s R. exact (window_seed P h x s W R). Qed.
-Section Cast.
-Variable Rq : nat->nat->Z->Prop.
-Hypothesis HR : Residue Rq.
-Local Notation fam := (fam Rq).
-Local Notation famAt := (famAt Rq).
-Local Notation fam_all := (fam_all Rq).
-Theorem seek_lowG p h x r :
- seedG Rq p h x -> (h<r<=p)%nat ->
+Lemma fam_windowed P h x : windowed P h x -> fam P h x.
+Proof. intros W s R. exact (seed_of good good_L P h s (window_seed P h x s W R)). Qed.
+(* A marker keeps the head. Changing the head adds one modulus to T
+   and three times the half-length to the label. These offsets obey
+   the very same update as T and the label. *)
+Definition head_price q (hb:bool) T := if hb then T+scale (S (S q)) else T.
+Definition search p h r hb :=
+ forall x, seed p h x ->
+ (hb=true -> seed p h (head_price r hb x) /\ 15*head_price r hb x<8*scale p) ->
  forall n t q a b G,
  let T:=lowAim q a G in
- track p x t n T -> q=(r+t)%nat -> (h<n)%nat -> T<scale (S (S q)) ->
- (a<=LpN (S q))%N -> (6<=G)%N -> (0<=T -> (2<=a)%N) ->
- let '(u,Y,v):=seek n T (label a b) in
- halted p h x r u Y v /\
- forall l rr,pos q a b G n l rr -[tm]->* freshAt (r+(p-u)) u Y v l rr.
+ clock p x t n T -> q=(r+t)%nat -> (h<n)%nat ->
+ (a<=2*LpN (S q))%N -> (6<=G)%N -> (hb=true \/ 0<=T -> (2<=a<=LpN (S q))%N) ->
+ let '(u,Y,v):=seek n (head_price q hb T) (label (at_head q hb a) b) in
+ halted p h (head_price r hb x) r u Y v /\
+ forall l rr,pos q (at_head q hb a) b G n l rr -[tm]->* freshAt (r+(p-u)) u Y v l rr.
+Lemma search_head p h r hb :
+ (h<r<=p)%nat -> (hb=true -> search p h r false) -> search p h r hb.
 Proof.
- intros Sd R0. pose proof (proj1 Sd) as D. pose proof (digits_h _ _ _ D) as H2h. pose proof (proj1 D) as Size.
- induction n as [|n IH];intros t q a b G T C Q H Cap B F I;[lia|].
- pose proof (proj1 (proj1 C)) as Sum.
- cbn [seek]. destruct (Z.ltb_spec T 0) as [Neg|A].
- - pose proof (far_enough _ _ _ _ _ _ D (proj1 C) ltac:(lia) Neg) as N0.
-   pose proof (reserve_big p q T ltac:(lia) N0) as Rs.
-   replace (p-S n)%nat with t by lia. split.
-   + unfold halted. replace (p-S n)%nat with t by lia. replace (r+t)%nat with q by lia.
-     split;[lia|]. split;[exact C|]. split;[exact N0|]. split;[unfold label;lia|]. split;[exact Rs|].
-     apply child_shift;(clear - H2h Q R0 Rs T;lia).
-   + replace (r+t)%nat with q by lia. exact (low_descent q a b G (S n) ltac:(lia) ltac:(lia) F ltac:(fold T;lia)).
- - pose proof (clock_left _ _ _ _ _ _ D (proj1 C) A) as [J Left].
-   destruct (rs_land Rq HR p h x t (S n) (S q) T Sd (proj1 C) ltac:(lia) (conj A Cap)) as (w & Hit).
-   destruct (low_mark q n a b G w ltac:(clear - H2h Q R0;lia) ltac:(clear - H2h J Size Sum;lia) (conj (I A) B) F Hit)
+ intros R0 Down x Sd Up. pose proof (proj1 Sd) as D.
+ pose proof (digits_h _ _ _ D) as H2h. pose proof (proj1 D) as Size.
+ induction n as [|n IH];intros t q a b G T C Q H B F I;[lia|].
+ pose proof (proj1 C) as Sum.
+ destruct (Z_lt_ge_dec T 0) as [Neg|Pos].
+ - pose proof (far_enough _ _ _ _ _ _ D C ltac:(lia) Neg) as N0.
+   destruct hb.
+   + destruct (Up eq_refl) as [S1 Top].
+     destruct (wrap_now p q a b G (S n) ltac:(lia) (I (or_introl eq_refl)) F N0) as (i & j & g & L & Hg & V & Pay & Run).
+     pose proof (clock_shift _ _ _ _ _ (scale (S (S r))) C Top) as Ct.
+     rewrite <-scale_add in Ct. replace (t+S (S r))%nat with (S (S q)) in Ct by lia.
+     fold T in V. rewrite <-V in Ct.
+     pose proof (Down eq_refl _ S1 ltac:(discriminate) (S n) t q i j g Ct Q H
+       ltac:(lia) Hg (fun _=>L)) as Z.
+     cbv zeta in Z. cbn [head_price at_head] in Z. cbn [head_price]. rewrite V,Pay in Z.
+     destruct (seek (S n) (T+scale (S (S q))) (label (at_head q true a) b)) as [[u Y] v].
+     destruct Z as [Cert Path]. split;[exact Cert|].
+     intros l rr. exact (evstep_trans _ _ _ _ (Run l rr) (Path l rr)).
+   + cbn [head_price at_head seek]. rewrite (proj2 (Z.ltb_lt _ _) Neg).
+     pose proof (reserve_big p q T ltac:(lia) N0) as Rs.
+     replace (p-S n)%nat with t by lia. split.
+     * unfold halted. replace (p-S n)%nat with t by lia. replace (r+t)%nat with q by lia.
+       split;[lia|]. split;[exact C|]. split;[exact N0|]. split;[unfold label;lia|]. split;[exact Rs|].
+       apply child_shift;(clear - H2h Q R0 Rs T;lia).
+     * replace (r+t)%nat with q by lia. exact (low_descent q a b G (S n) ltac:(lia) ltac:(lia) F ltac:(fold T;lia)).
+ - assert (A:0<=T) by lia.
+   pose proof (clock_left _ _ _ _ _ _ D C A) as [J Left].
+   specialize (I (or_intror A)).
+   assert (Cap:T<scale (S (S q))).
+   { destruct (low_represent q a G I) as (w & _ & L & _ & _ & _ & V).
+     unfold T. rewrite <-V. exact (aim_size w G (S q) L). }
+   destruct (rs_land p h x t (S n) (S q) T Sd C ltac:(lia) (conj A Cap)) as (w & Hit).
+   destruct (head_mark q n a b G w ltac:(lia) ltac:(lia) I F Hit)
       as (i & j & R & E & Pay & Run). fold T in E,Pay.
-   assert (C1:track p x (S t) n (lowAim (S q) i (nextG n))).
-   { rewrite E. exact (track_next _ _ _ _ _ C). }
+   assert (C1:clock p x (S t) n (lowAim (S q) i (nextG n))) by (rewrite E;exact (next_clock _ _ _ _ _ C)).
    assert (F1:(6<=nextG n)%N) by (unfold nextG;pose proof (LpN_ge5 n ltac:(lia));lia).
-   pose proof (IH (S t) (S q) i j (nextG n) C1 ltac:(clear - Q;lia) ltac:(clear - Left;lia)
-      ltac:(rewrite E,(scaleS (S (S q)));pose proof (scale_pos (S n));(clear - Cap H0 T;lia)) (proj2 R) F1 (fun _=>proj1 R)) as Z.
-   cbv zeta in Z. rewrite E,Pay in Z.
-   destruct (seek n (4*T-2*scale (S n)) (label a b+3*T)) as [[u Y] v].
+   pose proof (IH (S t) (S q) i j (nextG n) C1 ltac:(lia) ltac:(lia)
+      ltac:(lia) F1 (fun _=>R)) as Z.
+   assert (V:head_price (S q) hb (lowAim (S q) i (nextG n))=4*head_price q hb T-2*scale (S n)).
+   { rewrite E. destruct hb;[cbn [head_price];rewrite (scaleS (S (S q)));ring|reflexivity]. }
+   assert (P:label (at_head (S q) hb i) j=label (at_head q hb a) b+3*head_price q hb T).
+   { destruct hb; [|exact Pay]. unfold label,at_head,head_price,scale in *. rewrite LpN_S.
+     pose proof (pow4_L (S q)) as Width. clear - Width Pay. lia. }
+   cbv zeta in Z. rewrite V,P in Z. cbn [seek]. rewrite (proj2 (Z.ltb_ge _ 0)) by
+      (destruct hb;cbn [head_price];pose proof (scale_pos (S (S q)));lia).
+   destruct (seek n _ _) as [[u Y] v].
    destruct Z as [Cert Path]. split;[exact Cert|].
-   intros l rr. exact (evstep_trans _ _ _ _ (progress_evstep _ _ _ (Run l rr)) (Path l rr)).
+   intros l rr. exact (evstep_trans _ _ _ _ (progress_evstep _ _ _ (Run hb l rr)) (Path l rr)).
 Qed.
-
-Theorem wrapG p h x r :
- seedG Rq p h x -> (2<=h<r /\ r<=p)%nat -> 15*(x+scale (S r))<8*scale p ->
- forall n t M w G c,
- track p x t n (aim w G) -> M=(r+t)%nat -> (h<n)%nat -> aim w G<scale (S M) ->
- okG w -> length w=M -> (1<=idx w)%N -> (6<=G)%N ->
- exists t1 n1 a b g,let q:=(r-1+t1)%nat in let T1:=lowAim q a g in
- track p (x+scale (S r)) t1 n1 T1 /\ (h<n1)%nat /\ T1<scale (S (S q)) /\ (2<=a<=LpN (S q))%N /\ (6<=g)%N /\
- seek n (aim w G+scale (S M)) (fullLabel M w c)=seek n1 T1 (label a b) /\
- forall l rr,fullAt w c G n l rr -[tm]->* pos q a b g n1 l rr.
+Lemma search_both p h r hb : (h<r<=p)%nat -> search p h r hb.
 Proof.
- intros Sd R0 Top. pose proof (proj1 Sd) as D.
- induction n as [|n IH];intros t M w G c C E H Cap K L I F;[lia|].
- pose proof (proj1 (proj1 C)) as Sum.
- destruct (Z_lt_ge_dec (aim w G) 0) as [Neg|Pos].
- - pose proof (far_enough _ _ _ _ _ _ D (proj1 C) ltac:(lia) Neg) as N0.
-   destruct (wrap_now p M w G c (S n) ltac:(lia) K L I F N0) as (a & b & g & A & Hg & V & Lb & Run).
-   exists t,(S n),a,b,g. cbv zeta. replace (r-1+t)%nat with (M-1)%nat by lia. replace (S (M-1)) with M by lia.
-   rewrite V,Lb. split.
-   + pose proof (track_shift _ _ _ _ _ _ C Top) as Z. rewrite <-scale_add in Z.
-     replace (t+S r)%nat with (S M) in Z by lia. exact Z.
-   + split;[exact H|]. split;[lia|]. split;[exact A|]. split;[exact Hg|]. split;[reflexivity|exact Run].
- - assert (A:0<=aim w G) by lia.
-   pose proof (clock_left _ _ _ _ _ _ D (proj1 C) A) as [_ Left].
-   assert (Big:(2<=M)%nat) by lia.
-   destruct (rs_land Rq HR p h x t (S n) M _ Sd (proj1 C) ltac:(lia) (conj A Cap)) as [Z Hit].
-   destruct (Land_props _ _ _ Big Hit) as (Ok & Lz & Iz & V).
-   pose proof (LpN_ge5 n ltac:(lia)) as L5.
-   assert (Y:aim Z (nextG n)=4*aim w G-2*scale (S n)).
-   { unfold nextG,aim in *. unfold scale. pose proof (pow4_L n). lia. }
-   assert (Run:forall l rr,exists c1,(N.of_nat c1+cellsW Z=c+cellsW w+G+4)%N /\
-     fullAt w c G (S n) l rr -[tm]->+ fullAt Z (N.of_nat c1) (nextG n) n l rr).
-   { intros l rr. destruct (mark M true w Z G (N.to_nat (6*LpN n)) l (N.to_nat c) (trainR (map N.to_nat (dtsN n)) rr)
-        K L Big I F ltac:(lia) Hit) as (c1 & Price & Step).
-     exists c1. rewrite N2Nat.id in Price. split;[exact Price|].
-     unfold fullAt,nextG. rewrite Nat2N.id. cbn [dtsN]. rewrite lin3e0_fastphi.LpF_eq.
-     replace (N.to_nat (6*LpN n)-4)%nat with (N.to_nat (6*LpN n-4)) in Step by lia. exact Step. }
-   destruct (Run 0inf 0inf) as (c1 & Price & _).
-   assert (Lb:fullLabel (S M) Z (N.of_nat c1)=fullLabel M w c+3*(aim w G+scale (S M))).
-   { pose proof (idx3 w (okG_fex w K)) as X1. pose proof (idx3 Z (okG_fex Z Ok)) as X2. rewrite L in X1. rewrite Lz in X2.
-     pose proof (pow4_L M) as P1. pose proof (pow4_L (S M)) as P2. fold (scale (S M)) in P1. fold (scale (S (S M))) in P2.
-     rewrite scaleS in P2. rewrite LpN_S in *. unfold aim in V |- *. unfold fullLabel. rewrite LpN_S. lia. }
-   assert (C1:track p x (S t) n (aim Z (nextG n))) by (rewrite Y;exact (track_next _ _ _ _ _ C)).
-   destruct (IH (S t) (S M) Z (nextG n) (N.of_nat c1) C1 ltac:(lia) ltac:(lia)
-     ltac:(rewrite Y,(scaleS (S M));pose proof (scale_pos (S n));lia) Ok Lz Iz ltac:(unfold nextG;lia))
-     as (t1 & n1 & a & b & g & Tr & Hn & Cp & Ha & Hg & Sk & Path).
-   exists t1,n1,a,b,g. cbv zeta in *. split;[exact Tr|]. split;[exact Hn|]. split;[exact Cp|]. split;[exact Ha|]. split;[exact Hg|]. split.
-   + rewrite <-Sk. cbn [seek]. rewrite (proj2 (Z.ltb_ge _ 0)) by (pose proof (scale_pos (S M));(clear - A H0;lia)).
-     rewrite Y,Lb,(scaleS (S M)). f_equal. ring.
-   + intros l rr. destruct (Run l rr) as (c2 & P2 & S2). replace c2 with c1 in S2 by lia.
-     exact (evstep_trans _ _ _ _ (progress_evstep _ _ _ S2) (Path l rr)).
+ intro H. exact (search_head p h r hb H (fun _=>search_head p h r false H ltac:(discriminate))).
 Qed.
+Definition seek_lowG p h x r (Sd:seed p h x) (H:(h<r<=p)%nat) :=
+ search_both p h r false H x Sd ltac:(discriminate).
 
 Theorem next_dropG p h s r n T v0 :
- (forall c,seedG Rq p h (s+c*scale (S r))) ->
+ (forall c,seed p h (s+c*scale (S r))) ->
  (2<=h /\ S h<r<=p)%nat -> halted p h s r n T v0 -> 15*(s+2*scale (S r))<8*scale p ->
  let q:=(r+(p-n))%nat in
  let '(u,Y,v):=seek n (T+2*scale (S q)) (6*Z.of_N (LpN q)+2) in
@@ -929,24 +962,30 @@ Proof.
  pose proof (scale_pos (S r)) as Sp.
  pose proof (Seeds 1) as D1. rewrite Z.mul_1_l in D1.
  pose proof (Seeds 2) as D2.
- assert (T1:track p (s+scale (S r)) (p-n) n (aim (childWord q) (Z.to_N (reserve q T)))).
- { rewrite Aim. pose proof (track_shift _ _ _ _ _ (scale (S r)) Tr ltac:(lia)) as Z. rewrite <-scale_add in Z.
+ assert (T1:clock p (s+scale (S r)) (p-n) n (aim (childWord q) (Z.to_N (reserve q T)))).
+ { rewrite Aim. pose proof (clock_shift _ _ _ _ _ (scale (S r)) Tr ltac:(lia)) as Z. rewrite <-scale_add in Z.
    replace (p-n+S r)%nat with (S q) in Z by (unfold q;lia). exact Z. }
  assert (N1:T<0) by (unfold marginSize in N0;lia).
- destruct (wrapG p h (s+scale (S r)) r D1 ltac:(clear - R0;lia) ltac:(clear - Top;lia) n (p-n) q (childWord q) (Z.to_N (reserve q T)) 2 T1 eq_refl
-   ltac:(clear - L;lia) ltac:(rewrite Aim;(clear - N1 q;lia)) Ok Len Ip ltac:(clear - Id Ip Rs q;lia)) as (t1 & n1 & a & b & g & Tr1 & Hn & Cp & Ha & Hg & Sk & Path).
- cbv zeta in *.
- replace (s+scale (S r)+scale (S r)) with (s+2*scale (S r)) in Tr1 by ring.
- pose proof (seek_lowG p h (s+2*scale (S r)) (r-1) D2 ltac:(lia) n1 t1 _ a b g Tr1 eq_refl Hn Cp (proj2 Ha) Hg (fun _=>proj1 Ha)) as Z.
- cbv zeta in Z. rewrite <-Sk in Z. rewrite Aim in Z.
- replace (fullLabel q (childWord q) 2) with (6*Z.of_N (LpN q)+2) in Z.
- 2:{ unfold fullLabel. rewrite Id. pose proof (LpN_ge5 q ltac:(unfold q;lia)). lia. }
+ assert (W:S (q-1)=q) by (unfold q;lia).
+ destruct (low_word (q-1) _ Ok ltac:(rewrite W;exact Len) Ip) as ([I B] & Enc & Val).
+ set (a:=(idx (childWord q)+1)%N) in *.
+ assert (U:lowAim (q-1) a (Z.to_N (reserve q T))=T+scale (S q)).
+ { rewrite <-Aim. unfold lowAim,aim. rewrite Val. reflexivity. }
+ rewrite Aim,<-U in T1.
+ assert (J:head_price (r-1) true (s+scale (S r))=s+2*scale (S r)).
+ { cbn [head_price]. replace (S (r-1)) with r by lia. ring. }
+ pose proof (search_both p h (r-1) true ltac:(lia) _ D1 ltac:(rewrite J;auto)
+    n (p-n)%nat (q-1)%nat a 2%N (Z.to_N (reserve q T)) T1 ltac:(unfold q;lia) ltac:(lia)
+    ltac:(lia) ltac:(lia) (fun _=>conj I B)) as Z.
+ cbv zeta in Z. rewrite J in Z.
+ assert (E:label (at_head (q-1) true a) 2=6*Z.of_N (LpN q)+2).
+ { unfold label,at_head,a. rewrite W. pose proof (LpN_ge5 q ltac:(unfold q;lia)). lia. }
+ rewrite E,U in Z. unfold head_price in Z. rewrite W in Z.
  replace (T+scale (S q)+scale (S q)) with (T+2*scale (S q)) in Z by ring.
  destruct (seek n (T+2*scale (S q)) (6*Z.of_N (LpN q)+2)) as [[u Y] v].
- destruct Z as [Cert Run]. split;[exact Cert|]. intros l rr.
- eapply evstep_trans;[|exact (Run _ rr)].
- unfold freshAt. pose proof (Path (ls l [2%nat;Z.to_nat v0]) rr) as Q. unfold fullAt in Q.
- replace (N.to_nat (Z.to_N (reserve q T))) with (Z.to_nat (reserve q T)) in Q by lia. exact Q.
+ destruct Z as [Cert Run]. split;[exact Cert|]. intros l rr. unfold freshAt.
+ specialize (Run (ls l [2%nat;Z.to_nat v0]) rr). unfold pos in Run. rewrite (Enc true) in Run.
+ replace (N.to_nat (Z.to_N (reserve q T))) with (Z.to_nat (reserve q T)) in Run by lia. exact Run.
 Qed.
 
 Lemma famAt_up p h s r : famAt p h s -> (S h<r)%nat -> famAt p h (s+2*scale (S r)).
@@ -959,29 +998,38 @@ Proof.
 Qed.
 
 Theorem later_runG p h : (2<=h)%nat -> forall j r s n T v,
- famAt p h s -> (h+j<r<=p)%nat -> halted p h s r n T v -> 15*(s+raise r j)<8*scale p ->
+ famAt p h s -> (h+j<r<=p)%nat -> halted p h s r n T v -> edge p n T -> 15*(s+raise r j)<8*scale p ->
  let '(ws,(q1,u,Y,w)):=later j (r+(p-n)) n T v in
- halted p h (s+raise r j) (r-j) u Y w /\ q1=(r-j+(p-u))%nat /\ (u<=n)%nat /\ length ws=j /\ Forall (fun m=>6<=m) ws /\
+ halted p h (s+raise r j) (r-j) u Y w /\ q1=(r-j+(p-u))%nat /\ edge p u Y /\ readings p (r-j) v ws w /\
+ length ws=j /\ Forall (fun m=>6<=m) ws /\
  forall l rr,freshAt (r+(p-n)) n T v l rr -[tm]->* freshAt q1 u Y w (ls l (btoks (leftOf ws))) rr.
 Proof.
- intro H2. induction j as [|j IH];intros r s n T v Sd R0 St Top.
- - cbn [later raise]. rewrite Z.add_0_r,Nat.sub_0_r. split;[exact St|]. split;[reflexivity|]. split;[lia|]. split;[reflexivity|].
+ intro H2. induction j as [|j IH];intros r s n T v Sd R0 St Ed Top.
+ - cbn [later raise]. rewrite Z.add_0_r,Nat.sub_0_r. split;[exact St|]. split;[reflexivity|]. split;[exact Ed|].
+   split;[exists (@nil Z);split;[reflexivity|constructor]|]. split;[reflexivity|].
    split;[constructor|]. intros l rr. apply evstep_refl.
  - cbn [later]. cbn [raise] in Top |- *. pose proof (raise_nonneg j (r-1)) as Rn.
    pose proof (next_dropG p h s r n T v (fun c=>Sd c r ltac:(lia)) ltac:(lia) St ltac:(lia)) as Z.
    cbv zeta in Z. set (q:=(r+(p-n))%nat) in *.
+   destruct (next_bounds p h s r n T v ltac:(lia) St Ed ltac:(lia)) as (Q & E & Above).
+   fold q in E,Above,Q. pose proof (seek_bound p n _ (sixLabel q) E Above) as Meas.
+   unfold sixLabel in Meas.
    pose proof (seek_le n (T+2*scale (S q)) (6*Z.of_N (LpN q)+2)) as Le.
    destruct (seek n (T+2*scale (S q)) (6*Z.of_N (LpN q)+2)) as [[u0 Y0] w0]. cbn [fst] in Le.
-   destruct Z as [St1 Run1].
+   destruct Z as [St1 Run1]. destruct Meas as (E1 & Val & _).
    assert (V6:6<=v) by (unfold halted in St;tauto).
    assert (Bn:(n<=p)%nat) by (unfold halted in St;lia).
-   specialize (IH (r-1)%nat (s+2*scale (S r)) u0 Y0 w0 (famAt_up p h s r Sd ltac:(lia)) ltac:(lia) St1 ltac:(lia)).
+   specialize (IH (r-1)%nat (s+2*scale (S r)) u0 Y0 w0 (famAt_up p h s r Sd ltac:(lia)) ltac:(lia) St1 E1 ltac:(lia)).
    replace (q-1+(n-u0))%nat with (r-1+(p-u0))%nat by (unfold q;lia).
    destruct (later j (r-1+(p-u0)) u0 Y0 w0) as [ws [[[q1 u] Y] w]].
-   destruct IH as (St2 & Q1 & Lu & Len & All & Run2).
+   destruct IH as (St2 & Q1 & EndEdge & Read & Len & All & Run2).
    replace (s+(2*scale (S r)+raise (r-1) j)) with (s+2*scale (S r)+raise (r-1) j) by ring.
    replace (r-S j)%nat with (r-1-j)%nat by lia.
-   split;[exact St2|]. split;[exact Q1|]. split;[lia|]. split;[cbn [length];(clear - H2 Le Len Lu R0;lia)|]. split;[constructor;assumption|].
+   split;[exact St2|]. split;[exact Q1|]. split;[exact EndEdge|]. split.
+   { destruct Read as (tail & Eq & All1). exists (ws++[w]). split;[reflexivity|]. rewrite Eq. constructor;[|exact All1].
+     pose proof (label_mono (r-1-j) q ltac:(unfold q;lia)).
+     pose proof (label_mono q p Q). pose proof (scale_mono n p Bn). unfold sixLabel. lia. }
+   split;[cbn [length];lia|]. split;[constructor;assumption|].
    intros l rr. eapply evstep_trans;[apply Run1|].
    unfold leftOf in *. cbn [map rev]. rewrite btoks_app,ls_app3.
    replace (ls l (btoks [Z.to_N v])) with (ls l [2%nat;Z.to_nat v]) by (cbn [btoks flat_map app];do 3 f_equal;lia).
@@ -1007,259 +1055,123 @@ Proof.
  assert (B:Z.of_nat 2+Z.of_N (cellsW (childWord q))+Z.of_N g0= -T-2*Z.of_nat q-6).
  { change (cellsW (childWord q)) with (kapG 3 q). unfold g0. rewrite Z2N.id by lia. unfold reserve. lia. }
  assert (Up:scale (p-n)*scale (S r)=scale (S q)) by (rewrite <-scale_add;f_equal;unfold q;lia).
- destruct (Z_le_gt_dec (8*scale p) (15*(s+scale (S r)))) as [Hi|Lo].
- - pose proof (proj1 (track_slope _ _ _ _ _ (scale (S r)) Tr) Hi) as Sl. rewrite Up in Sl.
-   assert (Sh:shiftG Rq p h s r) by (split;[lia|exact (conj S0 (proj2 S1 ltac:(lia)))]).
-   destruct (rs_low Rq HR p h s r (p-n) n q T Sh (proj1 Tr)
+ assert (Cross:exists hb,train_end hb h q n (childWord q) g0).
+ { destruct (Z_le_gt_dec (8*scale p) (15*(s+scale (S r)))) as [Hi|Lo].
+ - pose proof (proj1 (clock_slope _ _ _ _ _ (scale (S r)) Tr) Hi) as Sl. rewrite Up in Sl.
+   assert (Sh:shifted p h s r) by (split;[lia|exact (conj S0 (proj2 S1))]).
+   destruct (rs_low p h s r (p-n) n q T Sh Tr
      eq_refl ltac:(lia) Sl N1) as [Pos Cl].
-   destruct (finish_closed p h q n T true (T+scale (S q)) (childWord q) g0 2 v ltac:(lia) Size ltac:(unfold q;lia)
-     ltac:(unfold q;lia) Ok Len Id ltac:(unfold g0;lia) A Pos Cl ltac:(change (hdd true) with O;lia)) as (i & m & Cost & Path).
-   exists i,m. split;[exact Cost|]. intros g l rr U. unfold freshAt. rewrite Eg. exact (Path g l rr U).
- - pose proof (track_shift _ _ _ _ _ (scale (S r)) Tr ltac:(lia)) as Tr1. rewrite Up in Tr1.
-   pose proof (proj1 (track_slope _ _ _ _ _ (scale (S r)) Tr1) ltac:(lia)) as Sl. rewrite Up in Sl.
-   assert (G3:Rq p h (s+scale (S r)+scale (S r))) by (replace (s+scale (S r)+scale (S r)) with (s+2*scale (S r)) by ring;exact G2).
-   assert (Sh:shiftG Rq p h (s+scale (S r)) r) by (split;[lia|exact (conj S1 G3)]).
-   assert (J:through h q n (childWord q) g0).
-   { refine (run_shortG Rq p h _ r HR Sh n (p-n) q (childWord q) g0 _ eq_refl ltac:(lia) Ok Len Id
-       ltac:(unfold g0;lia) _ _).
-     - rewrite A. exact (proj1 Tr1).
-     - rewrite A. exact Sl.
-     - rewrite A. clear - N1 q;lia. }
-   destruct (finish_switch p h q n T _ (childWord q) g0 2 v ltac:(clear - H2 L;lia) Size ltac:(unfold q;(clear - H2 R0 Rs q;lia)) ltac:(unfold q;(clear - L R0 Rs q;lia))
-     ltac:(unfold g0;(clear - Rs q;lia)) A J B) as (i & m & Cost & Path).
-   exists i,m. split;[exact Cost|]. intros g l rr U. unfold freshAt. rewrite Eg. exact (Path g l rr U).
+   exists true. rewrite <-A in Pos,Cl.
+   exact (lin3e775_finish.direct_end h q n _ g0 ltac:(unfold q;lia) Ok Len Id ltac:(unfold g0;lia) Pos Cl).
+ - pose proof (clock_shift _ _ _ _ _ (scale (S r)) Tr ltac:(lia)) as Tr1. rewrite Up in Tr1.
+   pose proof (proj1 (clock_slope _ _ _ _ _ (scale (S r)) Tr1) ltac:(lia)) as Sl. rewrite Up in Sl.
+   assert (G3:start_ok p h (s+scale (S r)+scale (S r))) by (replace (s+scale (S r)+scale (S r)) with (s+2*scale (S r)) by ring;exact G2).
+   assert (Sh:shifted p h (s+scale (S r)) r) by (split;[lia|exact (conj S1 (fun _ => G3))]).
+   exists false. refine (run_width p h _ r Sh n (p-n) q (childWord q) g0 _ eq_refl ltac:(lia) Ok Len Id
+       ltac:(unfold g0;lia) _).
+   + rewrite A. exact Tr1.
+   + rewrite A. exact Sl. }
+ destruct Cross as [hb Cross].
+ destruct (finish_train p h q n T hb (childWord q) g0 2 v ltac:(lia) Size
+    ltac:(unfold q;lia) ltac:(unfold q;lia) ltac:(unfold g0;lia) A Cross B) as (i & m & Cost & Path).
+ exists i,m. split;[exact Cost|]. intros g l rr U. unfold freshAt. rewrite Eg. exact (Path g l rr U).
 Qed.
 
-Lemma cascade_runG P h x j a b G :
+(* A slot may be entered before the first drop or just after it.
+   Seen labels are already on the stack. Only the new labels appear
+   in the tape segment traversed by this run. *)
+Definition arrival P h x j seen (start:side->side->Q*tape) ws q n T v :=
+ fallsTo P j x (seen++ws) q n T v /\
+ halted P h (lowStart P x+raise P j) (P-j) n T v /\ edge P n T /\
+ forall l rr,start l rr -[tm]->* freshAt q n T v (ls l (btoks (leftOf ws))) rr.
+
+Lemma enter P h x j seen r i s a b G :
  (2<=h)%nat -> fam P h x -> (h+j<P)%nat -> 15*(lowStart P x+raise P j)<8*scale P ->
- lowAim P a G=lowStart P x -> label a b=KR P-3*x+6 -> (a<=LpN (S P))%N -> (0<=lowStart P x -> (2<=a)%N) -> (6<=G)%N ->
- let '(ws,(q,n,T,v)):=cascade P j x in
- halted P h (lowStart P x+raise P j) (P-j) n T v /\ q=(P-j+(P-n))%nat /\ fallsTo P j x ws q n T v /\
- forall l rr,pos P a b G P l rr -[tm]->* freshAt q n T v (ls l (btoks (leftOf ws))) rr.
+ (r+length seen=P)%nat -> (length seen+i=j)%nat -> Forall (fun z=>6<=z) seen ->
+ reseed P h x s -> s mod 4=0 -> s+raise r i=lowStart P x+raise P j ->
+ lowAim r a G=s -> label a b=KR P-3*x+6 -> (6<=G)%N ->
+ (a<=2*LpN (S r))%N -> (0<=s -> (2<=a<=LpN (S r))%N) ->
+ let '(m,Y,w):=seek P s (KR P-3*x+6) in
+ let '(ws,(q,n,T,v)):=later i (r+(P-m)) m Y w in
+ arrival P h x j seen (pos r a b G P) ws q n T v /\
+ first_read P j x ws v.
 Proof.
- intros H2 W J Top E U B I G6. pose proof (raise_nonneg j P) as Rn.
- pose proof (W _ (reseed_start P h x)) as Sd.
- assert (Tr:track P (lowStart P x) 0 P (lowAim P a G)) by (rewrite E;apply track_first;lia).
- assert (Cap:lowAim P a G<scale (S (S P))) by (rewrite E,!scaleS;pose proof (scale_pos P);lia).
- pose proof (seek_lowG P h _ P Sd ltac:(lia) P O P a b G Tr ltac:(lia) ltac:(lia) Cap B G6 ltac:(rewrite E;exact I)) as F.
- cbv zeta in F. rewrite E,U in F. unfold cascade.
- pose proof (seek_stop P (lowStart P x) (KR P-3*x+6)) as Stp. unfold priceSeek in *.
- pose proof (seek_shift (raise P j) Rn P (lowStart P x) (KR P-3*x+6) 0) as Sh.
- destruct (seek P (lowStart P x) (KR P-3*x+6)) as [[n0 T0] v0].
- destruct F as [St Run].
- pose proof (later_runG P h H2 j P (lowStart P x) n0 T0 v0 (fam_all P h x _ W (reseed_start P h x)) ltac:(lia) St Top) as L.
- pose proof (later_closed j (P+(P-n0)) n0 T0 v0 ltac:(lia) Stp) as C.
- destruct (later j (P+(P-n0)) n0 T0 v0) as [ws [[[q n] T] v]].
- destruct L as (St2 & Q & Ln & Len & All & Run2). destruct C as [C _].
- split;[exact St2|]. split;[exact Q|]. unfold halted in St2. split.
- - unfold fallsTo. split;[exact Len|]. split;[exact All|]. split;[tauto|]. split;[lia|]. split;[lia|]. split;[tauto|].
-   rewrite C,(price_label P _ 0),lowered_seed. rewrite Z.mul_1_r in Sh. rewrite Sh,(raise_scale (P-n0) j P) by lia. reflexivity.
- - intros l rr. exact (evstep_trans _ _ _ _ (Run l rr) (Run2 l rr)).
+ intros H2 W J Top R L All Rs Mod Raise E U G6 B I.
+ pose proof (raise_nonneg i r) as Rn. pose proof (W _ Rs) as Sd.
+ assert (Tr:clock P s 0 P (lowAim r a G)) by (rewrite E;apply first_clock;lia).
+ pose proof (seek_lowG P h _ r Sd ltac:(lia) P O r a b G Tr ltac:(lia) ltac:(lia) B G6
+   ltac:(rewrite E;intros [A|A];[discriminate|exact (I A)])) as F.
+ cbv zeta in F. cbn [head_price at_head] in F. rewrite E,U in F.
+ pose proof (seek_bound P P s (KR P-3*x+6) (conj (or_introl eq_refl) Mod) ltac:(lia)) as Meas.
+ destruct (seek P s (KR P-3*x+6)) as [[m Y] w].
+ destruct F as [St Run]. destruct Meas as (Ed & Val & _).
+ pose proof (later_runG P h H2 i r s m Y w (fam_all P h x _ W Rs) ltac:(lia) St Ed ltac:(lia)) as Next.
+ destruct (later i (r+(P-m)) m Y w) as [ws [[[q n] T] v]].
+ rewrite Raise in Next. replace (r-i)%nat with (P-j)%nat in Next by lia.
+ destruct Next as (Last & Width & Edge & Read & Len & Rest & Path).
+ split.
+ - split.
+   + pose proof Last as ((N & M) & _ & Neg & V6 & _). unfold fallsTo.
+     rewrite length_app,Forall_app. split;[lia|]. split;[exact (conj All Rest)|].
+     split;[exact V6|]. split;[lia|]. split;[lia|]. split;[exact Neg|].
+     intro TopSize. subst n. destruct Last as (_ & (_ & _ & E0) & _).
+     rewrite Nat.sub_diag in E0. change (scale 0) with 1 in E0. lia.
+   + split;[exact Last|]. split;[exact Edge|].
+     intros l rr. exact (evstep_trans _ _ _ _ (Run l rr) (Path l rr)).
+ - exists w. exact (conj Val Read).
 Qed.
 
-Lemma cascadeH_runG P h x i a b G :
- (2<=h)%nat -> fam P h x -> (h+S i<P)%nat -> 15*(lowStart P x+raise P (S i))<8*scale P -> highSlot P x a b G ->
- let '(ws,(q,n,T,v)):=cascadeH P i x in
- halted P h (lowStart P x+raise P (S i)) (P-S i) n T v /\ q=(P-S i+(P-n))%nat /\ fallsTo P (S i) x (sixLabel P::ws) q n T v /\
- forall l rr,pos (P-1) a b G P l rr -[tm]->* freshAt q n T v (ls l (btoks (leftOf ws))) rr.
-Proof.
- intros H2 W J Top (G6 & Ha & Ng & E & U). cbn [raise] in Top. pose proof (raise_nonneg i (P-1)) as Rn.
- set (s:=lowStart P x+2*scale (S P)) in *.
- assert (Rs:reseed P h x s) by (apply reseed_add;[apply reseed_start|lia]).
- destruct (W _ Rs) as [D Good].
- assert (Tr:track P s 0 P s) by (apply track_first;lia).
- pose proof (far_enough _ _ _ _ _ _ D (proj1 Tr) ltac:(lia) Ng) as N0'.
- pose proof (reserve_big P (P-1) s ltac:(lia) N0') as Rv.
- assert (St:halted P h s (P-1) P s (KR P-3*x+6)).
- { unfold halted. replace (P-P)%nat with 0%nat by lia. rewrite Nat.add_0_r.
-   split;[lia|]. split;[exact Tr|]. split;[exact N0'|]. split;[rewrite <-U;unfold label;lia|]. split;[exact Rv|]. apply child_shift;lia. }
- assert (Run:forall l rr,pos (P-1) a b G P l rr -[tm]->* freshAt (P-1+(P-P)) P s (KR P-3*x+6) l rr).
- { intros l rr. replace (P-1+(P-P))%nat with (P-1)%nat by lia. rewrite <-U,<-E.
-   exact (low_descent (P-1) a b G P ltac:(lia) ltac:(replace (S (P-1)) with P by lia;exact Ha) G6 ltac:(rewrite E;lia) l rr). }
- unfold cascadeH. fold s.
- pose proof (seek_stop P s (KR P-3*x+6)) as Stp.
- pose proof (seek_shift (raise (P-1) i) Rn P s (KR P-3*x+6) 0) as Sh.
- rewrite (seek_neg P s _ Ng) in *.
- pose proof (later_runG P h H2 i (P-1) s P s (KR P-3*x+6) (fam_all P h x _ W Rs) ltac:(lia) St ltac:(unfold s;lia)) as L.
- pose proof (later_closed i (P-1+(P-P)) P s (KR P-3*x+6) ltac:(lia) Stp) as C.
- destruct (later i (P-1+(P-P)) P s (KR P-3*x+6)) as [ws [[[q n] T] v]].
- destruct L as (St2 & Q & Ln & Len & All & Run2). destruct C as [C _].
- replace (s+raise (P-1) i) with (lowStart P x+raise P (S i)) in St2 by (unfold s;cbn [raise];ring).
- replace (P-1-i)%nat with (P-S i)%nat in * by lia.
- split;[exact St2|]. split;[exact Q|]. unfold halted in St2. split.
- - unfold fallsTo. split;[cbn [length];lia|]. split;[constructor;[unfold sixLabel;pose proof (LpN_pos P);lia|exact All]|]. split;[tauto|]. split;[lia|]. split;[lia|]. split;[tauto|].
-   rewrite C,(price_label P _ 0),lowered_seed. rewrite Z.mul_1_r in Sh. rewrite (raise_scale (P-P) i (P-1)),<-Sh by lia. unfold s. cbn [raise]. do 2 f_equal. ring.
- - intros l rr. exact (evstep_trans _ _ _ _ (Run l rr) (Run2 l rr)).
-Qed.
-
-Lemma strip_childG P h x j q n T v :
+Lemma child_after {P h x j seen start ws q n T v} :
  (2<=h)%nat -> (h+j<P)%nat -> fam P h x -> 8*scale P<=15*(lowStart P x+raise P (S j)) ->
- halted P h (lowStart P x+raise P j) (P-j) n T v -> q=(P-j+(P-n))%nat -> shortEnd q n T v.
+ arrival P h x j seen start ws q n T v -> childOf start ws q n T v.
 Proof.
- intros H2 J W Slope St Q. rewrite (raise_last j P),Z.add_assoc in Slope by lia. subst q.
- exact (short_endG P h _ (P-j) n T v H2 (fam_all P h x _ W (reseed_raise P h x j P _ ltac:(lia) (reseed_start P h x))) ltac:(lia) St Slope).
+ intros H2 J W Slope [(_ & _ & _ & N & Sum & _) [St [_ Run]]].
+ rewrite (raise_last j P),Z.add_assoc in Slope by lia.
+ pose proof (short_endG P h _ (P-j) n T v H2
+   (fam_all P h x _ W (reseed_raise P h x j P _ ltac:(lia) (reseed_start P h x))) ltac:(lia) St Slope) as End.
+ replace (P-j+(P-n))%nat with q in End by lia. destruct End as (i & m & Cost & Finish).
+ exists i,m. split;[exact Cost|]. intros g l rr Hg.
+ exact (evstep_progress_trans _ _ _ _ (Run l _) (Finish g _ rr Hg)).
 Qed.
+
 Theorem visitBG P h x a b e j :
  RegSz P -> (2<=h)%nat -> (h+j<P)%nat -> fam P h x -> lin3xt9_core.ddSlot P x e a b -> onStrip P j x ->
  let '(ws,(q,n,T,v)):=cascade P j x in
- fallsTo P j x ws q n T v /\ childOf (pos P a b (sixGap P-e) P) ws q n T v.
+ arrival P h x j [] (pos P a b (sixGap P-e) P) ws q n T v /\ first_read P j x ws v.
 Proof.
  intros Rg H2 J W [E0 C] [Top Slope]. pose proof (raise_nonneg j P) as Rn.
  assert (High:352*scale P<15*chargeAt P x) by (unfold lowStart in Top;lia).
  destruct (lin3exk_contact.low_root P x a b e Rg E0 High C) as (E & U & B & I).
- pose proof (cascade_runG P h x j a b (sixGap P-e) H2 W J Top E U B I (proj1 (proj2 C))) as R.
- destruct (cascade P j x) as [ws [[[q n] T] v]]. destruct R as (St & Q & F & Run). split;[exact F|].
- destruct (strip_childG P h x j q n T v H2 J W Slope St Q) as (i & m & Cost & End).
- exists i,m. split;[exact Cost|]. intros g l rr Hg.
- exact (evstep_progress_trans _ _ _ _ (Run l _) (End g _ rr Hg)).
+ pose proof (enter P h x j [] P j (lowStart P x) a b (sixGap P-e) H2 W J Top
+   ltac:(cbn;lia) eq_refl (Forall_nil _) (reseed_start P h x) (low_mod P x ltac:(lia)) eq_refl
+   E U (proj1 (proj2 C)) ltac:(lia) (fun A=>conj (I A) B)) as D.
+ unfold cascade,priceSeek. destruct (seek P _ _) as [[m Y] w]. exact D.
 Qed.
 Theorem visitHG P h x a b G i :
- (2<=h)%nat -> (h+S i<P)%nat -> fam P h x -> highSlot P x a b G -> onStrip P (S i) x ->
+ (2<=h)%nat -> (h+S i<P)%nat -> fam P h x -> highSlot P x a b G -> 15*(lowStart P x+raise P (S i))<8*scale P ->
  let '(ws,(q,n,T,v)):=cascadeH P i x in
- fallsTo P (S i) x (sixLabel P::ws) q n T v /\ childOf (pos (P-1) a b G P) ws q n T v.
+ arrival P h x (S i) [sixLabel P] (pos (P-1) a b G P) ws q n T v /\ first_read P (S i) x ws v.
 Proof.
- intros H2 J W Slot [Top Slope].
- pose proof (cascadeH_runG P h x i a b G H2 W J Top Slot) as R.
- destruct (cascadeH P i x) as [ws [[[q n] T] v]]. destruct R as (St & Q & F & Run). split;[exact F|].
- destruct (strip_childG P h x (S i) q n T v H2 J W Slope St Q) as (i0 & m & Cost & End).
- exists i0,m. split;[exact Cost|]. intros g l rr Hg.
- exact (evstep_progress_trans _ _ _ _ (Run l _) (End g _ rr Hg)).
+ intros H2 J W (G6 & B & Ng & E & U) Top.
+ set (s:=lowStart P x+2*scale (S P)) in *.
+ assert (Rs:reseed P h x s) by (apply reseed_add;[apply reseed_start|lia]).
+ assert (Mod:s mod 4=0) by (apply mod4_add;[apply low_mod|apply scale_mod];lia).
+ assert (All:Forall (fun z=>6<=z) [sixLabel P]) by
+    (constructor;[unfold sixLabel;pose proof (LpN_pos P);lia|constructor]).
+ pose proof (enter P h x (S i) [sixLabel P] (P-1) i s a b G H2 W J Top ltac:(cbn;lia) eq_refl All Rs Mod
+   ltac:(unfold s;cbn [raise];ring) E U G6 ltac:(replace (S (P-1)) with P by lia;exact B) ltac:(lia)) as D.
+ unfold cascadeH. fold s. destruct (seek P s _) as [[m Y] w]. exact D.
 Qed.
 
-End Cast.
 (* The other end, past the limit 512 X: the register falls as a whole train of its own size (lin3xu2_core.fellAll). *)
-Theorem placeH P h x a b G i :
- (2<=h)%nat -> (h+S i<P)%nat -> windowed P h x -> highSlot P x a b G -> 512*scale P<15*chargeAt P x ->
- let '(ws,(q,n,T,v)):=cascadeH P i x in
- fallsTo P (S i) x (sixLabel P::ws) q n T v /\
- (fellAll q T -> forall l Bs g R,ge2 Bs ->
-  pos (P-1) a b G P (ls l (btoks Bs)) (Dd *> [S0]^^(N.to_nat g) *> den R 0inf) -[tm]->+
-  Walk l (Z.to_N v::leftOf ws++Bs) (N.of_nat (6*Lp q+2)) (placeTape q n T g R)).
+Lemma beyond_strip P j x : (j<=P)%nat -> 512*scale P<15*chargeAt P x ->
+ 15*(lowStart P x+raise P j)<8*scale P.
 Proof.
- intros H2 J W Slot Hi.
- assert (Top:15*(lowStart P x+raise P (S i))<8*scale P).
- { pose proof (raise_closed (S i) P ltac:(lia)) as A. pose proof (scale_pos (S P-S i)). rewrite scaleS in A. unfold lowStart. lia. }
- pose proof (cascadeH_runG good res_good P h x i a b G H2 (fam_windowed _ _ _ W) J Top Slot) as R.
- destruct (cascadeH P i x) as [ws [[[q n] T] v]]. destruct R as (St & Q & F & Run). split;[exact F|].
- destruct F as (_ & All & V6 & Hn & Sum & N0 & _). intros Fell l Bs g R HB.
- assert (HB2:ge2 (leftOf ws++Bs)).
- { apply Forall_app. split;[|exact HB]. unfold leftOf. apply Forall_rev,Forall_map. inversion All;subst.
-   match goal with X:Forall _ ws |- _ => revert X end. apply Forall_impl. intros z Hz. lia. }
- eapply evstep_progress_trans;[apply Run|]. rewrite <-ls_app3,<-btoks_app.
- exact (place_end P q n T v l _ g R ltac:(lia) ltac:(lia) N0 Fell V6 HB2).
+ intros J Hi. pose proof (raise_closed j P ltac:(lia)) as A.
+ pose proof (scale_pos (S P-j)). rewrite scaleS in A. unfold lowStart. lia.
 Qed.
 End lin3xu9_cast.
 
-Module lin3xu9_mark.
-(* The sizes of the dropped markers and of the last state, over any residue (the parameter of lin3xu9_cast).
-   edge n T   : no marker absorbed yet, or the value is within one step below zero.
-   drop_size  : before a further drop the register is at most of the size it started with.
-   later_marks: every dropped marker lies in [6 LpN (r-j) + 2, 6 LpN p + 2 + 3 4^p] (the first one as given).
-   last_small : at a short end 0 < -T <= 8 4^p and at least (p-3)/2 markers are left.  Register only. *)
-Import lin3e17_law lin3xu2_fall lin3r_rules lin3t_round lin3k_phi lin3b1_jump lin3s7_blk lin3e17_abs lin3e17_val lin3d27_death lin3e38_sz lin3e774_residue
- lin3e775_clock lin3xu2_seed lin3xu2_seek lin3xu9_res lin3xu9_cast.
-Local Open Scope Z_scope.
-Local Notation scale := lin3e774_residue.scale.
-Definition edge p n T := (n=p \/ -2*scale (S n)<=T) /\ T mod 4=0.
-Lemma scale_mod n : (1<=n)%nat -> scale n mod 4=0.
-Proof. intro H. destruct n as [|n];[lia|]. rewrite scaleS,Z.mul_comm. apply Z.mod_mul. lia. Qed.
-Lemma mod4_add a b : a mod 4=0 -> b mod 4=0 -> (a+2*b) mod 4=0.
-Proof. intros A B. rewrite Z.add_mod,Z.mul_mod,A,B by lia. reflexivity. Qed.
-Lemma scale_mono a b : (a<=b)%nat -> scale a<=scale b.
-Proof. intro H. unfold scale. apply Z.pow_le_mono_r;lia. Qed.
-Lemma seek_edge n : forall T v,T mod 4=0 -> let '(u,Y,_):=seek n T v in (u=n /\ Y=T \/ -2*scale (S u)<=Y) /\ ((1<=u)%nat -> Y mod 4=0).
-Proof.
- induction n as [|n IH];intros T v M;cbn [seek];[split;[left;split;reflexivity|intros _;exact M]|].
- destruct (Z.ltb_spec T 0) as [N|A];[split;[left;split;reflexivity|intros _;exact M]|].
- destruct n as [|n].
- - cbn [seek]. split;[right;rewrite scaleS;change (scale 0) with 1;lia|lia].
- - assert (M1:(4*T-2*scale (S (S n))) mod 4=0) by (rewrite scaleS;replace (4*T-2*(4*scale (S n))) with ((T-2*scale (S n))*4) by ring;apply Z.mod_mul;lia).
-   specialize (IH (4*T-2*scale (S (S n))) (v+3*T) M1).
-   destruct (seek (S n) (4*T-2*scale (S (S n))) (v+3*T)) as [[u Y] w]. destruct IH as [[(E & F)|B] C].
-   + split;[right;subst;lia|exact C].
-   + exact (conj (or_intror B) C).
-Qed.
-(* The size of the register after a search. *)
-Lemma seek_sizeU n : forall T v, 15*T<8*scale n -> T mod 4=0 ->
- let '(u,Y,w):=seek n T v in ((1<=u)%nat -> Y mod 4=0) /\ v<=w<=v+3*scale n.
-Proof.
- induction n as [|n IH];intros T v C M.
- - cbn [seek]. split;[lia|]. pose proof (scale_pos 0). lia.
- - cbn [seek]. destruct (Z.ltb_spec T 0) as [Neg|A].
-   + split;[intros _;exact M|]. pose proof (scale_pos (S n)). lia.
-   + rewrite (scaleS n) in C |- *.
-     specialize (IH (4*T-2*(4*scale n)) (v+3*T) ltac:(lia)
-       ltac:(replace (4*T-2*(4*scale n)) with ((T-2*scale n)*4) by ring;apply Z.mod_mul;lia)).
-     destruct (seek n (4*T-2*(4*scale n)) (v+3*T)) as [[u Y] w]. destruct IH as (I1 & I2). split;[exact I1|]. lia.
-Qed.
-Lemma drop_size p h s r n T v : (r<=p)%nat -> halted p h s r n T v -> edge p n T -> 15*(s+2*scale (S r))<8*scale p -> (r+(p-n)<=p)%nat.
-Proof.
- intros R0 H [[E|E] _] Top;[lia|]. unfold halted in H. destruct H as (L & [_ Tr] & N0 & _).
- destruct (Nat.le_gt_cases (r+(p-n)) p) as [Ok|Bad];[exact Ok|exfalso].
- destruct (Nat.le_gt_cases (r+(p-n)) n) as [B|B];[lia|].
- pose proof (scale_pos (p-n)) as St.
- assert (U:scale (p-n)*scale (S r)=scale (S (r+(p-n)))) by (rewrite <-scale_add;f_equal;lia).
- pose proof (scale_mono (S (S n)) (S (r+(p-n))) ltac:(lia)) as V. rewrite (scaleS (S n)) in V. rewrite (scaleS n) in E,V. pose proof (scale_pos n).
- assert (F:15*T-8*scale n<= -30*scale (S (r+(p-n)))).
- { rewrite Tr,<-U. replace (-30*(scale (p-n)*scale (S r))) with (scale (p-n)*(-30*scale (S r))) by ring. apply Z.mul_le_mono_nonneg_l;lia. }
- lia.
-Qed.
-Lemma label_mono a b : (a<=b)%nat -> 6*Z.of_N (LpN a)+2<=6*Z.of_N (LpN b)+2.
-Proof. intro H. pose proof (LpN_Z a) as A. pose proof (LpN_Z b) as B. fold (scale (S a)) in A. fold (scale (S b)) in B. pose proof (scale_mono (S a) (S b) ltac:(lia)). lia. Qed.
-Section Marks.
-Variable Rq : nat->nat->Z->Prop.
-Hypothesis HR : Residue Rq.
-Lemma later_marks p h lo hi : (2<=h)%nat -> 6*Z.of_N (LpN p)+2+3*scale p<=hi -> forall j r s n T v,
- famAt Rq p h s -> (h+j<r<=p)%nat -> halted p h s r n T v -> 15*(s+raise r j)<8*scale p -> edge p n T ->
- lo<=6*Z.of_N (LpN (r-j))+2 -> lo<=v<=hi ->
- let '(ws,(q,u,Y,w)):=later j (r+(p-n)) n T v in
- Forall (fun m=>lo<=m<=hi) ws /\ lo<=w<=hi /\ edge p u Y.
-Proof.
- intros H2 Hi. induction j as [|j IH];intros r s n T v Sd R0 St Top Ed Lo V;cbn [later].
- - exact (conj (Forall_nil _) (conj V Ed)).
- - cbn [raise] in Top. pose proof (raise_nonneg j (r-1)) as Rn.
-   pose proof (drop_size p h s r n T v ltac:(lia) St Ed ltac:(lia)) as Q.
-   pose proof (next_dropG Rq HR p h s r n T v (fun c=>Sd c r ltac:(lia)) ltac:(lia) St ltac:(lia)) as Z.
-   cbv zeta in Z. set (q:=(r+(p-n))%nat) in *.
-   destruct Ed as [Ed M4]. pose proof (scale_mod (S q) ltac:((clear - q; lia))) as Ms.
-   assert (M1:(T+2*scale (S q)) mod 4=0) by (apply mod4_add;assumption).
-   pose proof (seek_edge n (T+2*scale (S q)) (6*Z.of_N (LpN q)+2) M1) as Se.
-   pose proof (seek_le n (T+2*scale (S q)) (6*Z.of_N (LpN q)+2)) as Le.
-   assert (Slope:15*(T+2*scale (S q))<8*scale n).
-   { destruct St as (Ln & Tr & _). destruct (Z_lt_le_dec (15*(T+2*scale (S q))) (8*scale n)) as [A|A];[exact A|exfalso].
-     assert (U:scale (p-n)*(2*scale (S r))=2*scale (S q)) by (rewrite Z.mul_assoc,(Z.mul_comm _ 2),<-Z.mul_assoc,<-scale_add;do 2 f_equal;unfold q;clear;lia).
-     rewrite <-U in A. apply (track_slope _ _ _ _ _ _ Tr) in A. lia. }
-   pose proof (seek_sizeU n (T+2*scale (S q)) (6*Z.of_N (LpN q)+2) Slope M1) as Sz.
-   destruct (seek n (T+2*scale (S q)) (6*Z.of_N (LpN q)+2)) as [[u0 Y0] w0]. cbn [fst] in Le.
-   destruct Z as [St1 _]. destruct Sz as [_ Sz]. destruct Se as [Se Sm].
-   assert (Un:(h<u0<=p)%nat) by (unfold halted in St1;tauto).
-   assert (Ln:(n<=p)%nat) by (unfold halted in St;tauto).
-   assert (Ed1:edge p u0 Y0).
-   { split;[|apply Sm;(clear - H2 Q R0 Un q; lia)]. destruct Se as [(E1 & E2)|B];[|right;exact B].
-     destruct Ed as [E|E];[left;(clear - E E1 H2 R0 Un; lia)|right]. subst u0 Y0. pose proof (scale_pos (S q)). lia. }
-   pose proof (label_mono q p Q) as L1. pose proof (label_mono (r-S j) q ltac:(unfold q;(clear - H2 R0 Un; lia))) as L2. pose proof (scale_mono n p Ln) as S1.
-   specialize (IH (r-1)%nat (s+2*scale (S r)) u0 Y0 w0 (famAt_up Rq p h s r Sd ltac:((clear - H2 Q R0 Un q; lia))) ltac:((clear - H2 Q R0 Un q; lia)) St1 ltac:(lia) Ed1
-     ltac:(replace (r-1-j)%nat with (r-S j)%nat by (clear - H2 Q R0 Un q; lia);exact Lo) ltac:((clear - H2 Hi L1 L2 Lo Q R0 S1 Sz Un q; lia))).
-   replace (q-1+(n-u0))%nat with (r-1+(p-u0))%nat by (unfold q;(clear - H2 Le Ln Q R0 Un q; lia)).
-   destruct (later j (r-1+(p-u0)) u0 Y0 w0) as [ws [[[q1 u] Y] w]]. destruct IH as (A & B & C).
-   split;[constructor;[exact V|exact A]|]. exact (conj B C).
-Qed.
-End Marks.
-Lemma last_small p h s r n T v : (r<=p)%nat -> halted p h s r n T v -> edge p n T -> 8*scale p<=15*(s+2*scale (S r)) ->
- -T<=8*scale p /\ (p<=2*n+3)%nat.
-Proof.
- intros R0 H [Ed _] Sl. unfold halted in H. destruct H as (L & Tr & N0 & _). pose proof (scale_mono n p (proj2 L)) as Mn.
- pose proof (scale_mono r p R0) as Mr. pose proof (scale_pos n) as N1. rewrite scaleS in Sl.
- destruct (Nat.eq_dec n p) as [E|E].
- - subst n. destruct Tr as [[_ [_ A]] _]. replace (p-p)%nat with O in A by lia. change (T=s) in A. split;lia.
- - destruct Ed as [Ed|Ed];[lia|]. rewrite scaleS in Ed. split;[lia|].
-   pose proof (track_below _ _ _ _ _ Tr) as Bl. destruct Tr as [_ Tr]. pose proof (scale_pos (p-n)) as St.
-   assert (F:scale (p-n)*1<=scale (p-n)*(8*scale p-15*s)) by (apply Z.mul_le_mono_nonneg_l;lia).
-   replace (scale (p-n)*(8*scale p-15*s)) with (-(scale (p-n)*(15*s-8*scale p))) in F by ring. rewrite <-Tr in F.
-   destruct (Nat.le_gt_cases (p-n) (n+3)) as [Ok|Bad];[lia|exfalso].
-   pose proof (scale_mono (4+n) (p-n) ltac:(lia)) as V. rewrite scale_add in V. change (scale 4) with 256 in V. lia.
-Qed.
-End lin3xu9_mark.
 
 Module lin3xh4_merge.
 (* Numbers of the short merge at the contact of pair two, 352 < c <= 412: the sizes and residues of the shorter child and of its token. *)
@@ -1267,51 +1179,32 @@ Module lin3xh4_merge.
 Import lin3r_rules lin3b1_jump lin3s7_blk lin3e9_unit lin3e774_residue lin3e35_wok lin3e775_bill lin3e775_walk lin3e17_law.
 Local Open Scope nat_scope. Local Open Scope Z_scope.
 Local Notation scale := lin3e774_residue.scale.
-Lemma scale_sum p q n : (q+n=2*p)%nat -> (1<=p)%nat ->
- scale q*scale n=scale p*scale p /\ 16*scale (q+n-2)=scale p*scale p.
+Lemma even_form n T : 15*shortE n T= -(480*(scale n*T))+256*(scale n*scale n)-76.
 Proof.
- intros J P1. rewrite <-!scale_add. split;[f_equal;lia|].
- replace (p+p)%nat with (S (S (q+n-2))) by lia. rewrite !scaleS. ring.
-Qed.
-Lemma even_value p q n T : (q+n=2*p)%nat -> (1<=p)%nat ->
- 15*shortE q n T= -(480*(scale n*T))+256*(scale n*scale n)-76.
-Proof.
- intros J P1. destruct (scale_sum p q n J P1) as (E1 & E2).
- unfold shortE,evenValue,afterValue. change (hdd true) with O.
- pose proof (cK_closed n) as EcK. pose proof (LpN_Z n) as EL.
- fold (scale (S n)) in EL,EcK.
+ unfold shortE,afterValue.
+ pose proof (cK_closed n) as EcK. pose proof (LpN_Z n) as EL. fold (scale (S n)) in EL,EcK.
  assert (E3:16^Z.of_nat (S n)=16*(scale n*scale n)).
- { unfold scale. change 16 with (4 ^ 2) at 1. rewrite <- Z.pow_mul_r by lia.
-   replace (2 * Z.of_nat (S n)) with (Z.of_nat n + Z.of_nat n + 2) by lia.
-   rewrite !Z.pow_add_r by lia. change (4 ^ 2) with 16. ring. }
- rewrite E3 in EcK. rewrite (scaleS n) in EcK,EL. rewrite (scaleS q).
- assert (E4:scale n*(3*Z.of_N (LpN n))=scale n*(4*scale n-1)) by (rewrite EL;reflexivity).
- replace (scale n*(T+4*scale q+6*Z.of_N (LpN n)-6)) with (scale n*T+4*(scale q*scale n)+2*(scale n*(3*Z.of_N (LpN n)))-6*scale n) by ring.
- rewrite E1,E4. revert E2 EcK.
- generalize (cK n) (scale (q+n-2)) (scale p*scale p). intros c s x E2 EcK.
- replace (scale n*(4*scale n-1)) with (4*(scale n*scale n)-scale n) by ring. lia.
+ { unfold scale. change 16 with (4 ^ 2) at 1. rewrite <- Z.pow_mul_r by lia. replace (2 * Z.of_nat (S n)) with (Z.of_nat n + Z.of_nat n + 2) by lia. rewrite !Z.pow_add_r by lia. change (4 ^ 2) with 16. ring. }
+ rewrite E3 in EcK. rewrite (scaleS n) in EcK,EL.
+ pose proof (f_equal (Z.mul (scale n)) EL). nia.
 Qed.
-Lemma even_mod q n T : shortE q n T mod 4=0.
+Lemma even_mod n T : shortE n T mod 4=0.
+Proof. unfold shortE. lia. Qed.
+Lemma token_form n T : (1<=n)%nat ->
+ 3*shortToken n T=3*shortE n T+8*scale n+22-3*T.
 Proof.
- unfold shortE,evenValue. change (hdd true) with O.
- set (s:=scale (q+n-2)). set (v:=afterValue n (T+scale (S q))).
- replace (2048*s*(Z.of_nat 0+1)+12-32*v) with ((512*s+3-8*v)*4) by lia. apply Z.mod_mul. lia.
+ intro N. unfold shortToken. pose proof (qK_closed (n-1)) as Q.
+ replace (S (S (n-1))) with (S n) in Q by lia. fold (scale (S n)) in Q.
+ rewrite scaleS in Q. lia.
 Qed.
-Lemma token_mod p q n T : (q+n=2*p)%nat -> (1<=n)%nat -> T mod 4=0 -> shortToken q n T mod 4=2.
-Proof.
- intros J N1 HT. unfold shortToken. destruct (lin3v04_res.qK_res (n-1)) as [c ->].
- pose proof (Z.div_mod T 4 ltac:(lia)) as DT. rewrite HT in DT.
- pose proof (Z.div_mod (shortE q n T) 4 ltac:(lia)) as DE. rewrite even_mod in DE.
- replace (shortE q n T+(4*c+2*Z.of_nat (n-1))-T-2*Z.of_nat q+10+2*Z.of_nat (q+n+3))
-  with (2+(shortE q n T/4+c+Z.of_nat n-T/4+3)*4) by lia.
- rewrite Z.mod_add by lia. reflexivity.
-Qed.
+Lemma token_mod n T : (1<=n)%nat -> T mod 4=0 -> shortToken n T mod 4=2.
+Proof. intros N H. pose proof (token_form n T N). pose proof (even_mod n T). lia. Qed.
 End lin3xh4_merge.
 
 Module lin3xu9_price.
 (* What stands behind the cascade, for any register size and any number j of drops.
    cost_sum   : the bill of the shorter child plus the room its frozen word needs is E + 8 L + 8: a multiple of 4 whatever the word's size is (the digit sums cancel).
-   gap_range  : the gap in front of the word is that of the undropped price (lin3xu2_core.token_strip) and lies in the walk's range.
+   gap_range  : the gap in front of the word lies in the walk's range.
    marker_trail: the markers of the walk (lin3ya5_price.drop_walk) read as a trail (first one = the head). *)
 Import lin3e17_law lin3xu2_fall lin3xu2_core lin3r_rules lin3r_round lin3t_round lin3b1_jump lin3b2_rle lin3m2_ahalf lin3s7_blk lin3e9_unit lin3e20_zone
  lin3e35_cst lin3e38_sz lin3e774_residue lin3e775_bill lin3e775_walk lin3xu9_mark lin3e223_place lin3e35_kap.
@@ -1319,67 +1212,58 @@ Local Open Scope Z_scope.
 Local Notation scale := lin3e774_residue.scale.
 Local Notation p4 := lin3e93_sweep.p4.
 Local Notation p4_eq := lin3e93_sweep.p4_eq.
-Local Notation bneedG := lin3e126_foldz.bneedG.
 Local Notation bnE := lin3v07_zero.bnE.
-Lemma cells_two p : (2<=p)%nat -> Z.of_nat (lin3e51_wakef.fzcl p)=11+6*Z.of_nat p+Z.of_N (kapG 2 p) /\ Z.of_N (kapG 1 (S p))=1+Z.of_N (kapG 2 p) /\ 0<=Z.of_N (kapG 2 p)<=3*Z.of_nat p.
+Import lin3xw2_room.
+Lemma cost_sum side q n T : let p:=(q+n+2)%nat in
+ shortCost q n T+Z.of_N (needB side p)=shortE n T+8*Z.of_N (LpN (topB side p))+8.
 Proof.
- intro H. pose proof (LpN_ge5 p ltac:(lia)) as L5.
- split;[|split].
- - rewrite lin3e51_wakef.fzcl_eq. pose proof (lin3e98_real.fz_cells p ltac:(pose proof (LpN_eq p);lia)) as F. lia.
- - pose proof (kapG_split p 1 1 ltac:(lia) ltac:(lia)) as K. change (1+p)%nat with (S p) in K. change (cellsW (blkN p (LpN p-(1+N.of_nat 1))))%N with (kapG 2 p) in K. lia.
- - pose proof (kapG_le 2 p). lia.
+ intro p. assert (P:(2<=p)%nat) by (unfold p;lia).
+ pose proof (need_cells side p P) as C. rewrite lin3e51_wakef.fzcl_eq in C.
+ pose proof (lin3e98_real.fz_cells p ltac:(pose proof (lin3c1_entry.Lp_ge5 p ltac:(lia));lia)).
+ pose proof (lin3e775_drop.successor_kap p ltac:(lia)).
+ rewrite lin3v08_short.short_charge,LpN_eq. fold p. lia.
 Qed.
-Lemma cost_sum q n T : let p:=(q+n+2)%nat in (1<=q+n)%nat ->
- (N.of_nat (lin3e51_wakef.fzcl p)<=?8*lin3e0_fastphi.LpF (p-1)+4*N.of_nat p+12)%N=true /\
- shortE q n T<=shortCost q n T<=shortE q n T+5*Z.of_nat p+7 /\
- shortCost q n T+Z.of_N (bneedG p)=shortE q n T+8*Z.of_N (LpN (p-1))+8 /\
- shortCost q n T+Z.of_N (bnE p)=shortE q n T+8*Z.of_N (LpN p)+8.
+(* Subtract the train and frozen word together. For either reader, the
+   gap loses a multiple of four and therefore keeps the residue of w. *)
+Lemma paid_gap side q n T w a b : let p:=(q+n+2)%nat in
+ let d:=needB side p in let L:=LpN (topB side p) in
+ let c:=shortCost q n T in let h:=Z.to_N (w-4-c) in
+ T<=0 -> 0<=a -> shortE n T+8*Z.of_N L+12+a<=w -> w<=b ->
+ 0<=c<=w-4 /\ (d<=h)%N /\ a<=Z.of_N (h-d)<=b /\
+ Z.of_nat (lin3e105_skel.rN (h-d))=w mod 4.
 Proof.
- intros p H. destruct (cells_two p ltac:(unfold p;lia)) as (F & K1 & K2).
- pose proof (LpN_lin (p-1)) as L1.
- assert (C:(N.of_nat (lin3e51_wakef.fzcl p)<=8*lin3e0_fastphi.LpF (p-1)+4*N.of_nat p+12)%N) by (rewrite lin3e0_fastphi.LpF_eq;lia).
- assert (S0:shortCost q n T=shortE q n T+2*Z.of_nat p+7+Z.of_N (kapG 2 p)).
- { unfold shortCost. cbv zeta. replace (q+n+3)%nat with (S p) by (unfold p;lia). rewrite psiE_gen. pose proof (cOv_gen p). lia. }
- split;[apply N.leb_le;exact C|]. split;[lia|]. split.
- - rewrite S0. unfold bneedG. rewrite lin3e0_fastphi.LpF_eq in *. lia.
- - rewrite S0. unfold bnE. pose proof (lin3e98_frz0.frz_room0 p) as Fr. rewrite <-lin3e51_wakef.fzcl_eq in Fr. rewrite LpN_eq in *. lia.
+ intros p d L c h N A Lo Hi.
+ pose proof (cost_sum side q n T) as Sum. cbv zeta in Sum. fold p d L c in Sum.
+ assert (C:shortE n T<=c) by (unfold c;rewrite lin3v08_short.short_charge;lia).
+ pose proof (scale_pos n) as S. pose proof (lin3xh4_merge.even_form n T) as E.
+ assert (E0:0<=shortE n T) by nia.
+ assert (Rest:Z.of_N (h-d)=w-12-shortE n T-8*Z.of_N L) by (unfold h;lia).
+ split;[lia|]. split;[unfold h;lia|]. split;[lia|].
+ unfold lin3e105_skel.rN. rewrite N_nat_Z,N2Z.inj_mod,Rest. change (Z.of_N 4) with 4.
+ pose proof (lin3xh4_merge.even_mod n T). lia.
 Qed.
-Lemma cost_pos q n T i m : bill q n T true (T+scale (S q)) i m -> 0<=shortCost q n T.
+(* A common bound for the token and the charge. The original register
+   gives only the upper scale X. The lower bound uses the stopping height. *)
+Theorem gap_range X n T : (1<=n)%nat -> scale n<=X -> 1000000<=X -> -8*X<=T<0 -> T mod 4=0 ->
+ 0<=shortE n T /\ 15*shortE n T<=4096*(X*X) /\
+ lin3e105_skel.rN (Z.to_N (shortToken n T-2))=O /\
+ 16*(scale n*scale n)<=Z.of_N (Z.to_N (shortToken n T-2))<=275*(X*X).
 Proof.
- intros (I & C & F). set (P:=(q+n+3)%nat) in *. fold (shortE q n T) in C,F.
- pose proof (lin3r19_jump.used_psi (FE P tE) i i (or_introl eq_refl) ltac:(change (maxSN (FE P tE)) with (LpN P-1)%N;lia) ltac:(lia)) as U. rewrite N.sub_diag in U.
- assert (E:shortCost q n T=Z.of_N (usedFN (FE P tE) i i)+Z.of_nat (cOv P)) by (unfold shortCost;fold P;lia). lia.
-Qed.
-Lemma scale_p4 n : p4 n=scale n. Proof. exact (p4_eq n). Qed.
-Lemma tk_numbers X a p0 Y XX aa aT Pz qz T E qk tk :
- 1000000<=X -> 0<=Pz<=X -> 1000000*X<=XX -> 4096*XX<=Y -> 0<a<=X -> 1<=p0<=a -> a<=aa<=XX -> a<= -aT -> -aT<=8*XX -> T<= -1 -> -T<=8*X ->
- 15*E= -(480*aT)+256*aa-76 -> 0<=qk<=8*X -> tk=E+qk-T-2*qz+10+2*(2*Pz+3) -> 0<=qz<=2*Pz ->
- p0+2<=tk<=64*Y+2.
-Proof. intros. split;lia. Qed.
-Theorem gap_range ka j q n T : let P:=PK ka in let tk:=shortToken q n T in
- (j<=P)%nat -> q=(P-j+(P-n))%nat -> (1<=n<=P)%nat -> (P<=2*n+3)%nat -> T<=-1 -> -T<=8*scale P -> T mod 4=0 ->
- 4096*(scale P*scale P)<=p4 (upperP ka) -> Z.of_nat P<=scale P -> 1000000<=scale P ->
- p4 (P0K ka)+2<=tk<=64*p4 (upperP ka)+2 /\ tk mod 4=2.
-Proof.
- intros P tk J Q N Nl T0 T8 Tm Up PX XB. set (X:=scale P) in *.
- assert (Pe:P=(2*P0K ka+2)%nat) by reflexivity.
- unfold tk. rewrite Q,(token_strip P n T j ltac:(clear - N P;lia) J ltac:(clear - N P Pe;lia)). set (q1:=(P+(P-n))%nat).
- assert (J1:(q1+n=2*P)%nat) by (unfold q1;lia).
- pose proof (lin3xh4_merge.even_value P q1 n T J1 ltac:(clear - N;lia)) as EV.
- pose proof (lin3xh4_merge.token_mod P q1 n T J1 ltac:(lia) Tm) as Tk. split;[|exact Tk].
- pose proof (scale_pos n) as N0. pose proof (scale_mono n P ltac:(clear - N P;lia)) as Nx. fold X in Nx.
- pose proof (qK_closed (n-1)) as Eq. replace (S (S (n-1))) with (S n) in Eq by (clear - J1 N P Pe q1;lia). fold (scale (S n)) in Eq. rewrite scaleS in Eq.
- pose proof (scale_mono (P0K ka) n ltac:(lia)) as P0n. rewrite <-scale_p4 in P0n. pose proof (scale_pos (P0K ka)) as P1. rewrite <-scale_p4 in P1.
- assert (AA:scale n<=scale n*scale n<=X*X) by (split;[rewrite <-(Z.mul_1_r (scale n)) at 1;apply Z.mul_le_mono_nonneg_l;(clear - N0;lia)|apply Z.mul_le_mono_nonneg;(clear - N0 Nx X;lia)]).
- assert (AT:scale n<= -(scale n*T)) by (rewrite <-Z.mul_opp_r;rewrite <-(Z.mul_1_r (scale n)) at 1;apply Z.mul_le_mono_nonneg_l;clear - N0 T0;lia).
- assert (AU: -(scale n*T)<=8*(X*X)) by (rewrite <-Z.mul_opp_r;replace (8*(X*X)) with (X*(8*X)) by ring;apply Z.mul_le_mono_nonneg;(clear - N0 Nx T0 T8 X;lia)).
- assert (XX:1000000*X<=X*X) by (apply Z.mul_le_mono_nonneg_r;(clear - X XB;lia)).
- assert (P01:1<=p4 (P0K ka)<=scale n) by (split;[lia|exact P0n]).
- refine (tk_numbers X (scale n) (p4 (P0K ka)) (p4 (upperP ka)) (X*X) (scale n*scale n) (scale n*T) (Z.of_nat P) (Z.of_nat q1) T (shortE q1 n T) (Z.of_N (qK (n-1))) _
-   XB (conj (Nat2Z.is_nonneg P) PX) XX Up (conj N0 Nx) P01 AA AT AU T0 T8 EV _ _ _).
- - clear -Eq Nx N0. lia.
- - unfold shortToken. clear -J1. lia.
- - clear -J1. lia.
+ intros N S B L M. pose proof (lin3xh4_merge.token_form n T N) as Tk.
+ pose proof (lin3xh4_merge.even_form n T) as E. pose proof (scale_pos n) as H.
+ set (s:=scale n) in *.
+ assert (Sq:0<=s*s<=X*X) by (split;[apply Z.square_nonneg|apply Z.mul_le_mono_nonneg];lia).
+ assert (St:s<=s*(-T)<=8*(X*X)).
+ { split.
+   - rewrite <-(Z.mul_1_r s) at 1. apply Z.mul_le_mono_nonneg_l;lia.
+   - replace (8*(X*X)) with (X*(8*X)) by ring. apply Z.mul_le_mono_nonneg;lia. }
+ rewrite Z.mul_opp_r in St.
+ assert (XX:1000000*X<=X*X) by (apply Z.mul_le_mono_nonneg_r;lia).
+ assert (K:2<=shortToken n T) by lia.
+ split;[lia|]. split;[lia|]. split;[|rewrite Z2N.id by lia;lia].
+ pose proof (lin3xh4_merge.token_mod n T N M) as R.
+ unfold lin3e105_skel.rN. apply Nat2Z.inj. rewrite N_nat_Z,N2Z.inj_mod,Z2N.id by lia.
+ change (Z.of_N 4) with 4. lia.
 Qed.
 Theorem marker_trail ka lo ws v g Rt : 6<=v -> Forall (fun m=>6<=m) ws ->
  (Forall (fun m=>lo+2<=m<=64*p4 (PK ka)) (ws++[v])) -> p4 (P0K ka)<=lo ->
@@ -1405,9 +1289,8 @@ Qed.
 End lin3xu9_price.
 
 Module lin3xw8_pick.
-Import lin3b1_jump lin3v07_zero.
+Import lin3b1_jump.
 Local Open Scope Z_scope.
-Definition needR P : Z := Z.of_N (bnE (2*P+2)).
 Lemma lp_mono a b : (a<=b)%nat -> Z.of_N (LpN a)<=Z.of_N (LpN b).
 Proof. intro H. pose proof (lin3xu9_mark.label_mono a b H). lia. Qed.
 End lin3xw8_pick.

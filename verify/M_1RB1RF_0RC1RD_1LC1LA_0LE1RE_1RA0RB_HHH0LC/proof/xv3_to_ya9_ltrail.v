@@ -3,8 +3,8 @@ From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require Import Individual62 ES_v3.
 From BusyCoq Require TM.
 From L3 Require Import b2_to_s3_walk c3_to_d16_seeds d18_to_d26_hand d25_to_e24_law_p1 d25_to_s5_absorb e0_to_e0_fastphi e108_to_xv8_fall e12_to_e12_place
- e134_to_i06_rear e137_to_e293_walk e15_to_e17_bval e20_to_xh4_ser e21_to_e196_balance e227_to_e373_lift e270_to_e615_leaf e331_to_e709_stage
- e35_to_e702_origin e37_to_e127_toti e450_to_xw2_fold e478_to_f03_fits e494_to_h10_route e51_to_z07_low e623_to_w03_size e702_to_xu6_ser e83_to_e105_model
+ e134_to_i06_rear e137_to_e293_walk e15_to_e17_bval e20_to_xh4_ser e21_to_e196_balance e227_to_e373_lift e270_to_e615_leaf e311_to_e525_entry e331_to_e709_stage
+ e35_to_e702_origin e37_to_e127_toti e450_to_xw2_fold e478_to_f03_fits e494_to_h10_route e51_to_z07_low e702_to_xu6_ser e708_to_v21_tight e83_to_e105_model
  e89_to_e493_accept e89_to_e701_range e94_to_e134_era.
 From L3 Require lin3xe0_trail lin3xw6b_core.
 Import ListNotations.
@@ -270,11 +270,7 @@ Module lin3xw6b_land.
    window_low: Kd n + Tthr n = 2 LpN n + 4; descent: below a level whose window misses d, the empty sliver (lin3xw6b_core.sliver) puts d in a lower window;
    land: by induction on the fuel, every step has 4m + v + 3 <= pK, |dseq m| >= a^3, and the last deficit is <= -a^3 <= -X0. *)
 Import lin3k_phi lin3b1_jump lin3e35_kap lin3e83_law lin3e93_sweep lin3e108_end lin3d16_comp lin3d27_death lin3xw6_chain lin3xw6b_core.
-Lemma window_low n : (1<=n)%nat -> Kd n+Tthr n=2*Z.of_N (LpN n)+4.
-Proof.
- intro N. rewrite <-lin3m2_rcfg.KdF_eq,<-lin3s6_kd.KdC_eq,(lin3e35_cst.KdC_gen n N).
- unfold Tthr,lin3d14_kappa.e. pose proof (lin3z07_low.SW_kapG n N) as S. lia.
-Qed.
+Import lin3e24_law_p1 (window_low).
 Lemma four_L n : 3*Z.of_N (LpN n)+1=4^(Z.of_nat n+1).
 Proof. rewrite <-lin3e35_hcr.pow4_L. f_equal. lia. Qed.
 Lemma ukg_up n : (1<=n)%nat -> UKg n<=8*Z.of_N (LpN n).
@@ -306,7 +302,7 @@ Hypothesis V3 : P+4*Z.of_nat k+27<=3*v.
 Let D := DT a Y u.
 Hypothesis HD : 45*df=24*(16*(a*a*a*a))+150-D.
 Lemma P_big : 579<=P.
-Proof. pose proof (lin3v06_dates.pk_big k ltac:(lia)). lia. Qed.
+Proof. pose proof (lin3e641_seed.budget_size k ltac:(lia)). lia. Qed.
 Lemma v_le : v<=P.
 Proof.
  destruct (Z.le_gt_cases v P) as [H|H];[exact H|exfalso].
@@ -508,16 +504,9 @@ Module lin3ya9_plan.
 Import lin3r_rules lin3e221_loop lin3e478_moves lin3e108_l1s lin3e36_res lin3e37_lean lin3xe0_trail lin3e137_cnt lin3e35_kap lin3e83_law lin3e134_fast
  lin3h94_tail lin3h94_fold.
 Local Open Scope nat_scope.
-Lemma genR_step c p k : forall x a w acc,exists hd,genR c p x (S k) a w acc=hd::genR c p x k a w acc.
-Proof.
- induction k as [|k IH];intros x a w acc;[eexists;reflexivity|].
- change (genR c p x (S (S k)) a w acc) with (let mW:=upF c x 8 a w in genR c p (x+8) (S k) (fst mW) (snd mW) ((fst mW,vSW c p (x+8*Z.of_nat (fst mW+1)) (1021*snd mW),snd mW)::acc))%Z.
- change (genR c p x (S k) a w acc) with (let mW:=upF c x 8 a w in genR c p (x+8) k (fst mW) (snd mW) ((fst mW,vSW c p (x+8*Z.of_nat (fst mW+1)) (1021*snd mW),snd mW)::acc))%Z.
- cbv zeta. apply IH.
-Qed.
 Lemma plan_tail ka y v : List.tl (plan ka y (S v))=plan ka y v.
 Proof.
- unfold plan,endW. destruct (genR_step (cqK ka) (2*pK ka+2) (S v) (2*Z.of_nat ka+y) 0 1 [])%Z as (hd & E). rewrite E. reflexivity.
+ reflexivity.
 Qed.
 Section Late.
 Variables (o:bool) (n h a t:nat).
@@ -526,7 +515,7 @@ Local Notation k := (level n).
 Hypothesis N : 2*S h+4<=cntA m o.
 Hypothesis A4 : 4<=a.
 Lemma turns_next : turnsLeftO o m h=S (turnsLeftO o m (S h)).
-Proof using N. clear A4 a. destruct (turns_specO o m h ltac:(lia)) as (_ & L1). destruct (turns_specO o m (S h) N) as (_ & L2). lia. Qed.
+Proof using N. rewrite (turns_gap o m h (S h) 1 (Nat.add_1_r h) N). apply Nat.add_1_r. Qed.
 Lemma late_objs : lateObjsO o n h a t=trlO k (i0K k+(a+2-2)) t (L6K k) [] (finalPlanO o n (S h)).
 Proof using N A4.
  unfold lateObjsO,finalPlanO. cbv zeta. rewrite turns_next. destruct (turns_specO o m (S h) N) as (U & _).
@@ -556,11 +545,11 @@ Theorem finish_cross_fallO o Hs bs Lf g n l h a t R R2 c :
  TrL k a t (L6K k) [] R (restAt k o (cntA (S n) o) h l) c ->
  exists dst,c -[tm]->* dst /\ tailAtO o n l (S h) (a+2) t (L6K k) (fallObjE k (tokJ k (i+2) (t+2)) bs Lf g [] R2) dst /\
   turnsLeftO o (S n) h=S (turnsLeftO o (S n) (S h)) /\
-  seriesL k t (tailSeedO o (S n)+1) (turnsLeftO o (S n) h) (trlO k (i0K k+(a+2-2)) t (L6K k) [] (finalPlanO o n (S h))).
+  lin3f11_walk.seriesL k t (tailSeedO o (S n)+1) (turnsLeftO o (S n) h) (trlO k (i0K k+(a+2-2)) t (L6K k) [] (finalPlanO o n (S h))).
 Proof.
  intros k i K7 A T X N E Y Cp Le ER Start.
  destruct (lin3xe0_trail.cross_fall o Hs bs Lf g n l h a t R R2 c K7 A T X ltac:(clear - N;lia) E Y Cp Le ER Start) as (dst & Run & End & Ser).
  exists dst. split;[exact Run|]. split;[exact (lin3ya9_plan.late_ordinaryO o n h a t N A l _ dst End)|]. split;[exact (lin3ya9_plan.turns_next o n h N)|].
- exact (eq_ind _ (seriesL k t (tailSeedO o (S n)+1) (turnsLeftO o (S n) h)) Ser _ (lin3ya9_plan.late_objs o n h a t N A)).
+ exact (eq_ind _ (lin3f11_walk.seriesL k t (tailSeedO o (S n)+1) (turnsLeftO o (S n) h)) Ser _ (lin3ya9_plan.late_objs o n h a t N A)).
 Qed.
 End lin3ya9_ltrail.

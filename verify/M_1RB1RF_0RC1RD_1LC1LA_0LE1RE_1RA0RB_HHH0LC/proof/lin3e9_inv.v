@@ -1,8 +1,8 @@
 From L3 Require Import e0_to_e0_fastphi e9_to_e16_pi r2_to_r6_sym r_to_t_count.
 From BusyCoq Require BB62 Helper TM.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3s7_blk lin3e8_arith.
-Import lin3r_rules lin3t_round lin3k_phi lin3b1_jump lin3s3_fdesc lin3r20_round lin3r20_jumpc lin3s7_blk lin3r13_psi lin3e8_arith lin3e9_unit.
+From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3s7_blk lin3e8_arith lin3e15_ucls.
+Import lin3r_rules lin3t_round lin3k_phi lin3b1_jump lin3s3_fdesc lin3r20_round lin3r20_jumpc lin3s7_blk lin3r13_psi lin3e8_arith lin3e9_unit lin3e15_ucls.
 From Coq Require Import List Arith Lia NArith ZArith Bool Znumtheory.
 Import ListNotations.
 Local Open Scope N_scope.
@@ -78,26 +78,6 @@ Proof.
   pose proof (cells_sc P HP) as E4.
   unfold KR, KU. rewrite uE_zero, (Kc1 (S P)), (AP_closed P HP). unfold psi, scN. lia.
 Qed.
-Lemma lastP_nil_inv w : lastP w = pB \/ lastP w = pD -> w <> [].
-Proof. intros H E. subst w. cbn in H. destruct H; discriminate. Qed.
-Lemma okS_ext u : NF u -> forall v l sl, okS v = Some (l, sl) -> N.of_nat (length u) <= sl ->
-  exists l' sl', okS (u ++ v) = Some (l', sl') /\ sl <= sl' + N.of_nat (length u).
-Proof.
-  induction 1 as [|x u Hx Hu IH]; intros v l sl Hv Hlen.
-  - exists l, sl. split; [exact Hv|]. cbn. lia.
-  - cbn [length] in Hlen. destruct (IH v l sl Hv ltac:(lia)) as (l' & sl' & E & Hs).
-    destruct (okS_ok _ _ _ E) as (_ & El & _). pose proof (LpN_pos (length (u ++ v))) as Hp. rewrite <- El in Hp.
-    cbn [app]. rewrite okS_cons, E. cbn [okS1 length].
-    destruct x; cbn in Hx; try discriminate.
-    + destruct (N.leb_spec 1 sl'); [|lia]. eexists _, _. split; [reflexivity|]. lia.
-    + eexists _, _. split; [reflexivity|]. lia.
-    + eexists _, _. split; [reflexivity|]. lia.
-    + eexists _, _. split; [reflexivity|]. lia.
-Qed.
-Lemma okS_ext_okW u v l sl : NF u -> okS v = Some (l, sl) -> N.of_nat (length u) <= sl -> okW (u ++ v).
-Proof.
-  intros Hu Hv Hl. destruct (okS_ext u Hu v l sl Hv Hl) as (l' & sl' & E & _). exact (proj1 (okS_ok _ _ _ E)).
-Qed.
 Lemma lowW_app T a : forall h, lowW T (a + h) = lowW (T / 4 ^ N.of_nat h) a ++ lowW T h.
 Proof.
   induction a as [|a IH]; intro h; [reflexivity|].
@@ -106,18 +86,14 @@ Proof.
   rewrite <- N.pow_add_r. f_equal. lia.
 Qed.
 Definition mZ (h : nat) : Z := (4 ^ Z.of_nat (S h))%Z.
-Definition Wok (P h : nat) (c : Z) : bool :=
-  let Ym := Z.to_N ((AP P - (c - c mod 4)) mod mZ h) in
-  let om := lowW Ym h in
-  Nat.leb 1 h && Nat.leb h P && (c mod 4 =? 1)%Z && (Ym mod 4 =? 0) &&
-  match lastP om with
-  | pB | pD =>
-    match okS om, okS (removelast om ++ outP (lastP om)) with
-    | Some (_, s1), Some (_, s2) => (N.of_nat (P - h) <=? s1) && (N.of_nat (P - h) <=? s2)
-    | _, _ => false
-    end
-  | _ => false
-  end.
+(* At the first level the last digit is D. Keep the prefix and
+   leading bit read by the general crossing, also for the exit. *)
+Definition first_prefix P r :=
+  firstn (P-1) (lowW (Z.to_N (Y1 P r)) P).
+Definition first_bit P r := 4 ^ N.of_nat (S P) <=? Z.to_N (Y1 P r).
+Definition LandP P r := LandW (uc110 pD) P r (first_prefix P r) (first_bit P r).
+Definition exS P r := exSG (uc110 pD) P (first_prefix P r) (first_bit P r).
+Definition exN P r := exNG (uc110 pD) P (first_prefix P r) (first_bit P r).
 Definition RangeZ (P : nat) (rz : Z) : Prop :=
   (Z.of_N (RloN P) <= rz /\ 0 <= AP P - (rz - 1) < 2 * 4 ^ Z.of_nat (S P))%Z.
 Lemma mZ_pos h : (0 < mZ h)%Z.
@@ -127,56 +103,6 @@ Proof. unfold mZ. rewrite Nat2Z.inj_succ, Z.pow_succ_r by lia. reflexivity. Qed.
 Lemma mod_mZ_4 h a : ((a mod mZ h) mod 4 = a mod 4)%Z.
 Proof.
   symmetry. apply Zmod_div_mod; [lia|apply mZ_pos|]. exists (4 ^ Z.of_nat h)%Z. rewrite mZ_4. lia.
-Qed.
-Theorem Wok_land P h c r : Wok P h c = true -> (Z.of_N r mod mZ h = c)%Z -> RangeZ P (Z.of_N r) -> LandP P r.
-Proof.
-  unfold Wok. cbv zeta. set (Ym := Z.to_N ((AP P - (c - c mod 4)) mod mZ h)). set (om := lowW Ym h).
-  intros H Hres (Hlo & Hr1 & Hr2).
-  apply andb_prop in H as [H H3]. apply andb_prop in H as [H H2]. apply andb_prop in H as [H H1].
-  apply andb_prop in H as [H H0].
-  apply Nat.leb_le in H. apply Nat.leb_le in H0. apply Z.eqb_eq in H1. apply N.eqb_eq in H2.
-  pose proof (mZ_pos h) as Hm.
-  assert (Hl : lastP om = pB \/ lastP om = pD) by (destruct (lastP om); try discriminate; [left|right]; reflexivity).
-  assert (Hok : exists l1 s1 l2 s2, okS om = Some (l1, s1) /\ okS (removelast om ++ outP (lastP om)) = Some (l2, s2) /\
-                  N.of_nat (P - h) <= s1 /\ N.of_nat (P - h) <= s2).
-  { destruct Hl as [El|El]; rewrite El in H3 |- *;
-      (destruct (okS om) as [[l1 s1]|]; [|discriminate]);
-      (destruct (okS (removelast om ++ _)) as [[l2 s2]|]; [|discriminate]);
-      apply andb_prop in H3; destruct H3 as [A B]; apply N.leb_le in A, B; exists l1, s1, l2, s2; repeat split; assumption. }
-  destruct Hok as (l1 & s1 & l2 & s2 & Ek1 & Ek2 & Hs1 & Hs2).
-  assert (Hr4 : (Z.of_N r mod 4 = 1)%Z) by (rewrite <- (mod_mZ_4 h), Hres; exact H1).
-  assert (Hd : (4 * (Z.of_N r / 4) = Z.of_N r - 1)%Z).
-  { pose proof (Z.div_mod (Z.of_N r) 4 ltac:((clear - Hm; lia))). (clear - Hm Hr4 Ym; lia). }
-  assert (HY : (Y1 P r = AP P - (Z.of_N r - 1))%Z).
-  { unfold Y1. rewrite N2Z.inj_div. change (Z.of_N 4) with 4%Z. (clear - Hd Hm Hr4 Ym; lia). }
-  assert (HYm : (Y1 P r mod mZ h = Z.of_N Ym)%Z).
-  { unfold Ym. rewrite Z2N.id by (apply Z.mod_pos_bound; exact Hm).
-    pose proof (window_res h (AP P) (AP P) (Z.of_N r) c 0 0 eq_refl) as W. fold (mZ h) in W.
-    rewrite !Z.add_0_r in W. unfold Y1. rewrite N2Z.inj_div. change (Z.of_N 4) with 4%Z.
-    replace (c - c mod 4)%Z with (4 * (c / 4))%Z by (pose proof (Z.div_mod c 4 ltac:((clear - Hm; lia))); (clear - H4 Hm Ym; lia)).
-    apply W; [|reflexivity].
-    rewrite <- Hres. symmetry. apply Z.mod_mod. (clear - Hm; lia). }
-  set (Yn := Z.to_N (Y1 P r)).
-  assert (HY0 : (0 <= Y1 P r)%Z) by (clear - HY Hm Hr1 Ym; lia).
-  assert (EYn : Z.of_N Yn = Y1 P r) by (unfold Yn; apply Z2N.id; exact HY0).
-  assert (EmN : Z.of_N (4 ^ N.of_nat (S h)) = mZ h) by (unfold mZ; rewrite N2Z.inj_pow, nat_N_Z; reflexivity).
-  assert (HYnm : Yn mod 4 ^ N.of_nat (S h) = Ym).
-  { apply N2Z.inj. rewrite N2Z.inj_mod, EmN, EYn. exact HYm. }
-  split; [apply N2Z.inj; rewrite N2Z.inj_mod; exact Hr4|].
-  split; [(clear - Hlo Hm; lia)|]. split; [exact HY0|]. split; [(clear - Hr2 HY;lia)|]. split.
-  { rewrite <- (mod_mZ_4 h), HYm. change 4%Z with (Z.of_N 4). rewrite <- N2Z.inj_mod, H2. reflexivity. }
-  fold Yn.
-  assert (Elow : lowW Yn P = lowW (Yn / 4 ^ N.of_nat h) (P - h) ++ om).
-  { replace P with ((P - h) + h)%nat at 1 by (clear - H0;lia). rewrite lowW_app. f_equal.
-    unfold om. rewrite <- HYnm. apply lowW_mod. }
-  pose proof (last_split om (lastP_nil_inv om Hl)) as Es.
-  set (hi := lowW (Yn / 4 ^ N.of_nat h) (P - h)) in *.
-  assert (Hhi : NF hi) by apply NF_lowW.
-  assert (Lhi : length hi = (P - h)%nat) by apply lowW_length.
-  exists (hi ++ removelast om), (lastP om). split; [rewrite <- app_assoc, <- Es; exact Elow|].
-  split; [exact Hl|]. split.
-  - rewrite <- app_assoc, <- Es. apply (okS_ext_okW hi om l1 s1 Hhi Ek1). rewrite Lhi. exact Hs1.
-  - rewrite <- app_assoc. apply (okS_ext_okW hi _ l2 s2 Hhi Ek2). rewrite Lhi. exact Hs2.
 Qed.
 Fixpoint trailR (Gs : list N) (rr : side) : side :=
   match Gs with
@@ -218,16 +144,6 @@ Proof.
   set (q1 := (Z.of_N G2 / mZ h)%Z) in *. set (q2 := ((KR P + 4 - 3 * c) / mZ h)%Z) in *. set (q3 := (rz / mZ h)%Z) in *.
   assert (E : (Z.of_N G2 - 4 + 4 * rz - KR P = c + (q1 - q2 + 4 * q3) * mZ h)%Z) by lia.
   rewrite E, Z.mod_add by lia. rewrite <- Hr. apply Z.mod_mod. lia.
-Qed.
-Theorem inv_cross P h c : Wok P h c = true -> forall Gs rz, (rz mod mZ h = c)%Z ->
-  Forall (GapOK P h c) Gs -> RangeAll P rz Gs -> CrossZ P rz Gs.
-Proof.
-  intro HW. induction Gs as [|G2 Gs IH]; intros rz Hr HG HR; [exact I|].
-  pose proof (Forall_inv HG) as [Hg1 Hg2]. pose proof (Forall_inv_tail HG) as HG'. cbn [RangeAll] in HR. destruct HR as [HR1 HR2].
-  cbn [CrossZ]. assert (H0 : (0 <= rz)%Z) by (destruct HR1 as [A _]; lia).
-  split; [exact H0|]. split; [|split; [exact Hg1|]].
-  - apply (Wok_land P h c); [exact HW|rewrite Z2N.id by exact H0; exact Hr|rewrite Z2N.id by exact H0; exact HR1].
-  - apply IH; [exact (res_step P h c rz G2 Hr Hg2)|exact HG'|exact HR2].
 Qed.
 Theorem res_keep P h c : forall Gs rz, (rz mod mZ h = c)%Z -> Forall (GapOK P h c) Gs ->
   Forall (fun r => r mod mZ h = c)%Z (trR (KR P) rz (map gz Gs)).

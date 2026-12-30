@@ -1,4 +1,4 @@
-(* 3 former files, each a module of its old name. *)
+(* 2 former files, each a module of its old name. *)
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require Import b2_to_s3_walk c5_to_f84_kind d0_to_e18_cycle e0_to_e0_fastphi e111_conv_to_int e122_to_i44_rear e131_to_f79_base e134_to_i06_rear
@@ -39,7 +39,7 @@ Proof.
  rewrite Rb in K.
  do 2 eexists. exists e.
  split;[exact (lin3f79_base.StepOKL_trans _ _ _ _ _ _ _
-   (lin3f79_base.full_motionL _ _ _ _ O) (lin3f79_base.vobjXC_okL _ _ _ X))|].
+   (lin3f79_base.full_motionL _ _ _ _ O) X)|].
  split;[replace (q+3*P+7+h) with (q+P+4+h-1+(2*P+2)+2) by lia;exact K|].
  intro T. rewrite (view_unit [sixGap P] P y _ ltac:(lia)),lin3h97_link.frozen_view. reflexivity.
 Qed.
@@ -61,7 +61,7 @@ Proof.
    & R0 & R3 & L & Lo & Rm & Hi1 & Hi2 & Yh) Q H.
  fold C in Band,Hi2,Yh. set (g:=Z.to_N (u-tollL C)) in *.
  destruct (gaps_from mg D a fr b gs q s (proj1 R0) L Tg ltac:(lia) ltac:(lia)
-   ltac:(rewrite Len;intuition discriminate) H) as (e1 & E1 & M1).
+   ltac:(tauto) H) as (e1 & E1 & M1).
  pose proof (lin3f79_base.vtrainC_okL _ _ _ E1) as Run1. rewrite Len in M1.
  assert (R2:rOK (mg+2)) by (unfold rOK in *;lia).
  assert (Pair:exists o2 l2 e2,lin3f79_base.StepOKL e1 o2 l2 e2 /\
@@ -130,31 +130,16 @@ Proof.
 Qed.
 End lin3f80_f74_low.
 
-Module lin3zh1_entry.
-(* Numbers of level 6: P0K at level 6 (pk6), and the sizes at its entry (sizes6). *)
-Lemma pk6 : Z.of_nat (lin3e35_kap.P0K 6)=31399%Z. Proof. vm_compute. reflexivity. Qed.
-Local Opaque lin3e35_kap.P0K.
-Lemma sizes6 : Z.of_nat (lin3zh0_arrive.p6 6)=15983280%Z /\ Z.of_nat (lin3zh0_arrive.e6 6)=32060764%Z /\ Z.of_nat (lin3e476_step.jump_at 6)=1915482%Z.
-Proof.
- pose proof pk6 as P. destruct (lin3zh0_arrive.prices6 6) as [A B]. pose proof (lin3zh0_arrive.size6 6) as C.
- pose proof (proj1 (lin3e596_reserve.reserve_prices 6)) as D. pose proof (lin3e514_deficit.exponent_distance 6) as E.
- assert (U:lin3e514_deficit.upstairs 6=32*lin3e35_kap.P0K 6+72) by (unfold lin3e514_deficit.upstairs,lin3e223_place.upperP,lin3e20_zone.Pnx,lin3e35_kap.PK;lia).
- unfold lin3e20_zone.PEof in E. lia.
-Qed.
-End lin3zh1_entry.
-
 Module lin3zh8_top.
-(* The common rear walk over the contact, and the size identities at level 6. *)
-Import lin3r_rules lin3b2_rle lin3e20_zone lin3e41_tow lin3e35_kap lin3e38_lvl lin3e584_row.
-Local Opaque profile P0K.
-Lemma pl4 k : PL k 4=512*P0K k+1192. Proof. cbn [PL]. unfold Pnx,PK. lia. Qed.
-(* All fronts finish in the same state. The entry can shift the
-   width by at most two, which the suffix estimate already allows. *)
+(* The common rear walk over the contact. *)
+Import lin3r_rules lin3b2_rle lin3e20_zone.
+(* Keep the exact height for each front. *)
+Definition rearHeight T q fl := q+5+3*T+lin3f80_f74_low.pairGain 1 fl+Pnx T+3.
 Theorem rear_word (r:Z) M n T w (R:list run) q b fl (c:Q*tape) : let Cc:=Pnx T in
  (1<=r<Z.of_nat T)%Z -> lin3i13_top.holdAt T w -> (fl<>lin3f27_link.FV \/ b=3) -> 2*T<=q<=16*T ->
  lin3i44_tape.atGM M (S n) r T (fl,b) q (runsZ T w R) c ->
- exists dst bb q1,q<=q1+2 /\ q1<=q /\ c -[tm]->* dst /\
-  lin3i03_meter.metAt M (S n) (fun s=>lin3e727_six.funding (r+3) false (PEof Cc) (q1+5+3*T+9+Cc+3) bb s) (den R) dst.
+ exists dst bb,c -[tm]->* dst /\
+  lin3i03_meter.metAt M (S n) (fun s=>lin3e727_six.funding (r+3) false (PEof Cc) (rearHeight T q fl) bb s) (den R) dst.
 Proof.
  intros Cc Rr Hold B Q At.
  assert (L:128<=T).
@@ -165,10 +150,7 @@ Proof.
    pose proof (lin3v05_end.limit_lin T 2 ltac:(lia)).
    pose proof (lin3v05_end.limit_lin Cc 1 ltac:(unfold Cc,Pnx;lia)).
    unfold lin3f10_guard.rOK,Cc,Pnx in *. destruct fl;repeat split;lia. }
- set (gain:=lin3f80_f74_low.pairGain 1 fl).
- assert (G:7<=gain<=9) by (destruct fl;cbn [gain lin3f80_f74_low.pairGain];lia).
- set (q1:=q+gain-9).
- set (W:=q1+5+3*T+9+Cc+3).
+ set (W:=rearHeight T q fl).
  assert (St:forall s,lin3i42_link.stateG r T (fl,b) q s ->
    exists o len e,lin3f79_base.StepOKL s o len e /\
    (exists bb,lin3e727_six.funding (r+3) false (PEof Cc) W bb e) /\
@@ -177,25 +159,10 @@ Proof.
    destruct (lin3f80_f74_low.ten_link2 r T w q q _ fl 1 b q s (le_n _) B Guard
      (conj (le_n _) (le_n _)) H) as (o & len & e & bb & Run & _ & End & _ & E).
    exists o,len,e. split;[exact Run|]. split;[|exact (E R)].
-   exists bb. replace W with (q+5+3*T+gain+Cc+(4-1)) by (unfold W,q1;lia). exact End. }
+   exists bb. exact End. }
  destruct (lin3i03_meter.met_step M (S n) _ _ _ _ c St At) as (dst & Run & Rear).
  destruct Rear as (s & U & G' & t & (bb & End) & Z).
- exists dst,bb,q1. split;[unfold q1;lia|]. split;[unfold q1;lia|]. split;[exact Run|].
+ exists dst,bb. split;[exact Run|].
  exists s,U,G',t. exact (conj End Z).
-Qed.
-Lemma rear_hold (r:Z) M n k i w (R:list run) q fl (c:Q*tape) : let T:=dP (profile k i) in let Cc:=Pnx T in
- i+6<=k -> (1<=r<=12+Z.of_nat i)%Z -> lin3f47_edge.fullAt k i w -> 2*T+1<=q<=16*T ->
- lin3i44_tape.atGM M (S n) r T (fl,3) q (runsZ T w R) c ->
- exists dst bb q1,q<=q1+2 /\ q1<=q /\ c -[tm]->* dst /\
-  lin3i03_meter.metAt M (S n) (fun s=>lin3e727_six.funding (r+3) false (PEof Cc) (q1+5+3*T+9+Cc+3) bb s) (den R) dst.
-Proof.
- intros T Cc K Rr (s & p & v & St & Band & Ten & Ex & LP) Q At.
- assert (T5:i+128<=T).
- { unfold T. rewrite lin3e684_depth.price_at. clear. induction i as [|i IH].
-   - change (4+0) with 4. rewrite pl4. lia.
-   - rewrite (Nat.add_succ_r 4 i). change (S i+128<=Pnx (PL k (4+i))). unfold Pnx. lia. }
- destruct (lin3f59_rows.profile_basic k i 0 ltac:(lia) K) as (Rg & A & _).
- refine (rear_word r M n T w R q 3 fl c ltac:(lia) _ (or_intror eq_refl) ltac:(lia) At).
- eexists. exact (lin3i13_top.top_pin _ _ s p v w Rg A (lin3e288_class.max_width _ (proj1 (proj1 A))) St Band Ten Ex LP).
 Qed.
 End lin3zh8_top.

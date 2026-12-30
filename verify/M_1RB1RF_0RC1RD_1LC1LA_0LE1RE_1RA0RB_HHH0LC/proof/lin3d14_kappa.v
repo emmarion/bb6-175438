@@ -5,50 +5,35 @@ From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3c1_entry.
 Import lin3r_rules lin3r_round lin3r_count lin3t_round lin3t_count lin3k_phi lin3b1_jump lin3c3_marker lin3c1_entry.
 From Coq Require Import List Arith Lia ZArith NArith Bool.
 Import ListNotations.
-Local Open Scope nat_scope.
-Fixpoint ndig (X : list rt) : nat := match X with [] => 0 | Tp :: X' => ndig X' | _ :: X' => S (ndig X') end.
-Lemma qf_lin X : forall q e, qf X (q, e) =
-  (q + fst (qf X (0%Z, 0%Z)) + e * (fst (qf X (0%Z, 1%Z)) - fst (qf X (0%Z, 0%Z))), e * snd (qf X (0%Z, 1%Z)))%Z.
+(* The two coordinates of qf are affine in the incoming slope. The
+   offset reads the number of cells beyond three per digit. *)
+Local Open Scope Z_scope.
+Fixpoint dig (X : list rt) : nat :=
+  match X with [] => 0%nat | Tp :: X' => dig X' | _ :: X' => S (dig X') end.
+Fixpoint pw (X : list rt) : Z * Z :=
+  match X with
+  | [] => (0, 1)
+  | x :: X' => let '(v, w) := pw X' in
+               match x with Tp => (v - w, w) | T0 => (v, -2 * w) | T1 => (v + 2 * w, -2 * w) end
+  end.
+Definition cntZ (X : list rt) : Z := Z.of_nat (rl X) - 3 * Z.of_nat (dig X).
+Lemma dig_app X Z0 : dig (X ++ Z0) = (dig X + dig Z0)%nat.
+Proof. induction X as [|[] X IH]; cbn [app dig]; lia. Qed.
+Lemma dig_repTp k : dig (repeat Tp k) = 0%nat.
+Proof. induction k; cbn; auto. Qed.
+Lemma dig_dt d : dig (dt d) = 1%nat.
+Proof. destruct d as [|k]; cbn [dt]; [reflexivity|]. rewrite dig_app, dig_repTp. reflexivity. Qed.
+Lemma dig_enc D : dig (enc D) = length D.
+Proof. induction D as [|d D IH]; [reflexivity|]. cbn [enc length]. rewrite dig_app, dig_dt, IH. reflexivity. Qed.
+Lemma qf_pw X q e : qf X (q, e) = (q + cntZ X + e * fst (pw X), e * snd (pw X)).
 Proof.
-  induction X as [|x X IH]; intros q e.
+  unfold cntZ. induction X as [|x X IH].
   - cbn. f_equal; ring.
-  - change (qf (x :: X) (q, e)) with (qstep x (qf X (q, e))).
-    change (qf (x :: X) (0%Z, 0%Z)) with (qstep x (qf X (0%Z, 0%Z))).
-    change (qf (x :: X) (0%Z, 1%Z)) with (qstep x (qf X (0%Z, 1%Z))).
-    rewrite (IH q e), (IH 0%Z 0%Z), (IH 0%Z 1%Z).
-    destruct x; cbn [qstep fst snd]; f_equal; ring.
+  - change (qf (x :: X) (q, e)) with (qstep x (qf X (q, e))). rewrite IH. cbn [pw dig rl].
+    destruct (pw X) as [v w]. cbn [fst snd].
+    destruct x; cbn [qstep fst snd rtl]; rewrite ?Nat2Z.inj_add, ?Nat2Z.inj_succ; f_equal; ring.
 Qed.
-Lemma rl_qf0 X : Z.of_nat (rl X) = (fst (qf X (0%Z, 0%Z)) + 3 * Z.of_nat (ndig X))%Z.
-Proof.
-  induction X as [|x X IH]; [reflexivity|].
-  change (qf (x :: X) (0%Z, 0%Z)) with (qstep x (qf X (0%Z, 0%Z))).
-  rewrite (qf_lin X 0%Z 0%Z). rewrite (qf_lin X 0%Z 0%Z) in IH.
-  destruct x; cbn [qstep fst snd rl rtl ndig] in *; rewrite ?Nat2Z.inj_add, ?Nat2Z.inj_succ in *; lia.
-Qed.
-Lemma ndig_enc D : ndig (enc D) = length D.
-Proof.
-  induction D as [|d D IH]; [reflexivity|]. cbn [enc length].
-  assert (H : forall Y, ndig (dt d ++ Y) = S (ndig Y)).
-  { intro Y. destruct d; [reflexivity|]. cbn [dt]. rewrite <- app_assoc.
-    induction d; [reflexivity|]. cbn [repeat app ndig]. exact IHd. }
-  rewrite H, IH. reflexivity.
-Qed.
-Lemma qf_g0 g : qf (dgt g ++ [T0]) (0%Z, 1%Z) = ((- 3 * Z.of_nat g)%Z, 4%Z).
-Proof.
-  destruct g as [|g]; [reflexivity|]. cbn [dgt]. rewrite <- app_assoc. cbn [app].
-  induction g as [|g IH]; [reflexivity|].
-  cbn [repeat app]. change (qf (Tp :: repeat Tp g ++ [T1; T0]) (0%Z, 1%Z))
-    with (qstep Tp (qf (repeat Tp g ++ [T1; T0]) (0%Z, 1%Z))). rewrite IH. cbn [qstep]. f_equal. lia.
-Qed.
-Lemma fstQ_g0 X g T : T = tE \/ T = t1 ->
-  fst (QT (X ++ dgt g ++ [T0]) T) = (4 * fst (QT X T) - 3 * fst (qf X (0%Z, 0%Z)) - 3 * Z.of_nat g)%Z.
-Proof.
-  intros HT. unfold QT. rewrite (pT_01 T HT), qf_app, qf_g0, (qf_lin X). cbn [fst]. ring.
-Qed.
-Lemma rl_dgt g : rl (dgt g) = 3 + g.
-Proof.
-  destruct g as [|g]; [reflexivity|]. cbn [dgt]. rewrite rl_app, rl_rep. cbn [rl rtl]. lia.
-Qed.
+Local Open Scope nat_scope.
 Lemma dg_len' w : length (dg w) = 2 * length w.
 Proof. induction w as [|x w IH]; [reflexivity|]. cbn [dg]. rewrite length_app, IH. destruct x; cbn; lia. Qed.
 Definition Q0 (F : fam) : Z := fst (QT (fst (encF F 0)) (snd (encF F 0))).
@@ -82,26 +67,6 @@ Definition mdig (F : fam) : nat :=
 Definition beta (F : fam) : Z :=
   (4 * Q0 F - Q0 (up F) + Z.of_nat (cellsF (up F) 0) - 4 * Z.of_nat (cellsF F 0) + 9 * Z.of_nat (mdig F)
    + 3 * Z.of_nat (tlen (snd (encF F 0))) - 6)%Z.
-Theorem kappa_ident_gen F X g : (exists P T, (F = FE P T \/ F = FO P T) /\ (T = tE \/ T = t1)) ->
-  ndig X = mdig F ->
-  let T := snd (encF F 0) in
-  Ul (up F) (X ++ dgt g ++ [T0]) T = (4 * Ul F X T + beta F - 4 * Z.of_nat g)%Z.
-Proof.
-  intros (P & T0' & HF & HT) Hn T.
-  assert (HT' : T = T0') by (unfold T; destruct HF as [-> | ->]; reflexivity).
-  rewrite <- HT' in HT.
-  unfold Ul, beta. fold T. rewrite (fstQ_g0 X g T HT).
-  pose proof (rl_qf0 X) as H1. rewrite Hn in H1.
-  rewrite !Nat2Z.inj_add, rl_app, rl_app, rl_dgt. cbn [rl rtl].
-  rewrite !Nat2Z.inj_add. lia.
-Qed.
-Corollary kappa_ident_t1 F X : (exists P, F = FE P t1 \/ F = FO P t1) -> ndig X = mdig F ->
-  Ul (up F) (X ++ [T0; T0]) t1 = (4 * Ul F X t1 + beta F)%Z.
-Proof.
-  intros [P HF] Hn. pose proof (kappa_ident_gen F X 0 ltac:(exists P, t1; split; [exact HF | right; reflexivity]) Hn) as H.
-  cbn zeta in H. replace (snd (encF F 0)) with t1 in H by (destruct HF as [-> | ->]; reflexivity).
-  cbn [dgt app] in H. rewrite H. lia.
-Qed.
 Lemma dsum_app A B : dsum (A ++ B) = dsum A + dsum B.
 Proof. induction A as [|a A IH]; [reflexivity|]. cbn [app dsum]. rewrite IH. lia. Qed.
 Definition SW (p : nat) : nat := dsum (dg (blk p (Lp p - 1))).
@@ -143,6 +108,42 @@ Definition e (p : nat) : Z := (Z.of_nat (SW p) - Z.of_nat p)%Z.
 Definition delta (p : nat) : Z := (2 + Z.of_nat (SW (S p)) - Z.of_nat (SW p))%Z.
 Lemma pow4_pow2 n : (4 ^ Z.of_nat n = 2 ^ (2 * Z.of_nat n))%Z.
 Proof. rewrite Z.pow_mul_r by lia. reflexivity. Qed.
+Lemma cells_FO0 P T : cellsF (FO P T) 0 = (6 * P + 9 + 4 + SW P + tlen T)%nat.
+Proof. rewrite cellsF_dsum. cbn [phiF fst snd]. rewrite len_phiO, dsum_phiO0. lia. Qed.
+Lemma six_Lp_power p : (6 * Z.of_nat (Lp p) = 2 ^ Z.of_nat (2 * p + 3) - 2)%Z.
+Proof.
+  pose proof (Lp_Z p) as L. rewrite pow4_pow2 in L.
+  replace (Z.of_nat (2 * p + 3)) with (2 * Z.of_nat (S p) + 1)%Z by lia.
+  rewrite Z.pow_add_r by lia. lia.
+Qed.
+Lemma odd_cells p T s : T = tE \/ T = t1 -> s <= 2 * Lp p ->
+  (Ul (FO p T) (enc (phiO p s)) T + Z.of_nat (cellsF (FO p T) s) =
+   3 * Z.of_nat s + Z.of_nat (cellsF (FO p T) 0))%Z.
+Proof.
+  intros HT Hs. pose proof (Ul_phi (FO p T) s HT Hs) as U.
+  unfold encF, phiF in U. cbn [fst snd] in U. rewrite U.
+  pose proof (usedF_eq (FO p T) s s HT Hs (le_n _)) as C. rewrite Nat.sub_diag in C. lia.
+Qed.
+(* Each round below the top index reduces credit plus occupied cells
+   by three. Express the constant using the next level's initial size
+   so both stages of the shed have the same reference point. *)
+Lemma odd_balance p T s : T = tE \/ T = t1 -> s <= 2 * Lp p ->
+  (Ul (FO p T) (enc (phiO p s)) T + Z.of_nat (cellsF (FO p T) s) + 3 * Z.of_nat (2 * Lp p - s) + 6 =
+   2 ^ Z.of_nat (2 * p + 3) - delta p + Z.of_nat (cellsF (FO (S p) T) 0))%Z.
+Proof.
+  intros HT Hs. rewrite (odd_cells p T s HT Hs), !cells_FO0. unfold delta.
+  pose proof (six_Lp_power p). lia.
+Qed.
+Lemma shed_top p T : T = tE \/ T = t1 ->
+  (Ul (FO p T) (enc (phiO p (2 * Lp p - 1))) T = 2 ^ Z.of_nat (2 * p + 3) - delta p)%Z.
+Proof.
+  intro HT. pose proof (Lp_pos p).
+  pose proof (odd_balance p T (2 * Lp p - 1) HT ltac:(lia)) as B.
+  destruct (shed_out_split p) as (Y & HY1 & HY2).
+  pose proof (roundT_cells _ _ _ _ _ (shedO (S p) T)) as C.
+  unfold cellsF, encF, phiF in B. cbn [fst snd] in B. rewrite <- HY2 in B. rewrite HY1 in C.
+  cbn [rl rtl] in B, C. rewrite <- HY2. lia.
+Qed.
 Theorem shed_margin p T G l0 n r : T = tE \/ T = t1 -> 1 <= p ->
   exists c,
     cfgR l0 n (enc (phiO (S p) 0)) (tc T *> [S0]^^(c + G) *> r) -[tm]->+
@@ -158,22 +159,7 @@ Proof.
   - rewrite <- HY2 in Hc. eapply progress_trans.
     + exact (shedO_machine (S p) T l0 n ([S0]^^(c + G) *> r)).
     + rewrite HY1, zeros_add. exact (shedT_sound l0 (3 + n) Y _ T T c ([S0]^^G *> r) Hc).
-  - rewrite (Ul_round (FO p T) _ _ _ _ _ Hc).
-    pose proof (Ul_phi (FO p T) (2 * Lp p - 1) ltac:(cbn; exact HT) ltac:(cbn [maxS]; lia)) as H1.
-    unfold encF, phiF in H1. cbn [fst snd] in H1. rewrite H1.
-    pose proof (usedF_eq (FO p T) (2 * Lp p - 1) (2 * Lp p - 1) ltac:(cbn; exact HT) ltac:(cbn [maxS]; lia) (le_n _)) as E.
-    replace (2 * Lp p - 1 - (2 * Lp p - 1)) with 0 in E by lia.
-    rewrite !cellsF_dsum in E. cbn [phiF fst snd] in E. rewrite !len_phiO, dsum_phiO0 in E.
-    assert (Hd : dsum (phiO p (2 * Lp p - 1)) + 1 = 2 + SW (S p)).
-    { unfold phiO. replace (2 * Lp p - 1 =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
-      replace (2 * Lp p - 1 <=? Lp p) with false by (symmetry; apply Nat.leb_gt; lia).
-      replace (2 * Lp p - 1 - Lp p - 1) with (Lp p - (1 + 1)) by lia.
-      change (SW (S p)) with (SW (1 + p)). rewrite (SW_arun 1 p) by lia. cbn [dsum]. rewrite dsum_app. cbn [dsum]. lia. }
-    pose proof (Lp_Z p) as L. rewrite pow4_pow2 in L.
-    replace (2 * Z.of_nat (S p))%Z with (Z.of_nat (2 * p + 3) - 1)%Z in L by lia.
-    replace (2 ^ Z.of_nat (2 * p + 3))%Z with (2 * 2 ^ (Z.of_nat (2 * p + 3) - 1))%Z
-      by (rewrite <- Z.pow_succ_r by lia; f_equal; lia).
-    unfold delta. lia.
+  - rewrite (Ul_round (FO p T) _ _ _ _ _ Hc), (shed_top p T HT). lia.
 Qed.
 Theorem cA_eq_cB p T : T = tE \/ T = t1 ->
   (delta (S p) - beta (FO (S p) T) = 4 * delta p - beta (FO p T))%Z /\

@@ -35,7 +35,9 @@ its session logs and a tag set when it stopped; and an agent that directs others
 **The numbers above and the next paragraph are about the first release (v1.0.0).** Afterwards separate Claude Opus 5.6 sessions, with subagents, shortened
 the proof, replaced computed parts by general laws, merged the files and made the build faster.
 Astra 6.3 in Codex and its subagents continued this work in December 2026. They shortened the opening,
-unified the arguments for reading rows and moved the induction to the first recurring contact.
+unified the arguments for reading rows and moved the induction to the first recurring contact (v1.2.0).
+For v1.3.0, Kimi K3.1 Pro (Moonshot AI) first shared repeated proofs and removed unused ones (28 December, 46 commits).
+Astra 6.3 then replaced separate arguments for different stacks and visits by common ones (28 to 30 December, 364 commits).
 
 **Where the files of the first release come from**, by the date a file of that name first appeared: about 3,300 of the 8,749 files date from the days when Astra was the
 only agent committing to the proof, about 800 are older, and about 4,700 are later. Many of the later ones are copies or shortened versions of

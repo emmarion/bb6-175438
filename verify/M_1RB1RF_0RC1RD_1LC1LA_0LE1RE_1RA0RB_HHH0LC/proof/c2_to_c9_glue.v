@@ -1,4 +1,4 @@
-(* 5 former files, each a module of its old name. *)
+(* 3 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List Lia.
 From BusyCoq Require BB62 Helper TM.
@@ -7,69 +7,13 @@ From L3 Require lin3k_phi.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 
-Module lin3s_coll.
-Import lin3r_rules.
-Lemma j1_te_g0 : forall l r, l <* <[0;1;1;0] {{B}}> [1;1;1;1;1;1;1;0;1;1;1] *> r -[tm]->* l <* <[0;1;1;0;1;1;0;1;1;0;0] {{B}}> [0;1;1;1] *> r.
-Proof. intros l r. es' & l r. Qed.
-Lemma j1_te_g1 : forall l r, l <* <[0;1;1;0] {{B}}> [0;1;1;1;1;1;1;1;0;1;1;1] *> r -[tm]->* l <* <[0;1;1;0;1;1;1;0;1;1;0;0] {{B}}> [0;1;1;1] *> r.
-Proof. intros l r. es' & l r. Qed.
-Lemma j1_te_g2 : forall l r, l <* <[0;1;1;0] {{B}}> [0;0;1;1;1;1;1;1;1;0;1;1;1] *> r -[tm]->* l <* <[1;0;1;1;1;0;1;1;0;1;1;0;0] {{B}}> [0;1;1;1] *> r.
-Proof. intros l r. es' & l r. Qed.
-Lemma j1_te_g3 : forall l r, l <* <[0;1;1;0] {{B}}> [0;0;0;1;1;1;1;1;1;1;0;1;1;1] *> r -[tm]->* l <* <[1;0;1;1;1;0;1;1;1;0;1;1;0;0] {{B}}> [0;1;1;1] *> r.
-Proof. intros l r. es' & l r. Qed.
-Lemma j1_t1_g1 : forall l r, l <* <[0;1;1;0] {{B}}> [1;0;1;1;1;1;1;1;1;0;1;1;1] *> r -[tm]->* l <* <[0;1;1;0;0;1;1;1;0;1;1;0;0] {{B}}> [0;1;1;1] *> r.
-Proof. intros l r. es' & l r. Qed.
-Lemma j1_t1_g3 : forall l r, l <* <[0;1;1;0] {{B}}> [1;0;0;0;1;1;1;1;1;1;1;0;1;1;1] *> r -[tm]->* l <* <[1;0;1;1;1;0;0;1;1;1;0;1;1;0;0] {{B}}> [0;1;1;1] *> r.
-Proof. intros l r. es' & l r. Qed.
-Lemma j1_t11_g2 : forall l r, l <* <[0;1;1;0] {{B}}> [1;1;0;0;1;1;1;1;1;1;1;0;1;1;1] *> r -[tm]->* l <* <[0;1;1;0;1;1;1;1;1;1;0;1;1;0;0] {{B}}> [0;1;1;1] *> r.
-Proof. intros l r. es' & l r. Qed.
-Lemma j1_t11_g3 : forall l r, l <* <[0;1;1;0] {{B}}> [1;1;0;0;0;1;1;1;1;1;1;1;0;1;1;1] *> r -[tm]->* l <* <[0;1;1;0;1;1;1;1;1;1;1;0;1;1;0;0] {{B}}> [0;1;1;1] *> r.
-Proof. intros l r. es' & l r. Qed.
-Lemma j1_t011_g2 : forall l r, l <* <[0;1;1;0] {{B}}> [0;1;1;0;0;1;1;1;1;1;1;1;0;1;1;1] *> r -[tm]->* l <* <[0;1;1;0;1;1;1;1;1;1;1;0;1;1;0;0] {{B}}> [0;1;1;1] *> r.
-Proof. intros l r. es' & l r. Qed.
-Lemma j1_t011_g3 : forall l r, l <* <[0;1;1;0] {{B}}> [0;1;1;0;0;0;1;1;1;1;1;1;1;0;1;1;1] *> r -[tm]->* l <* <[0;1;1;0;1;1;1;1;1;1;1;1;0;1;1;0;0] {{B}}> [0;1;1;1] *> r.
-Proof. intros l r. es' & l r. Qed.
-Lemma j1_t0011_g2 : forall l r, l <* <[0;1;1;0] {{B}}> [0;0;1;1;0;0;1;1;1;1;1;1;1;0;1;1;1] *> r -[tm]->* l <* <[1;0;1;1;1;0;1;1;1;1;1;1;0;1;1;0;0] {{B}}> [0;1;1;1] *> r.
-Proof. intros l r. es' & l r. Qed.
-Lemma j1_t0011_g3 : forall l r, l <* <[0;1;1;0] {{B}}> [0;0;1;1;0;0;0;1;1;1;1;1;1;1;0;1;1;1] *> r -[tm]->* l <* <[1;0;1;1;1;0;1;1;1;1;1;1;1;0;1;1;0;0] {{B}}> [0;1;1;1] *> r.
-Proof. intros l r. es' & l r. Qed.
-End lin3s_coll.
-
-Module lin3s_collision.
-Import lin3r_rules lin3r_round lin3s_frame.
-Lemma arrive l0 n W s K R : psweep [3] W = Some (2 :: s :: K) ->
-  cfgr l0 n (Tp :: T1 :: W) R -[tm]->+ (ls (base l0 (3 + n)) K <* [1]^^s) <* <[0;1;1;0] {{B}}> R.
-Proof.
-  intro H. pose proof (round_reach_end W _ l0 n R H) as H1. unfold CBr in H1. cbn [ls rs lpow app Str_app] in H1 |- *.
-  exact H1.
-Qed.
-End lin3s_collision.
-
 Module lin3c2_coll.
 Import lin3r_rules lin3r_round lin3t_round.
 Definition D7 (V : list rt) (r : side) : side := [1;1;1;1;1;1;1] *> rs V r.
-Lemma walk_sPO K : forall W Y, walk K W = Some Y -> sPO W -> sPO Y.
-Proof.
-  induction K as [|t K IH]; intros W Y H HS; cbn [walk] in H.
-  - inversion H; subst; exact HS.
-  - destruct (2 <=? t); [|discriminate]. destruct (nz W); [|discriminate]. cbn in H.
-    apply (IH _ _ H). apply rep_sPO.
-Qed.
 Theorem dsweep_sound V Td Y T' c l R : dsweep V Td = Some (Y, T', c) ->
   CBr l [] V (tc Td *> [0]^^c *> R) -[tm]->* CHr l [] Y (tc T' *> R) /\ sPO Y.
 Proof.
-  intro H. unfold dsweep in H.
-  destruct (sweepE [] V) as [K W' | K |] eqn:Hs; [| |discriminate].
-  - destruct (walk K W') as [Y'|] eqn:Hw; [|discriminate]. inversion H; subst.
-    destruct (sweepE_turn V [] K W' l (tc T' *> [0]^^0 *> R) Hs) as [H1 H2].
-    split; [|exact (walk_sPO _ _ _ Hw H2)].
-    eapply evstep_trans; [exact H1|]. apply (walk_soundr _ _ _ _ _ Hw H2).
-  - destruct (endT K Td) as [[[[K' W'] T''] c']|] eqn:He; [|discriminate].
-    destruct (walk K' W') as [Y'|] eqn:Hw; [|discriminate]. inversion H; subst.
-    destruct (endT_sound _ _ _ _ _ _ l R He) as [H1 H2].
-    split; [|exact (walk_sPO _ _ _ Hw H2)].
-    eapply evstep_trans; [apply (sweepE_end V [] K _ _ Hs)|].
-    eapply evstep_trans; [exact H1|]. apply (walk_soundr _ _ _ _ _ Hw H2).
+  exact (rest_sound [] V Td Y T' c l R).
 Qed.
 Theorem child_birth l0 n V Td Y T' c R : dsweep V Td = Some (Y, T', c) ->
   base l0 n {{B}}> rs V (tc Td *> [0]^^c *> R) -[tm]->* cfgR l0 n Y (tc T' *> R).
@@ -100,19 +44,7 @@ Lemma j1_c7 k : forall l r,
   l <* <[0;1;1;0] {{B}}> tc (c7T k) *> [0]^^(c7g k) *> [1;1;1;1;1;1;1;0;1;1;1] *> r -[tm]->*
   base (l <* rev (c7P k)) 2 {{B}}> [0;1;1;1] *> r.
 Proof.
-  intros l r. destruct k.
-  - exact (lin3s_coll.j1_te_g0 l r).
-  - exact (lin3s_coll.j1_te_g1 l r).
-  - exact (lin3s_coll.j1_te_g2 l r).
-  - exact (lin3s_coll.j1_te_g3 l r).
-  - exact (lin3s_coll.j1_t1_g1 l r).
-  - exact (lin3s_coll.j1_t1_g3 l r).
-  - exact (lin3s_coll.j1_t11_g2 l r).
-  - exact (lin3s_coll.j1_t11_g3 l r).
-  - exact (lin3s_coll.j1_t011_g2 l r).
-  - exact (lin3s_coll.j1_t011_g3 l r).
-  - exact (lin3s_coll.j1_t0011_g2 l r).
-  - exact (lin3s_coll.j1_t0011_g3 l r).
+  intros l r. destruct k; cbv [tc c7T c7g c7P base rev app lpow Str_app]; es' & l r.
 Qed.
 Theorem coll7_gen k l V1 Td Y T' c R : dsweep (T1 :: V1) Td = Some (Y, T', c) ->
   l <* <[0;1;1;0] {{B}}> tc (c7T k) *> [0]^^(c7g k) *> D7 (T1 :: V1) (tc Td *> [0]^^c *> R) -[tm]->*
@@ -125,18 +57,16 @@ Qed.
 Definition parentL (l0 : side) (n s : nat) (K : list nat) : side := ls (base l0 (3 + n)) K <* [1]^^s.
 Lemma arrive' l0 n W s K R : lin3s_frame.psweep [3] W = Some (2 :: s :: K) ->
   cfgR l0 n (Tp :: T1 :: W) R -[tm]->+ parentL l0 n s K <* <[0;1;1;0] {{B}}> R.
-Proof. intro H. exact (lin3s_collision.arrive l0 n W s K R H). Qed.
+Proof.
+  intro H. eapply progress_evstep_trans; [apply st_gadgetr|].
+  exact (sweepE_end _ _ _ _ _ (lin3s_frame.psweep_end W _ _ H)).
+Qed.
 Theorem lin3c2_coll7 k l0 n W s K V1 Td Y T' c R : lin3s_frame.psweep [3] W = Some (2 :: s :: K) ->
   dsweep (T1 :: V1) Td = Some (Y, T', c) ->
   cfgR l0 n (Tp :: T1 :: W) (tc (c7T k) *> [0]^^(c7g k) *> D7 (T1 :: V1) (tc Td *> [0]^^c *> R)) -[tm]->+
   cfgR (parentL l0 n s K <* rev (c7P k)) 2 Y (tc T' *> R).
 Proof.
   intros H1 H2. eapply progress_evstep_trans; [apply (arrive' _ _ _ _ _ _ H1)|]. apply coll7_gen. exact H2.
-Qed.
-Lemma walk_app K1 : forall K2 W, walk (K1 ++ K2) W = match walk K1 W with Some Y => walk K2 Y | None => None end.
-Proof.
-  induction K1 as [|t K1 IH]; intros K2 W; cbn [app walk]; [reflexivity|].
-  destruct ((2 <=? t) && nz W); [apply IH | reflexivity].
 Qed.
 End lin3c2_coll.
 

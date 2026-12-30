@@ -26,21 +26,6 @@ Proof.
   change (qstep x (qf C (shiftq d p)) = shiftq d (qstep x (qf C p))).
   rewrite IH. apply qstep_shift.
 Qed.
-Definition rel (A B : list rt) (d : Z) := forall q e, qf A (q, e) = shiftq d (qf B (q, e)).
-Lemma loc C A B E d p : rel A B d -> qf (C ++ A ++ E) p = shiftq d (qf (C ++ B ++ E) p).
-Proof.
-  intro H. rewrite !qf_app. destruct (qf E p) as [q e]. rewrite H. apply qf_shift.
-Qed.
-Ltac relt := intros q e; unfold shiftq, qf; cbn [fold_right qstep fst snd]; f_equal; ring.
-Lemma r_PZ : rel [Tp; T0] [T1] 0.                           Proof. relt. Qed.
-Lemma r_turn3 : rel [T0; T0] [T1; Tp; T1] (-3).             Proof. relt. Qed.
-Lemma r_turn4 : rel [T1; T0] [Tp; T1; Tp; T1] (-3).         Proof. relt. Qed.
-Lemma r_turn3p : rel [T0] [T1; Tp; Tp] (-3).                Proof. relt. Qed.
-Lemma r_turn4p : rel [T1] [Tp; T1; Tp; Tp] (-3).            Proof. relt. Qed.
-Lemma r_merge2 : rel [T1; T1; T0] [T0; T0; Tp; T1] 0.       Proof. relt. Qed.
-Lemma r_merge3 : rel [Tp; T1; T1; T0] [T1; T0; Tp; T1] 0.   Proof. relt. Qed.
-Lemma r_merge2p : rel [T1; T1] [T0; T0; Tp; Tp] 0.          Proof. relt. Qed.
-Lemma r_merge3p : rel [Tp; T1; T1] [T1; T0; Tp; Tp] 0.      Proof. relt. Qed.
 Local Open Scope nat_scope.
 Definition Dt (t : nat) : list rt := if t =? 2 then [T0] else repeat Tp (t - 3) ++ [T1].
 Fixpoint dec (K : list nat) : list rt := match K with [] => [] | t :: K' => dec K' ++ Dt t end.
@@ -61,12 +46,6 @@ Proof.
 Qed.
 Lemma dec_cons t K : dec (t :: K) = dec K ++ Dt t.
 Proof. reflexivity. Qed.
-Ltac lhs X := match goal with |- qf ?A _ = _ => replace A with X end.
-Ltac rhs X := match goal with |- _ = shiftq _ (qf ?A _) => replace A with X end.
-Ltac lnorm := repeat (rewrite dec_cons || rewrite Dt3k || rewrite Dt4k); cbn [tl0 repeat app Dt Nat.eqb];
-  repeat rewrite <- app_assoc; cbn [app]; try reflexivity.
-Lemma shift0 x : shiftq 0 x = x.
-Proof. destruct x; unfold shiftq; cbn; rewrite Z.add_0_r; reflexivity. Qed.
 Lemma scases s : 2 <= s -> s = 2 \/ exists k, s = 3 + k.
 Proof. intro H. destruct (Nat.eq_dec s 2) as [->|]; [auto|]. right. exists (s - 3). lia. Qed.
 Lemma leb3 k : (3 <=? 4 + k) = true.  Proof. apply Nat.leb_le; lia. Qed.
@@ -231,28 +210,23 @@ Definition endT (K : list nat) (T : tailT) : option (list nat * list rt * tailT 
     | [] => None
     end
   end.
-Definition roundT (X : list rt) (T : tailT) : option (list rt * tailT * nat) :=
-  match X with
-  | Tp :: T1 :: W =>
-    match sweepE [3] W with
-    | Turn K W' => match walk K W' with Some Y => Some (Y, T, 0%nat) | None => None end
-    | End K => match endT K T with
-               | Some (K', W', T', c) => match walk K' W' with Some Y => Some (Y, T', c) | None => None end
-               | None => None
-               end
-    | Fail => None
-    end
-  | _ => None
-  end.
-Definition dsweep (V : list rt) (Td : tailT) : option (list rt * tailT * nat) :=
-  match sweepE [] V with
-  | Turn K W' => match walk K W' with Some Y => Some (Y, Td, 0%nat) | None => None end
-  | End K => match endT K Td with
-             | Some (K', W', T', c) => match walk K' W' with Some Y => Some (Y, T', c) | None => None end
-             | None => None
-             end
+(* rest is the common continuation after entering with a stack.
+   roundT starts it with [3] and dsweep with the empty stack. *)
+Definition rest (K : list nat) (W : list rt) (T : tailT) : option (list rt * tailT * nat) :=
+  match sweepE K W with
+  | Turn K' W' => match walk K' W' with Some Y => Some (Y, T, 0%nat) | None => None end
+  | End K' => match endT K' T with
+              | Some (K'', W', T', c) => match walk K'' W' with Some Y => Some (Y, T', c) | None => None end
+              | None => None
+              end
   | Fail => None
   end.
+Definition roundT (X : list rt) (T : tailT) : option (list rt * tailT * nat) :=
+  match X with
+  | Tp :: T1 :: W => rest [3] W T
+  | _ => None
+  end.
+Definition dsweep (V : list rt) (Td : tailT) := rest [] V Td.
 Definition sPO (W : list rt) := exists W'', W = T1 :: W'' \/ W = Tp :: W''.
 Lemma rep_sPO m W : sPO (repeat Tp m ++ T1 :: W).
 Proof. destruct m; cbn; eexists; eauto. Qed.
@@ -271,68 +245,62 @@ Proof.
     eapply evstep_trans; [apply st_turnr; [apply sPO_ne | apply sPO_nz]; exact HS|].
     apply IH; [exact H | apply rep_sPO].
 Qed.
-Lemma sweepE_sound_aux n : forall W, length W <= n -> forall K l r,
-  (forall K' W', sweepE K W = Turn K' W' -> CBr l K W r -[tm]->* CHr l K' W' r /\ sPO W') /\
-  (forall K', sweepE K W = End K' -> CBr l K W r -[tm]->* CBr l K' [] r).
+(* A sweep either finishes with the invariant on the final stack,
+   or reaches a turn with the invariant just before the turn. At that
+   point Tp and T1 begin with the same cell. Removing it leaves tl0 X. *)
+Definition swept (P : list nat -> list rt -> Prop) result :=
+  match result with
+  | End K => P K []
+  | Turn K Y => exists m X, sPO X /\ Y = repeat Tp m ++ T1 :: tl0 X /\ P ((3+m)::K) (Tp::X)
+  | Fail => True
+  end.
+
+Lemma sweepE_preserves (P : list nat -> list rt -> Prop) :
+  (forall K W, P K (T0::W) -> P (2::K) W) ->
+  (forall K W, P K (T1::W) -> P (3::K) W) ->
+  (forall K W, P K (Tp::T0::W) -> P (3::K) W) ->
+  (forall K s X, sPO X -> P (2::s::K) (Tp::X) -> P (3::S s::K) (tl0 X)) ->
+  forall W K, P K W -> swept P (sweepE K W).
 Proof.
-  induction n as [|n IH]; intros W Hlen K l r.
-  - destruct W; [|cbn in Hlen; lia]. cbn [sweepE]. split; [intros K' W' H; discriminate | intros K' H; inversion H; subst; apply evstep_refl].
-  - destruct W as [|x W].
-    + cbn [sweepE]. split; [intros K' W' H; discriminate | intros K' H; inversion H; subst; apply evstep_refl].
-    + assert (IHW : forall K, (forall K' W', sweepE K W = Turn K' W' -> CBr l K W r -[tm]->* CHr l K' W' r /\ sPO W') /\
-                              (forall K', sweepE K W = End K' -> CBr l K W r -[tm]->* CBr l K' [] r))
-        by (intro; apply IH; cbn in Hlen; lia).
-      destruct x.
-      * destruct W as [|y W]; [cbn [sweepE]; split; intros; discriminate|].
-        assert (IHW2 : forall K, (forall K' W', sweepE K W = Turn K' W' -> CBr l K W r -[tm]->* CHr l K' W' r /\ sPO W') /\
-                              (forall K', sweepE K W = End K' -> CBr l K W r -[tm]->* CBr l K' [] r))
-          by (intro; apply IH; cbn in Hlen; lia).
-        destruct y.
-        --  cbn [sweepE]. destruct K as [|t K]; [split; intros; discriminate|].
-           destruct (3 <=? t) eqn:H3.
-           ++ apply Nat.leb_le in H3. split; [intros K' W' H' | intros K' H'; discriminate].
-              inversion H'; subst. split; [|apply rep_sPO].
-              replace t with (3 + (t - 3)) at 1 by lia.
-              apply (st_turnr l K' (t - 3) (Tp :: W) r); [discriminate | reflexivity].
-           ++ destruct (t =? 2) eqn:H2; [|split; intros; discriminate]. apply Nat.eqb_eq in H2; subst.
-              destruct K as [|s K]; [split; intros; discriminate|].
-              destruct (IHW2 (3 :: S s :: K)) as [IT IE]. split.
-              ** intros K' W' H. destruct (IT K' W' H) as [IT1 IT2]. split; [|exact IT2].
-                 eapply evstep_trans; [apply (st_merger l K s (Tp :: W) r); [discriminate | reflexivity]|]. exact IT1.
-              ** intros K' H. eapply evstep_trans; [apply (st_merger l K s (Tp :: W) r); [discriminate | reflexivity]|]. apply IE; exact H.
-        --  cbn [sweepE]. rewrite st_PT0r. destruct (IHW2 (3 :: K)) as [IT IE]. split.
-           ++ intros K' W' H. destruct (IT K' W' H) as [IT1 IT2]. split; [|exact IT2].
-              eapply evstep_trans; [apply st_T1r|]. exact IT1.
-           ++ intros K' H. eapply evstep_trans; [apply st_T1r|]. apply IE; exact H.
-        --  cbn [sweepE]. destruct K as [|t K]; [split; intros; discriminate|].
-           destruct (3 <=? t) eqn:H3.
-           ++ apply Nat.leb_le in H3. split; [intros K' W' H' | intros K' H'; discriminate].
-              inversion H'; subst. split; [|apply rep_sPO].
-              replace t with (3 + (t - 3)) at 1 by lia.
-              apply (st_turnr l K' (t - 3) (T1 :: W) r); [discriminate | reflexivity].
-           ++ destruct (t =? 2) eqn:H2; [|split; intros; discriminate]. apply Nat.eqb_eq in H2; subst.
-              destruct K as [|s K]; [split; intros; discriminate|].
-              destruct (IHW2 (2 :: 3 :: S s :: K)) as [IT IE].
-              assert (Hm : CBr l (2 :: s :: K) (Tp :: T1 :: W) r -[tm]->* CBr l (2 :: 3 :: S s :: K) W r).
-              { eapply evstep_trans; [apply (st_merger l K s (T1 :: W) r); [discriminate | reflexivity]|].
-                cbn [tl0]. apply st_T0r. }
-              split.
-              ** intros K' W' H. destruct (IT K' W' H) as [IT1 IT2]. split; [|exact IT2].
-                 eapply evstep_trans; [exact Hm|]. exact IT1.
-              ** intros K' H. eapply evstep_trans; [exact Hm|]. apply IE; exact H.
-      * cbn [sweepE]. destruct (IHW (2 :: K)) as [IT IE]. split.
-        -- intros K' W' H. destruct (IT K' W' H) as [IT1 IT2]. split; [|exact IT2].
-           eapply evstep_trans; [apply st_T0r|]. exact IT1.
-        -- intros K' H. eapply evstep_trans; [apply st_T0r|]. apply IE; exact H.
-      * cbn [sweepE]. destruct (IHW (3 :: K)) as [IT IE]. split.
-        -- intros K' W' H. destruct (IT K' W' H) as [IT1 IT2]. split; [|exact IT2].
-           eapply evstep_trans; [apply st_T1r|]. exact IT1.
-        -- intros K' H. eapply evstep_trans; [apply st_T1r|]. apply IE; exact H.
+  intros Zero One Pair Merge. fix IH 1. intros [|[] W] K H.
+  - exact H.
+  - destruct W as [|[] W]; [exact I| |exact (IH W _ (Pair K W H))|].
+    + destruct K as [|[|[|[|m]]] K]; try exact I.
+      * destruct K as [|s K]; [exact I|].
+        assert (HX : sPO (Tp::W)) by (exists W; right; reflexivity).
+        exact (IH W _ (Merge K s _ HX H)).
+      * exists m,(Tp::W). split; [eexists; right; reflexivity|].
+        split; [cbn; rewrite Nat.sub_0_r; reflexivity|exact H].
+    + destruct K as [|[|[|[|m]]] K]; try exact I.
+      * destruct K as [|s K]; [exact I|].
+        assert (HX : sPO (T1::W)) by (exists W; left; reflexivity).
+        (* After the merge, the remaining cell of T1 is a zero. *)
+        apply (IH W). apply Zero. exact (Merge K s _ HX H).
+      * exists m,(T1::W). split; [eexists; left; reflexivity|].
+        split; [cbn; rewrite Nat.sub_0_r; reflexivity|exact H].
+  - exact (IH W _ (Zero K W H)).
+  - exact (IH W _ (One K W H)).
+Qed.
+
+Lemma sweepE_sound W K l r :
+  swept (fun L X => CBr l K W r -[tm]->* CBr l L X r) (sweepE K W).
+Proof.
+  apply sweepE_preserves.
+  - intros L X H. eapply evstep_trans; [exact H|apply st_T0r].
+  - intros L X H. eapply evstep_trans; [exact H|apply st_T1r].
+  - intros L X H. rewrite st_PT0r in H. eapply evstep_trans; [exact H|apply st_T1r].
+  - intros L s X HX H. eapply evstep_trans; [exact H|].
+    apply st_merger; [apply sPO_ne|apply sPO_nz]; exact HX.
+  - apply evstep_refl.
 Qed.
 Lemma sweepE_turn W K K' W' l r : sweepE K W = Turn K' W' -> CBr l K W r -[tm]->* CHr l K' W' r /\ sPO W'.
-Proof. apply (sweepE_sound_aux (length W) W (le_n _) K l r). Qed.
+Proof.
+  intro E. pose proof (sweepE_sound W K l r) as H. rewrite E in H.
+  destruct H as (m & X & HX & -> & Run). split; [|apply rep_sPO].
+  eapply evstep_trans; [exact Run|]. apply st_turnr; [apply sPO_ne|apply sPO_nz]; exact HX.
+Qed.
 Lemma sweepE_end W K K' l r : sweepE K W = End K' -> CBr l K W r -[tm]->* CBr l K' [] r.
-Proof. apply (sweepE_sound_aux (length W) W (le_n _) K l r). Qed.
+Proof. intro E. pose proof (sweepE_sound W K l r) as H. rewrite E in H. exact H. Qed.
 Lemma endT_sound K T K' W' T' c l r : endT K T = Some (K', W', T', c) ->
   CBr l K [] (tc T *> [0]^^c *> r) -[tm]->* CHr l K' W' (tc T' *> r) /\ sPO W'.
 Proof.
@@ -366,20 +334,35 @@ Proof.
       change (tc t0011 *> [0]^^4 *> r) with ([0;0] *> [1;1;0;0;0;0] *> r).
       eapply evstep_trans; [apply st_merge_end|]. apply st_end11.
 Qed.
+Lemma walk_sPO K : forall W Y, walk K W = Some Y -> sPO W -> sPO Y.
+Proof.
+  induction K as [|t K IH]; intros W Y H HS; cbn [walk] in H.
+  - inversion H; subst; exact HS.
+  - destruct (2 <=? t); [|discriminate]. destruct (nz W); [|discriminate]. cbn in H.
+    apply (IH _ _ H). apply rep_sPO.
+Qed.
+Lemma rest_sound L W T Y T' c l r : rest L W T = Some (Y,T',c) ->
+  CBr l L W (tc T *> [0]^^c *> r) -[tm]->* CHr l [] Y (tc T' *> r) /\ sPO Y.
+Proof.
+  intro H. unfold rest in H.
+  destruct (sweepE L W) as [K X | K |] eqn:Hs; [| |discriminate].
+  - destruct (walk K X) eqn:Hw; [|discriminate]. inversion H; subst.
+    destruct (sweepE_turn W L K X l (tc T' *> r) Hs) as [Hturn HS].
+    split; [|exact (walk_sPO _ _ _ Hw HS)].
+    eapply evstep_trans; [exact Hturn|exact (walk_soundr _ _ _ _ _ Hw HS)].
+  - destruct (endT K T) as [[[[K' X] U] d]|] eqn:He; [|discriminate].
+    destruct (walk K' X) eqn:Hw; [|discriminate]. inversion H; subst.
+    destruct (endT_sound _ _ _ _ _ _ l r He) as [Hend HS].
+    split; [|exact (walk_sPO _ _ _ Hw HS)].
+    eapply evstep_trans; [exact (sweepE_end W L K _ _ Hs)|].
+    eapply evstep_trans; [exact Hend|exact (walk_soundr _ _ _ _ _ Hw HS)].
+Qed.
 Theorem roundT_sound X T Y T' c l0 n r : roundT X T = Some (Y, T', c) ->
   cfgR l0 n X (tc T *> [0]^^c *> r) -[tm]->+ cfgR l0 (3 + n) Y (tc T' *> r).
 Proof.
-  intro H. destruct X as [|[] [|[] W]]; cbn [roundT] in H; try discriminate.
+  intro H. destruct X as [|[] [|[] W]]; try discriminate.
   eapply progress_evstep_trans; [apply st_gadgetr|].
-  destruct (sweepE [3] W) as [K W' | K |] eqn:Hs; [| |discriminate].
-  - destruct (walk K W') as [Y'|] eqn:Hw; [|discriminate]. inversion H; subst.
-    destruct (sweepE_turn W [3] K W' (base l0 (3 + n)) (tc T' *> [0]^^0 *> r) Hs) as [H1 H2].
-    eapply evstep_trans; [exact H1|]. apply (walk_soundr _ _ _ _ _ Hw H2).
-  - destruct (endT K T) as [[[[K' W'] T''] c']|] eqn:He; [|discriminate].
-    destruct (walk K' W') as [Y'|] eqn:Hw; [|discriminate]. inversion H; subst.
-    eapply evstep_trans; [apply (sweepE_end W [3] K _ _ Hs)|].
-    destruct (endT_sound _ _ _ _ _ _ (base l0 (3 + n)) r He) as [H1 H2].
-    eapply evstep_trans; [exact H1|]. apply (walk_soundr _ _ _ _ _ Hw H2).
+  exact (proj1 (rest_sound [3] W T Y T' c (base l0 (3 + n)) r H)).
 Qed.
 End lin3t_round.
 
@@ -395,166 +378,79 @@ Lemma VBp_T0 p K W : VBp p (2 :: K) W = VBp p K (T0 :: W).
 Proof. unfold VBp. cbn [dec Dt Nat.eqb]. rewrite <- app_assoc. reflexivity. Qed.
 Lemma VBp_T1 p K W : VBp p (3 :: K) W = VBp p K (T1 :: W).
 Proof. unfold VBp. cbn [dec Dt Nat.eqb]. rewrite <- app_assoc. reflexivity. Qed.
-Lemma VBp_PZ p K W : VBp p (3 :: K) W = VBp p K (Tp :: T0 :: W).
-Proof.
-  rewrite VBp_T1. unfold VBp.
-  change (Tp :: dec K ++ T1 :: W) with ((Tp :: dec K) ++ [T1] ++ W).
-  change (Tp :: dec K ++ Tp :: T0 :: W) with ((Tp :: dec K) ++ [Tp; T0] ++ W).
-  rewrite (loc _ _ _ _ _ _ r_PZ). unfold shiftq. rewrite Z.add_0_r. destruct (qf _ _); reflexivity.
-Qed.
-Lemma Vp_turn3 p K W : VHp p K (T1 :: T0 :: W) = shiftq (-3) (VBp p (3 :: K) (Tp :: T1 :: W)).
-Proof.
-  unfold VHp, VBp. lhs ((Tp :: dec K) ++ [T0;T0] ++ W); [|lnorm]. rhs ((Tp :: dec K) ++ [T1;Tp;T1] ++ W); [|lnorm].
-  apply loc, r_turn3.
-Qed.
-Lemma Vp_turn4 p k K W : VHp p K (repeat Tp (S k) ++ [T1; T0] ++ W) = shiftq (-3) (VBp p ((4 + k) :: K) (Tp :: T1 :: W)).
-Proof.
-  unfold VHp, VBp. lhs ((Tp :: dec K ++ repeat Tp k) ++ [T1;T0] ++ W); [|lnorm].
-  rhs ((Tp :: dec K ++ repeat Tp k) ++ [Tp;T1;Tp;T1] ++ W); [|lnorm].
-  apply loc, r_turn4.
-Qed.
-Lemma Vp_turn3p p K W : VHp p K (T1 :: W) = shiftq (-3) (VBp p (3 :: K) (Tp :: Tp :: W)).
-Proof.
-  unfold VHp, VBp. lhs ((Tp :: dec K) ++ [T0] ++ W); [|lnorm]. rhs ((Tp :: dec K) ++ [T1;Tp;Tp] ++ W); [|lnorm].
-  apply loc, r_turn3p.
-Qed.
-Lemma Vp_turn4p p k K W : VHp p K (repeat Tp (S k) ++ [T1] ++ W) = shiftq (-3) (VBp p ((4 + k) :: K) (Tp :: Tp :: W)).
-Proof.
-  unfold VHp, VBp. lhs ((Tp :: dec K ++ repeat Tp k) ++ [T1] ++ W); [|lnorm].
-  rhs ((Tp :: dec K ++ repeat Tp k) ++ [Tp;T1;Tp;Tp] ++ W); [|lnorm].
-  apply loc, r_turn4p.
-Qed.
-Lemma Vp_merge2 p K W : VBp p (2 :: 3 :: 3 :: K) W = shiftq 0 (VBp p (2 :: 2 :: K) (Tp :: T1 :: W)).
-Proof.
-  unfold VBp. lhs ((Tp :: dec K) ++ [T1;T1;T0] ++ W); [|lnorm]. rhs ((Tp :: dec K) ++ [T0;T0;Tp;T1] ++ W); [|lnorm].
-  apply loc, r_merge2.
-Qed.
-Lemma Vp_merge3 p k K W : VBp p (2 :: 3 :: (4 + k) :: K) W = shiftq 0 (VBp p (2 :: (3 + k) :: K) (Tp :: T1 :: W)).
-Proof.
-  unfold VBp. lhs ((Tp :: dec K ++ repeat Tp k) ++ [Tp;T1;T1;T0] ++ W); [|lnorm].
-  rhs ((Tp :: dec K ++ repeat Tp k) ++ [T1;T0;Tp;T1] ++ W); [|lnorm].
-  apply loc, r_merge3.
-Qed.
-Lemma Vp_merge2p p K W : VBp p (3 :: 3 :: K) W = shiftq 0 (VBp p (2 :: 2 :: K) (Tp :: Tp :: W)).
-Proof.
-  unfold VBp. lhs ((Tp :: dec K) ++ [T1;T1] ++ W); [|lnorm]. rhs ((Tp :: dec K) ++ [T0;T0;Tp;Tp] ++ W); [|lnorm].
-  apply loc, r_merge2p.
-Qed.
-Lemma Vp_merge3p p k K W : VBp p (3 :: (4 + k) :: K) W = shiftq 0 (VBp p (2 :: (3 + k) :: K) (Tp :: Tp :: W)).
-Proof.
-  unfold VBp. lhs ((Tp :: dec K ++ repeat Tp k) ++ [Tp;T1;T1] ++ W); [|lnorm].
-  rhs ((Tp :: dec K ++ repeat Tp k) ++ [T1;T0;Tp;Tp] ++ W); [|lnorm].
-  apply loc, r_merge3p.
-Qed.
-Lemma sweepE_q_aux p n : forall W, length W <= n -> forall K, Forall (le 2) K ->
-  (forall K' W', sweepE K W = Turn K' W' -> VHp p K' W' = shiftq (-3) (VBp p K W)) /\
-  (forall K', sweepE K W = End K' -> VBp p K' [] = VBp p K W /\ Forall (le 2) K').
-Proof.
-  induction n as [|n IH]; intros W Hlen K HF.
-  - destruct W; [|cbn in Hlen; lia]. cbn [sweepE].
-    split; [intros K' W' H; discriminate | intros K' H; inversion H; subst; auto].
-  - destruct W as [|x W].
-    + cbn [sweepE]. split; [intros K' W' H; discriminate | intros K' H; inversion H; subst; auto].
-    + assert (IHW : forall K, Forall (le 2) K ->
-        (forall K' W', sweepE K W = Turn K' W' -> VHp p K' W' = shiftq (-3) (VBp p K W)) /\
-        (forall K', sweepE K W = End K' -> VBp p K' [] = VBp p K W /\ Forall (le 2) K'))
-        by (intro; apply IH; cbn in Hlen; lia).
-      destruct x.
-      * destruct W as [|y W]; [cbn [sweepE]; split; intros; discriminate|].
-        assert (IHW2 : forall K, Forall (le 2) K ->
-          (forall K' W', sweepE K W = Turn K' W' -> VHp p K' W' = shiftq (-3) (VBp p K W)) /\
-          (forall K', sweepE K W = End K' -> VBp p K' [] = VBp p K W /\ Forall (le 2) K'))
-          by (intro; apply IH; cbn in Hlen; lia).
-        destruct y.
-        --  cbn [sweepE]. destruct K as [|t K]; [split; intros; discriminate|].
-           inversion HF as [|? ? Ht HF']; subst.
-           destruct (tcases t Ht) as [-> | [-> | [k ->]]].
-           ++ cbn [Nat.leb Nat.eqb]. destruct K as [|s K]; [split; intros; discriminate|]. inversion HF'; subst.
-              destruct (scases s ltac:(assumption)) as [-> | [k ->]].
-              ** destruct (IHW2 (3 :: 3 :: K)) as [IT IE]; [repeat (apply Forall_cons; [lia|]); auto|].
-                 rewrite <- (shift0 (VBp p (2 :: 2 :: K) (Tp :: Tp :: W))), <- Vp_merge2p.
-                 split; [exact IT | exact IE].
-              ** change (S (3 + k)) with (4 + k).
-                 destruct (IHW2 (3 :: (4 + k) :: K)) as [IT IE]; [repeat (apply Forall_cons; [lia|]); auto|].
-                 rewrite <- (shift0 (VBp p (2 :: (3 + k) :: K) (Tp :: Tp :: W))), <- Vp_merge3p.
-                 split; [exact IT | exact IE].
-           ++ cbn [Nat.leb Nat.eqb Nat.sub repeat app]. split; [intros K' W' H; inversion H; subst; apply Vp_turn3p | intros; discriminate].
-           ++ rewrite leb3, sub43. split; [intros K' W' H; inversion H; subst; apply Vp_turn4p | intros; discriminate].
-        --  cbn [sweepE]. rewrite <- VBp_PZ. apply IHW2. constructor; [lia | exact HF].
-        --  cbn [sweepE]. destruct K as [|t K]; [split; intros; discriminate|].
-           inversion HF as [|? ? Ht HF']; subst.
-           destruct (tcases t Ht) as [-> | [-> | [k ->]]].
-           ++ cbn [Nat.leb Nat.eqb]. destruct K as [|s K]; [split; intros; discriminate|]. inversion HF'; subst.
-              destruct (scases s ltac:(assumption)) as [-> | [k ->]].
-              ** destruct (IHW2 (2 :: 3 :: 3 :: K)) as [IT IE]; [repeat (apply Forall_cons; [lia|]); auto|].
-                 rewrite <- (shift0 (VBp p (2 :: 2 :: K) (Tp :: T1 :: W))), <- Vp_merge2.
-                 split; [exact IT | exact IE].
-              ** change (S (3 + k)) with (4 + k).
-                 destruct (IHW2 (2 :: 3 :: (4 + k) :: K)) as [IT IE]; [repeat (apply Forall_cons; [lia|]); auto|].
-                 rewrite <- (shift0 (VBp p (2 :: (3 + k) :: K) (Tp :: T1 :: W))), <- Vp_merge3.
-                 split; [exact IT | exact IE].
-           ++ cbn [Nat.leb Nat.eqb Nat.sub repeat app]. split; [intros K' W' H; inversion H; subst; apply Vp_turn3 | intros; discriminate].
-           ++ rewrite leb3, sub43. split; [intros K' W' H; inversion H; subst; apply Vp_turn4 | intros; discriminate].
-      * cbn [sweepE]. rewrite <- VBp_T0. apply IHW. constructor; [lia | exact HF].
-      * cbn [sweepE]. rewrite <- VBp_T1. apply IHW. constructor; [lia | exact HF].
-Qed.
-Lemma sweepE_q_turn p W K K' W' : Forall (le 2) K -> sweepE K W = Turn K' W' -> VHp p K' W' = shiftq (-3) (VBp p K W).
-Proof. intros HF H. apply (sweepE_q_aux p (length W) W (le_n _) K HF). exact H. Qed.
-Lemma sweepE_q_end p W K K' : Forall (le 2) K -> sweepE K W = End K' -> VBp p K' [] = VBp p K W /\ Forall (le 2) K'.
-Proof. intros HF H. apply (sweepE_q_aux p (length W) W (le_n _) K HF). exact H. Qed.
 Lemma qf_ctx C A B pA pB d : qf A pA = shiftq d (qf B pB) -> qf (C ++ A) pA = shiftq d (qf (C ++ B) pB).
 Proof. intro H. rewrite !qf_app, H. apply qf_shift. Qed.
-Ltac qend := apply qf_ctx; unfold shiftq, qf; cbn [fold_right qstep fst snd vd]; f_equal; ring.
+Lemma qf_ctx_eq C A B p : qf A p = qf B p -> qf (C ++ A) p = qf (C ++ B) p.
+Proof. intro H. rewrite !qf_app, H. reflexivity. Qed.
+
+(* Cancel the unchanged prefix with qf_ctx. A sweep leaves the
+   suffix W untouched, so only the pair qf W p is needed. *)
+Ltac qprefix :=
+  repeat (rewrite dec_cons || rewrite Dt3k || rewrite Dt4k);
+  cbn [tl0 repeat app Dt Nat.eqb Nat.sub];
+  rewrite <- ?app_assoc; cbn [app]; rewrite !app_comm_cons;
+  repeat (apply qf_ctx || apply qf_ctx_eq).
+Ltac qlocal W p :=
+  qprefix; unfold shiftq, qf; cbn [fold_right];
+  destruct (fold_right qstep p W); cbn [qstep fst snd]; f_equal; ring.
+
+Lemma VBp_PZ p K W : VBp p (3 :: K) W = VBp p K (Tp :: T0 :: W).
+Proof. unfold VBp. qlocal W p. Qed.
+Lemma Vp_turn p K m X : sPO X ->
+  VHp p K (repeat Tp m ++ T1 :: tl0 X) = shiftq (-3) (VBp p ((3+m)::K) (Tp::X)).
+Proof.
+  intros [W [->| ->]]; unfold VHp, VBp.
+  all: destruct m as [|m];
+    [qlocal W p | replace (3+S m) with (4+m) by lia; qlocal W p].
+Qed.
+Lemma Vp_merge p K s X : 2 <= s -> sPO X ->
+  VBp p (3::S s::K) (tl0 X) = VBp p (2::s::K) (Tp::X).
+Proof.
+  intros Hs [W [->| ->]]; unfold VBp.
+  all: destruct (scases s Hs) as [-> | [k ->]];
+    [qlocal W p | change (S (3 + k)) with (4 + k); qlocal W p].
+Qed.
+Lemma sweepE_q p W K : Forall (le 2) K ->
+  swept (fun L X => VBp p L X = VBp p K W /\ Forall (le 2) L) (sweepE K W).
+Proof.
+  intro HF. apply sweepE_preserves.
+  - intros L X [E F]. rewrite VBp_T0. split; [exact E|constructor; [lia|exact F]].
+  - intros L X [E F]. rewrite VBp_T1. split; [exact E|constructor; [lia|exact F]].
+  - intros L X [E F]. rewrite VBp_PZ. split; [exact E|constructor; [lia|exact F]].
+  - intros L s X HX [E F]. inversion F as [|? ? _ F']; subst.
+    inversion F' as [|? ? Hs FL]; subst. split.
+    + rewrite <- E. exact (Vp_merge _ _ _ _ Hs HX).
+    + constructor; [lia|constructor; [lia|exact FL]].
+  - exact (conj eq_refl HF).
+Qed.
+Lemma sweepE_q_turn p W K K' W' : Forall (le 2) K -> sweepE K W = Turn K' W' -> VHp p K' W' = shiftq (-3) (VBp p K W).
+Proof.
+  intros HF E. pose proof (sweepE_q p W K HF) as H. rewrite E in H.
+  destruct H as (m & X & HX & -> & Eq & _). rewrite <- Eq. apply Vp_turn, HX.
+Qed.
+Lemma sweepE_q_end p W K K' : Forall (le 2) K -> sweepE K W = End K' -> VBp p K' [] = VBp p K W /\ Forall (le 2) K'.
+Proof. intros HF E. pose proof (sweepE_q p W K HF) as H. rewrite E in H. exact H. Qed.
+Ltac qend := qprefix; reflexivity.
 Lemma endT_q K T K' W' T' c : Forall (le 2) K -> endT K T = Some (K', W', T', c) ->
   VHp (pT T') K' W' = shiftq (-3) (VBp (pT T) K []).
 Proof.
   intros HF H. unfold pT, VHp, VBp. destruct T; cbn [endT] in H.
-  - destruct K as [|t K]; [discriminate|]. inversion HF as [|? ? Ht HF']; subst.
-    destruct (tcases t Ht) as [-> | [-> | [k ->]]].
-    + cbn in H. destruct K as [|s K]; [discriminate|]. inversion H; subst. inversion HF'; subst.
-      destruct (scases s ltac:(assumption)) as [-> | [k ->]].
-      * lhs ((Tp :: dec K) ++ [T1;T0]); [|lnorm]. rhs ((Tp :: dec K) ++ [T0;T0]); [|lnorm]. qend.
-      * change (S (3 + k)) with (4 + k). lhs ((Tp :: dec K ++ repeat Tp k) ++ [Tp;T1;T0]); [|lnorm].
-        rhs ((Tp :: dec K ++ repeat Tp k) ++ [T1;T0]); [|lnorm]. qend.
-    + cbn in H. inversion H; subst.
-      lhs ((Tp :: dec K') ++ [T0]); [|lnorm]. rhs ((Tp :: dec K') ++ [T1]); [|lnorm]. qend.
-    + rewrite leb3, sub43 in H. inversion H; subst.
-      lhs ((Tp :: dec K' ++ repeat Tp k) ++ [T1]); [|lnorm].
-      rhs ((Tp :: dec K' ++ repeat Tp k) ++ [Tp;T1]); [|lnorm]. qend.
-  - destruct K as [|t K]; [discriminate|]. inversion HF as [|? ? Ht HF']; subst.
-    destruct (tcases t Ht) as [-> | [-> | [k ->]]].
-    + cbn in H. destruct K as [|s K]; [discriminate|]. inversion H; subst. inversion HF'; subst.
-      destruct (scases s ltac:(assumption)) as [-> | [k ->]].
-      * lhs ((Tp :: dec K) ++ [T1;T0]); [|lnorm]. rhs ((Tp :: dec K) ++ [T0;T0]); [|lnorm]. qend.
-      * change (S (3 + k)) with (4 + k). lhs ((Tp :: dec K ++ repeat Tp k) ++ [Tp;T1;T0]); [|lnorm].
-        rhs ((Tp :: dec K ++ repeat Tp k) ++ [T1;T0]); [|lnorm]. qend.
-    + cbn in H. inversion H; subst.
-      lhs ((Tp :: dec K') ++ [T0]); [|lnorm]. rhs ((Tp :: dec K') ++ [T1]); [|lnorm]. qend.
-    + rewrite leb3, sub43 in H. inversion H; subst.
-      lhs ((Tp :: dec K' ++ repeat Tp k) ++ [T1]); [|lnorm].
-      rhs ((Tp :: dec K' ++ repeat Tp k) ++ [Tp;T1]); [|lnorm]. qend.
-  - inversion H; subst. lhs ((Tp :: dec K') ++ []); [|lnorm]. rhs ((Tp :: dec K') ++ []); [|lnorm]. qend.
-  - inversion H; subst. lhs ((Tp :: dec K') ++ []); [|lnorm]. rhs ((Tp :: dec K') ++ []); [|lnorm]. qend.
-  - destruct K as [|t K]; [discriminate|]. inversion HF as [|? ? Ht HF']; subst.
-    destruct (tcases t Ht) as [-> | [-> | [k ->]]].
-    + cbn in H. destruct K as [|s K]; [discriminate|]. inversion H; subst. inversion HF'; subst.
-      destruct (scases s ltac:(assumption)) as [-> | [k ->]].
-      * lhs ((Tp :: dec K) ++ [T1;T1]); [|lnorm]. rhs ((Tp :: dec K) ++ [T0;T0]); [|lnorm]. qend.
-      * change (S (3 + k)) with (4 + k). lhs ((Tp :: dec K ++ repeat Tp k) ++ [Tp;T1;T1]); [|lnorm].
-        rhs ((Tp :: dec K ++ repeat Tp k) ++ [T1;T0]); [|lnorm]. qend.
-    + cbn in H. inversion H; subst.
-      lhs ((Tp :: dec K') ++ [T0]); [|lnorm]. rhs ((Tp :: dec K') ++ [T1]); [|lnorm]. qend.
-    + rewrite leb3, sub43 in H. inversion H; subst.
-      lhs ((Tp :: dec K' ++ repeat Tp k) ++ [T1]); [|lnorm].
-      rhs ((Tp :: dec K' ++ repeat Tp k) ++ [Tp;T1]); [|lnorm]. qend.
+  (* t11 and t011 consume no stack entry. *)
+  3-4: inversion H; subst; qend.
+  (* The other tails either turn at t >= 3 or merge at t = 2. *)
+  all: destruct K as [|t K]; [discriminate|]; inversion HF as [|? ? Ht HF']; subst.
+  all: destruct (tcases t Ht) as [-> | [-> | [k ->]]];
+    [ | inversion H; subst; qend | rewrite leb3, sub43 in H; inversion H; subst; qend ].
+  all: destruct K as [|s K]; [discriminate|]; inversion H; subst; inversion HF' as [|? ? Hs _]; subst.
+  all: destruct (scases s Hs) as [-> | [k ->]];
+    [qend | change (S (3 + k)) with (4 + k); qend].
 Qed.
 Lemma walk_qp p K : forall W Y, walk K W = Some Y -> sPO W -> qf Y p = VHp p K W.
 Proof.
   induction K as [|t K IH]; intros W Y H HS; cbn [walk] in H.
   - inversion H; subst. unfold VHp. destruct HS as [W'' [-> | ->]]; [|reflexivity].
-    cbn [dec app tl0].
-    change (T1 :: W'') with ([] ++ [T1] ++ W''). change (Tp :: T0 :: W'') with ([] ++ [Tp; T0] ++ W'').
-    rewrite (loc [] _ _ _ _ _ r_PZ), shift0. reflexivity.
+    cbn [dec app tl0]. unfold qf. cbn [fold_right].
+    destruct (fold_right qstep p W''). cbn [qstep]. f_equal; ring.
   - destruct (2 <=? t) eqn:Ht; [|discriminate]. rewrite (sPO_nz W HS) in H. cbn in H.
     apply Nat.leb_le in Ht.
     rewrite (IH _ _ H (rep_sPO _ _)). unfold VHp. rewrite tl0_wstep by exact Ht.
@@ -562,7 +458,7 @@ Proof.
 Qed.
 Theorem roundT_q X T Y T' c : roundT X T = Some (Y, T', c) -> QT Y T' = shiftq (-3) (QT X T).
 Proof.
-  intro H. destruct X as [|[] [|[] W]]; cbn [roundT] in H; try discriminate.
+  intro H. destruct X as [|[] [|[] W]]; cbv [roundT rest] in H; try discriminate.
   assert (HF : Forall (le 2) [3]) by (repeat constructor).
   change (QT (Tp :: T1 :: W) T) with (VBp (pT T) [3] W).
   destruct (sweepE [3] W) as [K W' | K |] eqn:Hs; [| |discriminate].

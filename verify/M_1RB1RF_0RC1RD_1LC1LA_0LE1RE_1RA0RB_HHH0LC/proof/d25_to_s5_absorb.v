@@ -1,9 +1,10 @@
-(* 22 former files, each a module of its old name. *)
+(* 21 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require BB62 Helper TM.
-From L3 Require Import b2_to_d1_level2 b2_to_s3_walk c2_to_c9_glue c3_to_d16_seeds c5_to_m1_frame d18_to_d26_hand d20_to_d32_climb e0_to_e0_fastphi
+From L3 Require Import b2_to_d1_level2 b2_to_s3_walk c2_to_c9_glue c3_to_d16_seeds d18_to_d26_hand d20_to_d32_climb e0_to_e0_fastphi
  e1b_to_e1b_sim8 r_to_t_count s_frame_to_shed.
+From L3 Require lin3e107_cons.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 
@@ -17,12 +18,14 @@ Proof.
   - rewrite blkN_eq. reflexivity.
   - rewrite LpN_eq. pose proof (Lp_pos p). lia.
 Qed.
-Definition TN (P : nat) : Z := 3 * Z.of_nat P + 2 + (Z.of_nat (SWN P) - Z.of_nat P).
+(* Once a reader supplies the digit sum, all level charges are
+   determined by the threshold and its first difference. *)
+Definition threshold (weight : nat -> nat) p := 2 * Z.of_nat p + 2 + Z.of_nat (weight p).
+Definition TN := threshold SWN.
 Lemma TN_eq P : TN P = Tthr P.
-Proof. unfold TN, Tthr, e. rewrite SWN_eq. reflexivity. Qed.
-Definition dN (p : nat) : Z := 2 + Z.of_nat (SWN (S p)) - Z.of_nat (SWN p).
-Lemma dN_eq p : dN p = delta p.
-Proof. unfold dN, delta. rewrite !SWN_eq. reflexivity. Qed.
+Proof. unfold TN, threshold, Tthr, e. rewrite SWN_eq. lia. Qed.
+Lemma delta_TN p : delta p = TN (S p) - TN p.
+Proof. unfold TN, threshold, delta. rewrite !SWN_eq. lia. Qed.
 Definition UoN (P : nat) : Z := Z.of_N (usedFN (FO P t1) (2 * LpN P - 2) (2 * LpN P - 2)).
 Lemma UoN_eq P : UoN P = Uout P.
 Proof.
@@ -88,11 +91,6 @@ End lin3d28_aend.
 Module lin3m2_ahalf.
 Import lin3r_rules lin3r_round lin3t_round lin3t_lang lin3k_phi lin3b1_jump lin3c3_marker lin3d28_aend.
 Local Open Scope nat_scope.
-Lemma len_flat X : length (flat X) = rl X.
-Proof.
-  induction X as [|x X IH]; [reflexivity|]. unfold flat in *. cbn [flat_map rl].
-  rewrite length_app, rl_rc, IH. reflexivity.
-Qed.
 Definition cOv (Pb : nat) : nat := match roundT (enc (phiE Pb 0)) tE with Some (_, _, c) => c | None => 0 end.
 Definition WOv (Pb : nat) : list Sym := [S1;S1;S1;S1;S1;S1;S1] ++ flat (enc (dg (blk Pb (Lp Pb - 1)) ++ [0])).
 Lemma cOv_spec Pb : cOv Pb <= 4 /\
@@ -134,48 +132,21 @@ Lemma den_Dd r : den [(S1, 12%N); (S0, 1%N); (S1, 2%N)] r = Dd *> r.
 Proof. reflexivity. Qed.
 End lin3d40_bridge.
 
-Module lin3d26_orbit.
-Import lin3d26_walk.
-Local Open Scope nat_scope.
-Lemma startsPO'_fw K W : Forall (le 2) K -> lin3w_wipe.startsPO' W = true -> lin3w_wipe.startsPO' (fw K W) = true.
-Proof.
-  revert W. induction K as [|t K IH]; intros W HK HW; [exact HW|].
-  inversion HK; subst. rewrite fw_cons. apply IH; [assumption|]. apply lin3w_wipe.startsPO'_wstep. assumption.
-Qed.
-End lin3d26_orbit.
-
 Module lin3d40_hp.
-Import lin3r_rules lin3r_round lin3c3_marker lin3d25_train lin3d26_debris lin3d26_walk lin3d26_orbit.
+Import lin3r_rules lin3r_round lin3c3_marker lin3d25_train lin3d26_debris lin3d26_walk lin3s3_ret.
 Local Open Scope nat_scope.
-Lemma fw_app_r K : forall A V, A <> [] -> fw K (A ++ V) = fw K A ++ V.
-Proof.
-  induction K as [|t K IH]; intros A V HA; [reflexivity|].
-  rewrite !fw_cons. unfold wstep. rewrite (tl0_app A V HA).
-  replace (repeat Tp (t - 2) ++ T1 :: tl0 A ++ V) with ((repeat Tp (t - 2) ++ T1 :: tl0 A) ++ V)
-    by (rewrite <- app_assoc; reflexivity).
-  apply IH. intro E. apply app_eq_nil in E. destruct E as [_ E]. discriminate.
-Qed.
+Definition rs_rep := lin3w_episodes.rs_rep_nil.
+Lemma zeros_r m X : [S0]^^m *> [S0] *> X = [S0]^^(S m) *> X.
+Proof. change ([S0] *> X) with (S0 >> X). rewrite lin3w_episodes.zeros_snoc'. reflexivity. Qed.
 Theorem walk_dstk_x m Ms K1 K' W l r : lin3w_wipe.startsPO' W = true -> Forall (le 2) K1 ->
   lin3w_wipe.CHr l (dstk (m :: Ms) ++ K1 ++ K') W r -[tm]->*
   ls l K' {{C}}> [S1;S0] *> rs (fw K1 (repeat Tp (S m))) ([S0] *> trainR (map S Ms) (mk6 *> rs (tl0 W) r)).
 Proof.
-  intros HW HK. rewrite app_assoc.
-  eapply evstep_trans; [apply walk_stack; [apply Forall_app; split; [apply dstk_ge2 | exact HK] | exact HW]|].
-  unfold lin3w_wipe.CHr. rewrite lin3d26_walk.fw_app, fw_dstk, (fw_app_r K1 (repeat Tp (S m)) (T1 :: T0 :: body Ms W)) by discriminate.
-  rewrite rs_app. cbn [rs rc]. rewrite <- rs_body.
-  apply evstep_refl.
+  intros HW HK. unfold lin3w_wipe.CHr. rewrite app_assoc, ls_app3, (lin3w_wipe.rs_tl0r W r HW).
+  eapply evstep_trans; [apply walk_return; apply Forall_app; split; [apply dstk_ge2|exact HK]|].
+  unfold fw. rewrite fw_side by reflexivity. rewrite returned_app, returned_dstk.
+  cbn [repeat tl0]. rewrite lin3w_episodes.rs_rep_nil, zeros_r. apply evstep_refl.
 Qed.
-Theorem walk_top_dstk_x Ktop m Ms K1 K' W l r : Forall (le 2) Ktop -> Forall (le 2) K1 -> lin3w_wipe.startsPO' W = true ->
-  lin3w_wipe.CHr l (Ktop ++ dstk (m :: Ms) ++ K1 ++ K') W r -[tm]->*
-    ls l K' {{C}}> [S1;S0] *> rs (fw K1 (repeat Tp (S m))) ([S0] *> trainR (map S Ms) (mk6 *> rs (tl0 (fw Ktop W)) r)).
-Proof.
-  intros HT HK HW. eapply evstep_trans; [apply walk_stack; [exact HT | exact HW]|].
-  exact (walk_dstk_x m Ms K1 K' (fw Ktop W) l r (lin3d26_orbit.startsPO'_fw Ktop W HT HW) HK).
-Qed.
-Lemma rs_rep m X : rs (repeat Tp m) X = [S0]^^m *> X.
-Proof. induction m as [|m IH]; [reflexivity|]. cbn [repeat rs rc]. rewrite IH. reflexivity. Qed.
-Lemma zeros_r m X : [S0]^^m *> [S0] *> X = [S0]^^(S m) *> X.
-Proof. change ([S0] *> X) with (S0 >> X). rewrite lin3w_episodes.zeros_snoc'. reflexivity. Qed.
 End lin3d40_hp.
 
 Module lin3d44_partial.
@@ -206,14 +177,6 @@ Proof.
   eapply evstep_progress_trans; [apply (without_counter _ _ _ _ Ht)|].
   exact Hsh.
 Qed.
-Definition mE (P : nat) (e : Z) : Z := (2 ^ muZ P - cA P - 3 * e - 1)%Z.
-Lemma contact_unique P s s' (u : Z) : 1 <= s <= 2 * Lp P -> 1 <= s' <= 2 * Lp P ->
-  UO P t1 s = u -> UO P t1 (s - 1) = (u - 4)%Z -> UO P t1 s' = u -> UO P t1 (s' - 1) = (u - 4)%Z -> s = s'.
-Proof.
-  intros Hs Hs' H1 H2 H3 H4. destruct (Nat.lt_trichotomy s s') as [Hl|[E|Hl]]; [|exact E|].
-  - pose proof (lin3d18_late.UO_mono P s (s' - 1) ltac:(lia) ltac:(lia)). lia.
-  - pose proof (lin3d18_late.UO_mono P s' (s - 1) ltac:(lia) ltac:(lia)). lia.
-Qed.
 Lemma dstk_app' A B : dstk (A ++ B) = dstk B ++ dstk A.
 Proof. induction A as [|a A IH]; cbn [app dstk]; [rewrite app_nil_r; reflexivity|]. rewrite IH, app_assoc. reflexivity. Qed.
 Lemma startsPO_7 : lin3w_wipe.startsPO' (repeat Tp 7) = true.
@@ -235,8 +198,7 @@ Proof.
   assert (HW : exists m Ms, wlist Ms0 P n = m :: Ms).
   { unfold wlist. destruct Ms0 as [|m Ms]; [apply Mdeath_cons, HP|]. exists m, (Ms ++ Mdeath P n). reflexivity. }
   destruct HW as (m & Ms & ->). cbn [hd tl].
-  change (dstk (m :: Ms) ++ K1 ++ K') with ([] ++ dstk (m :: Ms) ++ K1 ++ K').
-  exact (walk_top_dstk_x [] m Ms K1 K' (repeat Tp 7) lb (Ddeath *> [S0]^^g' *> R) (Forall_nil _) HK startsPO_7).
+  exact (walk_dstk_x m Ms K1 K' (repeat Tp 7) lb (Ddeath *> [S0]^^g' *> R) startsPO_7 HK).
 Qed.
 Theorem train_free_x Q (y : Z) G lb K1 K' n R : 1 <= Q -> Forall (le 2) K1 ->
   Z.of_nat G = (Uout Q + y)%Z -> (Kd Q <= y)%Z ->
@@ -253,15 +215,17 @@ End lin3m1_shed.
 Module lin3d39_inst.
 Import lin3t_round lin3b1_jump lin3d14_kappa lin3d25_comp lin3d25_window lin3d32_rho lin3d32_climb.
 Local Open Scope Z_scope.
-Definition c1N (P : nat) : Z := 2 * Z.of_nat P + Z.of_nat (SWN P) + 4.
+Definition c1N (P : nat) : Z := TN P + 2.
 Lemma c1N_eq P : (1 <= P)%nat -> c1 P = c1N P.
-Proof. intro HP. rewrite c1_formula by exact HP. unfold c1N. rewrite SWN_eq. reflexivity. Qed.
+Proof. intro HP. rewrite c1_formula by exact HP. unfold c1N, TN, threshold. rewrite SWN_eq. lia. Qed.
 Definition betaN (P : nat) : Z := c1N (S P) - 4 * c1N P + 4.
 Lemma betaN_eq P : (1 <= P)%nat -> beta (FO P t1) = betaN P.
 Proof. intro HP. rewrite beta_c1 by exact HP. unfold betaN. rewrite !c1N_eq by lia. reflexivity. Qed.
-Definition cAN (P : nat) : Z := dN P - betaN P.
+Definition cAN (P : nat) : Z := 3 * TN P + 2.
 Lemma cAN_eq P : (1 <= P)%nat -> cA P = cAN P.
-Proof. intro HP. unfold cA, cAN. rewrite dN_eq, betaN_eq by exact HP. reflexivity. Qed.
+Proof.
+  intro HP. unfold cA, cAN. rewrite delta_TN, betaN_eq by exact HP. unfold betaN, c1N. lia.
+Qed.
 End lin3d39_inst.
 
 Module lin3s2_train.
@@ -295,7 +259,6 @@ Definition stepZ (U C W : Z) (e : Z) (H : N) : Z := (4 * e + (Z.of_N H - W) + C)
 Definition pw2 (P : nat) : Z := Z.shiftl 1 (Z.of_nat (2 * P + 3)).
 Lemma pw2_eq P : pw2 P = (2 ^ muZ P)%Z.
 Proof. unfold pw2, muZ. rewrite Z.shiftl_1_l. reflexivity. Qed.
-Definition memP (Dg : list nat) : nat := Nat.div2 (length Dg - 3).
 Definition memOK (P : nat) (Dg : list nat) : bool :=
   Nat.leb 1 P && list_nat_eqb Dg (lin3e1b_fastphi2.phiONW2 P (2 * lin3e0_fastphi.LpF P - 2)).
 Lemma memOK_eq P Dg : memOK P Dg = true -> (1 <= P)%nat /\ Dg = phiO P (2 * Lp P - 2).
@@ -311,31 +274,29 @@ End lin3s2_train.
 
 Module lin3m2_rcfg.
 Import lin3k_phi lin3b1_jump lin3d14_kappa lin3d25_train lin3d32_rho lin3d32_climb lin3d27_death.
-Definition c1F (P : nat) : Z := (2 * Z.of_nat P + Z.of_nat (dsum (dg (blkFast P (LpN P - 1)))) + 4)%Z.
-Lemma c1F_eq P : (1 <= P)%nat -> c1F P = c1 P.
-Proof.
-  intro HP. rewrite c1_formula by exact HP. unfold c1F. f_equal. f_equal. f_equal.
-  unfold SW. rewrite blkFast_eq.
-  replace (LpN P - 1)%N with (N.of_nat (Lp P - 1)) by (rewrite LpN_eq; lia).
-  rewrite blkN_eq. reflexivity.
-Qed.
-Definition SWF (p : nat) : nat := dsum (dg (blkFast p (LpN p - 1))).
-Lemma SWF_eq p : SWF p = SW p.
-Proof.
-  unfold SWF, SW. rewrite blkFast_eq.
-  replace (LpN p - 1)%N with (N.of_nat (Lp p - 1)) by (rewrite LpN_eq; lia).
-  rewrite blkN_eq. reflexivity.
-Qed.
-Definition KturnF (p : nat) : Z := (Z.shiftl 1 (Z.of_nat (2 * p + 3)) - (2 + Z.of_nat (SWF (S p)) - Z.of_nat (SWF p)))%Z.
+Import lin3d25_window.
+Definition turn_cost (t : nat -> Z) p := (Z.shiftl 1 (Z.of_nat (2 * p + 3)) - (t (S p) - t p))%Z.
+Definition KturnF := turn_cost TN.
 Lemma KturnF_eq p : KturnF p = Kturn p.
-Proof. unfold KturnF, Kturn, delta. rewrite !SWF_eq, Z.shiftl_1_l. reflexivity. Qed.
-Fixpoint KdF (q : nat) : Z :=
-  match q with O => 0%Z | S O => 8%Z | S (S p as q') => (KturnF q' + KdF q')%Z end.
+Proof. unfold KturnF, turn_cost, Kturn. rewrite Z.shiftl_1_l, delta_TN. reflexivity. Qed.
+(* Kturn p is 6 Lp(p) + SW(p) - SW(p+1). Summing from level 1
+   leaves just the final digit sum. Level zero has no death cost. *)
+Definition death_cost (weight : nat -> nat) (q : nat) : Z :=
+  match q with
+  | O => 0%Z
+  | S _ => (2 * Z.of_N (lin3e0_fastphi.LpF q) + 4 - threshold weight q)%Z
+  end.
+Lemma death_cost_eq f g q : f q = g q -> death_cost f q = death_cost g q.
+Proof. intro H. unfold death_cost, threshold. rewrite H. reflexivity. Qed.
+Definition KdF := death_cost SWN.
 Lemma KdF_eq q : KdF q = Kd q.
 Proof.
   induction q as [|q IH]; [reflexivity|]. destruct q as [|p]; [reflexivity|].
-  change (KdF (S (S p))) with (KturnF (S p) + KdF (S p))%Z.
-  change (Kd (S (S p))) with (Kturn (S p) + Kd (S p))%Z. rewrite KturnF_eq, IH. reflexivity.
+  change (Kd (S (S p))) with (Kturn (S p) + Kd (S p))%Z. rewrite <- IH.
+  unfold KdF, death_cost, threshold, Kturn, lin3d25_comp.muZ, delta.
+  rewrite !SWN_eq, !lin3e0_fastphi.LpF_eq, !LpN_eq.
+  pose proof (six_Lp_power (S p)).
+  change (Lp (S (S p))) with (4 * Lp (S p) + 1)%nat. lia.
 Qed.
 Fixpoint MdeathN (q : nat) (n : N) : list N :=
   match q with
@@ -393,7 +354,7 @@ Proof.
   pose proof (mk1_cells W K g _ HsW ltac:(lia) HM) as HCl. rewrite <- HX in HCl.
   destruct (marker_t1 W K g 0inf 0 0inf HsW ltac:(lia)) as (Y' & HM' & _ & HQ & _).
   rewrite HM in HM'. inversion HM'; subst Y'. clear HM'. rewrite <- HX in HQ.
-  pose proof (Ul_contact P (enc (phiO P s)) _ g (ndig_phiO P s) HQ HCl) as HUc.
+  pose proof (Ul_contact P (enc (phiO P s)) _ g (dig_phiO P s) HQ HCl) as HUc.
   exists (usedF (FO P t1) s0 (s0 - s) + g), s2, (3 + 3 * (s0 - s)).
   split; [rewrite Nat2Z.inj_add, Hused, Hgz; lia|].
   split; [exact Hs2|].
@@ -419,14 +380,13 @@ Theorem climb1_width P s0 (e : Z) G0 s2 k :
   k + rl (enc (phiO (S P) s2)) = rl (enc (phiO P s0)) + G0 + 10.
 Proof.
   intro H.
-  pose proof (lin3m1_frame.cfgR_width_p tm [] [] 0 k (enc (phiO P s0)) (enc (phiO (S P) s2))
-                (tc t1 ++ [S0]^^G0 ++ mk6 ++ [S0;S0;S0;S0]) (tc t1)) as W.
-  rewrite !length_app, lin3m1_frame.lpow_len0, !len_flat in W. cbn [length mk6 lin3m1_frame.Lc] in W.
-  enough (R : forall l0 r, cfgR (ls l0 []) 0 (enc (phiO P s0)) ((tc t1 ++ [S0]^^G0 ++ mk6 ++ [S0;S0;S0;S0]) *> r) -[tm]->+
-                           cfgR (ls l0 []) k (enc (phiO (S P) s2)) (tc t1 *> r))
-    by (specialize (W R); change (@length Sym) with (@length sym) in *; lia).
-  intros l0 r. cbn [ls]. rewrite !Str_app_assoc. rewrite <- (Nat.add_0_r k).
-  exact (H l0 0 0 r).
+  assert (R : forall l r,
+    cfgR l 0 (enc (phiO P s0)) ((tc t1 ++ [S0]^^G0 ++ mk6 ++ [S0;S0;S0;S0]) *> r) -[tm]->*
+    cfgR l k (enc (phiO (S P) s2)) (tc t1 *> r)).
+  { intros l r. rewrite !Str_app_assoc. rewrite <- (Nat.add_0_r k).
+    apply progress_evstep. exact (H l 0 0 r). }
+  apply lin3e107_cons.conserve_R in R. rewrite !length_app, lin3e107_cons.len_p1 in R.
+  cbn [length mk6] in R. lia.
 Qed.
 Definition mReZ (P : nat) (e : Z) (H0 : nat) : Z :=
   (Z.of_nat (rl (enc (phiO P (fresh P)))) + (Uout P + e) + 12 + Z.of_nat (tlen t1) +
@@ -492,7 +452,7 @@ Proof.
 Qed.
 Definition reentChk (P : nat) (G H0 H1 : N) : option (Z * Z) :=
   let e := (Z.of_N G - UoN P)%Z in
-  match climbChk P (e + lin3m2_rcfg.c1F P) [Z.of_N H0] (0%nat, []) with
+  match climbChk P (e + lin3d39_inst.c1N P) [Z.of_N H0] (0%nat, []) with
   | Some _ =>
     let e1 := cstepN P e H0 in
     let st := stepZ (UoN (S P)) (lin3d39_inst.cAN (S P)) (pw2 (S P)) e1 H1 in
@@ -534,29 +494,31 @@ Proof.
   rewrite blkN_eq. reflexivity.
 Qed.
 Definition cert : Type := (N * nat * nat * nat * N * list step * step)%type.
-Definition childChk (P : nat) (rho gbc : N) (ct : cert) : option (nat * N * nat * N * nat) :=
-  let '(k1, gc, kr, P0, s0, cs, fin) := ct in
+Definition usedW (F : fam) (s k : N) : N :=
+  (3 * k + N.of_nat (cellsP (lin3e1b_fastphi2.phiFNW2 F (s - k))) - N.of_nat (cellsP (lin3e1b_fastphi2.phiFNW2 F s)))%N.
+Definition entryWord (P : nat) := enc (dg (lin3e1b_fastphi2.blkW2 P (lin3e0_fastphi.LpF P - 1)) ++ [0%nat]).
+Lemma entryWord_eq P : entryWord P = VplN P.
+Proof. unfold entryWord, VplN. rewrite lin3e1b_fastphi2.blkW2_eq, lin3e0_fastphi.blkW_fast. reflexivity. Qed.
+(* A successful psweep from [3] already guarantees every token is at
+   least two, so the generator and certificate can share this head. *)
+Definition childChkHead (P : nat) (rho gbc : N) (hd : N * nat * nat * nat * N) : option (N * nat) :=
+  let '(k1, gc, kr, P0, s0) := hd in
   if (Nat.leb 2 P && (k1 <=? rho)%N && (rho <=? LpN (S P) - 1)%N && Nat.leb gc 3 &&
-      (usedFN (FE (S P) tE) rho k1 + N.of_nat gc =? gbc)%N)%bool then
-  match dsweep (VplN (S P)) tE with
+      (usedW (FE (S P) tE) rho k1 + N.of_nat gc =? gbc)%N)%bool then
+  match dsweep (entryWord (S P)) tE with
   | Some (Yd, tE, c) =>
     if rts_eqb Yd (enc (lin3e1b_fastphi2.phiONW2 P (2 * lin3e0_fastphi.LpF P - 2))) then
-    match enc (phiEN (S P) (rho - k1)) with
+    match enc (lin3e1b_fastphi2.phiENW2 (S P) (rho - k1)) with
     | Tp :: T1 :: W =>
       match lin3s_frame.psweep [3] W with
       | Some (2 :: s :: K) =>
-        if forallb (Nat.leb 2) (s :: K) then
         match iterC kr (lin3d23_casc.wfold (lin3c9_glue.c7toks (keyE gc) s ++ K) [Tp]) tE with
         | Some (Y, tE, ur) =>
-          if (rts_eqb Y (enc (phiON P0 s0)) && (N.of_nat ur <=? 6 * LpN P)%N)%bool then
-          match chainb P0 s0 (6 * LpN P - N.of_nat ur) (gapsN (P - 1) ++ [6%N]) cs fin with
-          | Some (P', s', uf) => Some (P', s', uf, incOf cs fin kr k1, c)
-          | None => None
-          end
+          if (rts_eqb Y (enc (lin3e1b_fastphi2.phiONW2 P0 s0)) && (N.of_nat ur <=? 6 * LpN P)%N)%bool then
+            Some ((6 * LpN P - N.of_nat ur)%N, c)
           else None
         | _ => None
         end
-        else None
       | _ => None
       end
     | _ => None
@@ -565,58 +527,15 @@ Definition childChk (P : nat) (rho gbc : N) (ct : cert) : option (nat * N * nat 
   | _ => None
   end
   else None.
-Theorem childChk_run P rho gbc ct P' s' uf inc c lb K0 n G2 g r :
-  childChk P rho gbc ct = Some (P', s', uf, inc, c) ->
-  (Kd P + Z.of_nat uf <= Z.of_nat G2 - Uout P)%Z ->
-  Z.of_nat g = (Z.of_nat G2 - Uout P - Kd P - Z.of_nat uf)%Z ->
-  cfgR (ls lb K0) n (enc (phiEN (S P) rho))
-    (tc tE *> [S0]^^(N.to_nat gbc) *> D7 (Vpl (S P)) (tc tE *> [S0]^^(c + G2) *> r))
-  -[tm]->+ cfgR (ls lb K0) (N.to_nat inc + n) (enc (phiON P' s')) (tc t1 *> [S0]^^g *> r).
-Proof.
-  destruct ct as [[[[[[k1 gc] kr] P0] s0] cs] fin]. unfold childChk.
-  destruct (Nat.leb 2 P && (k1 <=? rho)%N && (rho <=? LpN (S P) - 1)%N && Nat.leb gc 3 &&
-            (usedFN (FE (S P) tE) rho k1 + N.of_nat gc =? gbc)%N)%bool eqn:Eb; [|discriminate].
-  repeat (apply andb_prop in Eb as [Eb ?]).
-  match goal with H1 : Nat.leb 2 P = true, H2 : (k1 <=? rho)%N = true, H3 : (rho <=? _)%N = true,
-                  H4 : Nat.leb gc 3 = true, H5 : (_ =? gbc)%N = true |- _ =>
-    apply Nat.leb_le in H1; apply N.leb_le in H2; apply N.leb_le in H3; apply Nat.leb_le in H4;
-    apply N.eqb_eq in H5; rename H1 into HP, H2 into Hk, H3 into Hr, H4 into Hg, H5 into Hgbc end.
-  destruct (dsweep (VplN (S P)) tE) as [[[Yd [| | | |]] c0]|] eqn:Ed; try discriminate.
-  destruct (rts_eqb Yd _) eqn:EY; [|discriminate]. apply rts_eqb_eq in EY.
-  destruct (enc (phiEN (S P) (rho - k1))) as [|[] [|[] W]] eqn:EW; try discriminate.
-  destruct (lin3s_frame.psweep [3] W) as [[|[|[|[|]]] [|s K]]|] eqn:Ep; try discriminate.
-  destruct (forallb (Nat.leb 2) (s :: K)) eqn:EF; [|discriminate].
-  destruct (iterC kr (lin3d23_casc.wfold (lin3c9_glue.c7toks (keyE gc) s ++ K) [Tp]) tE)
-    as [[[Y [| | | |]] ur]|] eqn:Ei; try discriminate.
-  destruct (rts_eqb Y (enc (phiON P0 s0)) && (N.of_nat ur <=? 6 * LpN P)%N)%bool eqn:Eb2; [|discriminate].
-  apply andb_prop in Eb2 as [EY2 Hu]. apply rts_eqb_eq in EY2. subst Y. apply N.leb_le in Hu.
-  destruct (chainb P0 s0 (6 * LpN P - N.of_nat ur) (gapsN (P - 1) ++ [6%N]) cs fin) as [[[P1 s1] u1]|] eqn:Ec;
-    [|discriminate].
-  intro H. injection H as <- <- <- <- <-. intros HG Hgz.
-  rewrite VplN_eq in Ed. rewrite EY in Ed.
-  rewrite lin3m3_reent.phiONW2_fresh in Ed by lia.
-  pose proof (child_entry_u P rho k1 gc W s K c0 _ kr ur P0 s0 cs fin P1 s1 u1 lb K0 n G2 g r HP Hk Hr Hg EW Ep EF
-                Ed eq_refl Ei ltac:(lia) Ec HG Hgz) as R.
-  replace (N.to_nat gbc) with (N.to_nat (usedFN (FE (S P) tE) rho k1) + gc) by lia.
-  rewrite incOf_eq.
-  exact R.
-Qed.
-Theorem childChk_cert P rho gbc ct P' s' uf inc c :
-  childChk P rho gbc ct = Some (P', s', uf, inc, c) ->
-  ChildCertU (S P) (N.to_nat rho) (N.to_nat gbc) P' (N.to_nat s') c (Uout P + Kd P + Z.of_nat uf)%Z (N.to_nat inc).
-Proof.
-  intros Hc lb K0 n G2 g r HU Hg.
-  rewrite lin3d31_orbit.phiE_N, lin3d31_orbit.phiO_N.
-  exact (childChk_run P rho gbc ct P' s' uf inc c lb K0 n G2 g r Hc ltac:(lia) ltac:(lia)).
-Qed.
-Definition usedW (F : fam) (s k : N) : N :=
-  (3 * k + N.of_nat (cellsP (lin3e1b_fastphi2.phiFNW2 F (s - k))) - N.of_nat (cellsP (lin3e1b_fastphi2.phiFNW2 F s)))%N.
-Fixpoint rt2dg (X : list rt) (k : nat) : option (list nat) :=
-  match X with
-  | [] => if Nat.eqb k 0 then Some [] else None
-  | Tp :: X' => rt2dg X' (S k)
-  | T1 :: X' => option_map (cons (S k)) (rt2dg X' 0)
-  | T0 :: X' => if Nat.eqb k 0 then option_map (cons 0%nat) (rt2dg X' 0) else None
+Definition childChk (P : nat) (rho gbc : N) (ct : cert) : option (nat * N * nat * N * nat) :=
+  let '(k1, gc, kr, P0, s0, cs, fin) := ct in
+  match childChkHead P rho gbc (k1, gc, kr, P0, s0) with
+  | Some (G0, c) =>
+    match chainb P0 s0 G0 (gapsN (P - 1) ++ [6%N]) cs fin with
+    | Some (P', s', uf) => Some (P', s', uf, incOf cs fin kr k1, c)
+    | None => None
+    end
+  | None => None
   end.
 End lin3m3_child.
 
@@ -753,65 +672,10 @@ Lemma stepOK_b P s G k1 gc :
 Proof. unfold stepOK. rewrite usedD_eq. exact (fun h => h). Qed.
 Lemma lin3s5_rts_refl X : rts_eqb X X = true.
 Proof. induction X as [|[] X IH]; cbn [rts_eqb rt_eqb andb]; try reflexivity; exact IH. Qed.
-Definition entryWord (P : nat) := enc (dg (lin3e1b_fastphi2.blkW2 P (lin3e0_fastphi.LpF P - 1)) ++ [0%nat]).
-Lemma entryWord_eq P : entryWord P = VplN P.
-Proof. unfold entryWord, VplN. rewrite lin3e1b_fastphi2.blkW2_eq, lin3e0_fastphi.blkW_fast. reflexivity. Qed.
-Definition childChkHead (P : nat) (rho gbc : N) (hd : N * nat * nat * nat * N) : option (N * nat) :=
-  let '(k1, gc, kr, P0, s0) := hd in
-  if (Nat.leb 2 P && (k1 <=? rho)%N && (rho <=? LpN (S P) - 1)%N && Nat.leb gc 3 &&
-      (usedW (FE (S P) tE) rho k1 + N.of_nat gc =? gbc)%N)%bool then
-  match dsweep (entryWord (S P)) tE with
-  | Some (Yd, tE, c) =>
-    if rts_eqb Yd (enc (lin3e1b_fastphi2.phiONW2 P (2 * lin3e0_fastphi.LpF P - 2))) then
-    match enc (lin3e1b_fastphi2.phiENW2 (S P) (rho - k1)) with
-    | Tp :: T1 :: W =>
-      match lin3s_frame.psweep [3] W with
-      | Some (2 :: s :: K) =>
-        if forallb (Nat.leb 2) (s :: K) then
-        match iterC kr (lin3d23_casc.wfold (lin3c9_glue.c7toks (keyE gc) s ++ K) [Tp]) tE with
-        | Some (Y, tE, ur) =>
-          if (rts_eqb Y (enc (phiOW P0 s0)) && (N.of_nat ur <=? 6 * LpN P)%N)%bool then
-            Some ((6 * LpN P - N.of_nat ur)%N, c)
-          else None
-        | _ => None
-        end
-        else None
-      | _ => None
-      end
-    | _ => None
-    end
-    else None
-  | _ => None
-  end
-  else None.
 Lemma evenHead P s : lin3e1b_fastphi2.phiENW2 P s = phiEN P s.
 Proof.
   pose proof (lin3e1b_fastphi2.phiFNW2_eq (FE P tE) s) as E.
   exact (f_equal (@fst _ _) E).
-Qed.
-Lemma childChk_split P rho gbc k1 gc kr P0 s0 cs fin r :
-  match childChkHead P rho gbc (k1, gc, kr, P0, s0) with
-  | Some (G0, c) =>
-    match chainb P0 s0 G0 (gapsN (P - 1) ++ [6%N]) cs fin with
-    | Some (P', s', uf) => Some (P', s', uf, incOf cs fin kr k1, c)
-    | None => None
-    end
-  | None => None
-  end = Some r ->
-  childChk P rho gbc (k1, gc, kr, P0, s0, cs, fin) = Some r.
-Proof.
-  unfold childChkHead, childChk. rewrite entryWord_eq, evenHead, (phiONW2_eq P0 s0).
-  rewrite lin3s4_traing.usedW_eq.
-  destruct (Nat.leb 2 P && (k1 <=? rho)%N && (rho <=? LpN (S P) - 1)%N && Nat.leb gc 3 &&
-            (usedFN (FE (S P) tE) rho k1 + N.of_nat gc =? gbc)%N)%bool; [|discriminate].
-  destruct (dsweep (VplN (S P)) tE) as [[[Yd [| | | |]] c]|]; try discriminate.
-  destruct (rts_eqb Yd _); [|discriminate].
-  destruct (enc (phiEN (S P) (rho - k1))) as [|[] [|[] W]]; try discriminate.
-  destruct (lin3s_frame.psweep [3] W) as [[|[|[|[|]]] [|s K]]|]; try discriminate.
-  destruct (forallb (Nat.leb 2) (s :: K)); [|discriminate].
-  destruct (iterC kr _ tE) as [[[Y [| | | |]] ur]|]; try discriminate.
-  destruct (rts_eqb Y (enc (phiON P0 s0)) && (N.of_nat ur <=? 6 * LpN P)%N)%bool; [|discriminate].
-  exact (fun h => h).
 Qed.
 Definition genHead (fs : nat) (P : nat) (rho gbc : N) : option (N * nat * nat * nat * N) :=
   let size := lin3z09_blkw.cellY (S P) in let c0 := size rho in
@@ -912,8 +776,6 @@ End lin3s7_cells.
 
 Module lin3s5_absorb.
 Import lin3r_rules lin3t_round lin3b1_jump lin3b2_fast.
-Definition usedP (F : fam) (s k : N) (c0 : nat) : N :=
-  (3 * k + N.of_nat (cellsP (lin3e1b_fastphi2.phiFNW2 F (s - k))) - N.of_nat c0)%N.
 Definition fuL : nat := 100000.
 Definition cellsQ (PS : list nat * tailT) : nat := (lin3s5_child.cellsD (fst PS) + tlen (snd PS))%nat.
 Lemma cellsQ_eq PS : cellsQ PS = cellsP PS.

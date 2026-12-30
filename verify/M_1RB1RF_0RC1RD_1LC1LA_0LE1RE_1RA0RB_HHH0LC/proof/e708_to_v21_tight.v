@@ -13,31 +13,18 @@ Import List lin3e134_fast lin3e478_ratio lin3e478_gen.
 Local Open Scope nat_scope.
 Fixpoint spaced d n (ms:list (nat*option nat)) :=
  match ms with []=>True | (m,_)::tl=>m+d<=n /\ spaced 3 (m+1) tl end.
-Lemma gen_space c p v : forall x a l,
- bracket c x a ->
- (forall d n,a+d<=n -> spaced d n (map fst l)) ->
- let out:=genR c p (x+8) v a (1021^Z.of_nat a) l in
- forall d n,final_count c x a v+d<=n -> spaced d n (map fst out).
-Proof.
- induction v as [|v IH];intros x a l B H out;[exact H|].
- pose proof (next_bracket _ _ _ B) as J.
- set (j:=a+stride c x a) in *.
- assert (Q:a+4<=j<=a+5) by (unfold j,stride;destruct (_ <? _)%Z;lia).
- unfold out. cbn [genR final_count]. rewrite (choose _ _ _ J 8 a ltac:(lia)).
- apply IH;[exact J|]. intros d n D. cbn [map fst spaced].
- split;[exact D|apply H;lia].
-Qed.
 End lin3e708_spacing.
 
 Module lin3f11_walk.
 Import lin3e35_kap lin3e37_lean lin3e108_l1s lin3e708_shape.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
-Inductive seriesW k G n : nat -> nat -> list obL -> Prop :=
-| baseW m o : 1<=m -> m+1<=n -> emitted k G n m o ->
- seriesW k G n (m+1) 1 [o]
-| extendW t u tail m o : seriesW k G n t u tail ->
- 1<=m -> m+3<=t -> emitted k (L6K k) t m o ->
- seriesW k G n (m+1) (S u) (o::tail).
+(* The schedule emits words in reverse order. Every word after the
+   first has the same incoming gap and leaves the first word untouched. *)
+Inductive seriesL k n : nat -> nat -> list obL -> Prop :=
+| baseL : 1<=n -> seriesL k n n 1 []
+| extendL t u tail m o : seriesL k n t u tail -> 1<=m -> m+3<=t -> emitted k (L6K k) t m o -> seriesL k n (m+1) (S u) (o::tail).
+Definition seriesW k G n t u os : Prop :=
+ exists m o pre, os=pre++[o] /\ 1<=m /\ m+1<=n /\ emitted k G n m o /\ seriesL k (m+1) t u pre.
 End lin3f11_walk.
 
 Module lin3f11_trail.
@@ -64,24 +51,29 @@ Proof.
  + apply markers_paid with (n:=n);try assumption;lia.
  + rewrite length_map,length_seq. lia.
 Qed.
-Lemma trail_extendW k G n ms :
- 3<=k ->
- forall i t u os,
- seriesW k G n t u os -> spaced 3 t ms ->
- expOK i (t+1) -> (capK k<=tokJ k i (t+1))%Z ->
- trlOK k i t (L6K k) ms ->
- seriesW k G n (trlN t ms) (u+length ms) (trlO k i t (L6K k) os ms).
+(* The final suffix may be a wide word, a tight word or empty. *)
+Lemma trail_prefix k n ms :
+ 3<=k -> forall i t u os,
+ seriesL k n t u os -> spaced 3 t ms ->
+ expOK i (t+1) -> (capK k<=tokJ k i (t+1))%Z -> trlOK k i t (L6K k) ms ->
+ exists pre, seriesL k n (trlN t ms) (u+length ms) pre /\
+   forall tail, trlO k i t (L6K k) (os++tail) ms=pre++tail.
 Proof.
  intro K. induction ms as [|[m a] ms IH];intros i t u os H W E C T.
- - cbn [trlN trlO length]. rewrite Nat.add_0_r. exact H.
+ - exists os. cbn [trlN length]. rewrite Nat.add_0_r. split;[exact H|reflexivity].
  - destruct W as (V & W).
    destruct (one_emitted k i t _ m a ms K ltac:(lia) E C T) as (D & X & Y & R).
    assert (M:1<=m) by (destruct a;cbn [trlOK] in T;lia).
-   pose proof (extendW _ _ _ _ _ _ _ _ H M V D) as P.
-   specialize (IH _ _ _ _ P W X Y R).
-   cbn [length]. replace (u+S (length ms)) with (S u+length ms) by lia.
-   destruct a;exact IH.
+   destruct (IH _ _ _ _ (extendL _ _ _ _ _ _ _ H M V D) W X Y R) as (pre & L & Eq).
+   exists pre. cbn [length]. replace (u+S (length ms)) with (S u+length ms) by lia.
+   split;[exact L|]. intro tail. destruct a;exact (Eq tail).
 Qed.
+Lemma common_words k i n ms :
+ 3<=k -> 1<=n -> spaced 3 n ms ->
+ expOK i (n+1) -> (capK k<=tokJ k i (n+1))%Z -> trlOK k i n (L6K k) ms ->
+ exists pre, seriesL k n (trlN n ms) (S (length ms)) pre /\
+   forall tail, trlO k i n (L6K k) tail ms=pre++tail.
+Proof. intros K N. exact (trail_prefix k n ms K i n 1 [] (baseL k n N)). Qed.
 Theorem trail_seriesW k i n G m a ms :
  3<=k -> spaced 1 n ((m,a)::ms) -> (m+2<=n \/ a=None) -> expOK i (n+1) ->
  (capK k<=tokJ k i (n+1))%Z -> trlOK k i n G ((m,a)::ms) ->
@@ -96,26 +88,25 @@ Proof.
    - exact (one_emitted k i n _ m a ms K S E C T).
    - subst a. exact (one_full k i n _ m ms K ltac:(lia) E C T). }
  destruct Q as (D & X & Y & R).
- pose proof (baseW k G n m _ M V D) as H.
- pose proof (trail_extendW k G n ms K _ _ _ _ H W X Y R) as P.
- destruct a;exact P.
+ destruct (common_words k (i+2) (m+1) ms K ltac:(lia) W X Y R) as (pre & L & Eq).
+ exists m,(emit k i n G m a),pre. split;[destruct a;apply Eq|].
+ exact (conj M (conj V (conj D L))).
 Qed.
 Lemma plan_head k y a v :
  1<=a<8 -> bracket (cqK k) (start_at k y) a ->
  exists tl,plan k y v=(firstCount k y a v,firstTag k y a v)::tl.
 Proof.
- intros A B. destruct (all_schedules k y a v A B) as (_ & _ & (tl & E) & _).
- exists (List.map fst tl). unfold plan. rewrite E. reflexivity.
+ intros A B. eexists. exact (plan_cons k y a v A B).
 Qed.
 Lemma plan_spaceW k y a v n :
  1<=a<8 -> bracket (cqK k) (start_at k y) a ->
  firstCount k y a v+1<=n -> spaced 1 n (plan k y v).
 Proof.
- intros A B N. unfold firstCount in N. unfold plan,endW. cbn [genR].
- pose proof (choose _ _ _ B 8 0 ltac:(lia)) as T.
- change (1021^Z.of_nat 0)%Z with 1%Z in T. unfold start_at in *. rewrite T.
- refine (gen_space _ _ _ _ _ _ B _ 1 n N).
- intros d j J. cbn [spaced List.map fst]. auto.
+ intros A B. enough (D:forall d n, firstCount k y a v+d<=n -> spaced d n (plan k y v)) by apply D.
+ clear n. induction v as [|v IH]; intros d n N; rewrite (plan_cons _ _ _ _ A B).
+ - split; [exact N|exact I].
+ - split; [exact N|]. apply IH.
+   unfold firstCount in *. pose proof (lin3e478_gen.count_step (cqK k) (start_at k y) a v). cbv zeta in H. lia.
 Qed.
 Theorem plan_seriesW k y b v i n G :
  3<=k -> 1<=b<8 -> bracket (cqK k) (start_at k y) b ->
@@ -294,9 +285,6 @@ Proof.
      (q+3-x) _ s ltac:(lia) ltac:(intros z Hz;apply Bd;lia) F M).
 Qed.
 (* whole words only; the object that the base stands for is not in the list *)
-Inductive seriesL k n : nat -> nat -> list obL -> Prop :=
-| baseL : 1<=n -> seriesL k n n 1 []
-| extendL t u tail m o : seriesL k n t u tail -> 1<=m -> m+3<=t -> emitted k (L6K k) t m o -> seriesL k n (m+1) (S u) (o::tail).
 Lemma lateL_bound k n t u os : seriesL k n t u os -> t<=n /\ 1<=u.
 Proof. induction 1;lia. Qed.
 Lemma runsL_snoc k o os R : runsL k (os++[o]) R=runsL k os (runsL k [o] R).
@@ -330,12 +318,6 @@ Proof.
    rewrite nextSide. split;[exact Uu|]. split;[lia|]. split;[lia|].
    intro Rr. rewrite (render_word _ _ _ _ _ _ _ K D),Eq,markers. reflexivity.
 Qed.
-Lemma seriesW_words k G n t u os : seriesW k G n t u os -> exists m o pre,os=pre++[o] /\ m+1<=n /\ emitted k G n m o /\ seriesL k (m+1) t u pre.
-Proof.
- induction 1 as [m o M N D|t u os m o H (m0 & o0 & pre & -> & N0 & D0 & L) M N D].
- - exists m,o,(@nil obL). split;[reflexivity|]. split;[exact N|]. split;[exact D|]. constructor. lia.
- - exists m0,o0,(o::pre). split;[reflexivity|]. split;[exact N0|]. split;[exact D0|]. exact (extendL _ _ _ _ _ _ _ L M N D).
-Qed.
 Theorem wide_walkX r k G n t u os x : x<=1 -> rOK r -> 3<=k -> seriesW k G n t u os ->
  forall f q s,(x=0 -> f=false) -> 64<=q -> q+u*(PK k+3)+n<=ceiling k+t -> phaseX r k x f q s ->
  let b:=lastSide f u in
@@ -346,7 +328,7 @@ Theorem wide_walkX r k G n t u os x : x<=1 -> rOK r -> 3<=k -> seriesW k G n t u
   (forall R,den (runsL k os R) 0inf=obj (lin3e9_inv.trailR (xs++[G]) (den R 0inf))).
 Proof.
  intros X R K H f q s Xf Q C F b.
- destruct (seriesW_words _ _ _ _ _ _ H) as (m & o & pre & -> & N & D & L).
+ destruct H as (m & o & pre & -> & _ & N & D & L).
  destruct (lateL_bound _ _ _ _ _ L) as (Bd & _).
  destruct (words_walk x r k _ _ _ _ X R K L f q s Q ltac:(lia) (start_phase _ _ _ _ _ _ Xf F))
    as (d & w & obj & len & St & A & W & I & Eq). fold b in A.
@@ -402,30 +384,9 @@ Proof.
  intro H. unfold lin3e105_skel.rN. f_equal. apply N2Z.inj. rewrite !N2Z.inj_mod,Z2N.id by lia.
  replace (Z.of_N g-4*x-12)%Z with (Z.of_N g+(-x-3)*4)%Z by lia. apply Z_mod_plus_full.
 Qed.
-Inductive seriesT k (g:N) n : nat -> nat -> list obL -> Prop :=
-| baseT m p t : 1<=m -> m+1=n -> P0K k<=p<PK k -> broad k (t-2)%N ->
- seriesT k g n (m+1) 1 [OLean p (PK k-p-1) t g []]
-| extendT t u tail m o : seriesT k g n t u tail ->
- 1<=m -> m+3<=t -> emitted k (L6K k) t m o ->
- seriesT k g n (m+1) (S u) (o::tail).
-Lemma trail_extendT k g n ms :
- 3<=k ->
- forall i t u os,
- seriesT k g n t u os -> spaced 3 t ms ->
- expOK i (t+1) -> (capK k<=tokJ k i (t+1))%Z ->
- trlOK k i t (L6K k) ms ->
- seriesT k g n (trlN t ms) (u+length ms) (trlO k i t (L6K k) os ms).
-Proof.
- intro K. induction ms as [|[m a] ms IH];intros i t u os H W E C T.
- - cbn [trlN trlO length]. rewrite Nat.add_0_r. exact H.
- - destruct W as (V & W).
-   destruct (one_emitted k i t _ m a ms K ltac:(lia) E C T) as (D & X & Y & R).
-   assert (M:1<=m) by (destruct a;cbn [trlOK] in T;lia).
-   pose proof (extendT _ _ _ _ _ _ _ _ H M V D) as P.
-   specialize (IH _ _ _ _ P W X Y R).
-   cbn [length]. replace (u+S (length ms)) with (S u+length ms) by lia.
-   destruct a;exact IH.
-Qed.
+Definition seriesT k (g:N) n t u os : Prop :=
+ exists p tt pre, os=pre++[OLean p (PK k-p-1) tt g []] /\ 2<=n /\
+   P0K k<=p<PK k /\ broad k (tt-2)%N /\ lin3f11_walk.seriesL k n t u pre.
 Theorem plan_seriesT k y b v i n G p :
  3<=k -> 1<=b<8 -> bracket (cqK k) (start_at k y) b ->
  firstCount k y b v+1=n -> firstTag k y b v=Some p ->
@@ -446,8 +407,9 @@ Proof.
  destruct (one_tight k i n G m p tl K ltac:(lia) E C Ok) as ((M & Pp & Bt & T14) & El & X & Yc & Rn).
  cbn [trlO]. rewrite El.
  replace (m+3) with (n+2) in * by lia.
- pose proof (baseT k (Z.to_N (Z.of_N G-4*((tokJ k (i+2) (n+2)-14)/3)-12)) n m p _ M T Pp Bt) as H.
- pose proof (trail_extendT k _ n tl K _ _ _ _ H W X Yc Rn) as Q.
- cbn [trlN] in Last. rewrite Last in Q. replace (1+length tl) with (S v) in Q by lia. exact (conj Q T14).
+ destruct (common_words k (i+2) (m+1) tl K ltac:(lia) W X Yc Rn) as (pre & List & Eq).
+ cbn [trlN] in Last. rewrite Last,T in List. replace (S (length tl)) with (S v) in List by lia.
+ split;[|exact T14]. eexists. eexists. exists pre. split;[apply Eq|].
+ split;[lia|]. exact (conj Pp (conj Bt List)).
 Qed.
 End lin3v21_tight.

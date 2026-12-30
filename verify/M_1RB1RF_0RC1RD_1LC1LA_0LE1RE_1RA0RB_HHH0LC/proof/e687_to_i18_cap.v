@@ -1,10 +1,9 @@
 (* 9 former files, each a module of its old name. *)
-From L3 Require lin3e106_ea.
 From Coq Require Import Arith List NArith ZArith Lia.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require Import c4_to_e30_gen d0_to_e18_cycle e101_to_i18_meter e122_to_i44_rear e15_to_e17_bval e21_to_e196_balance e22_aend_to_aend e22_to_e57_ev
  e235_to_x75_room e242_to_f44_endv e25_to_e67_next e318_to_i23_rows e35_to_e702_origin e38_to_e239_charge e39_to_w48_pow e56_to_e71_step e56_to_e84_odd
- e63_to_e72_lev e77_to_e98_inst e84_to_e734_frozen e89_to_e493_accept.
+ e63_to_e72_lev e74_to_e76_ev e74_to_e91_irr e77_to_e98_inst e84_to_e734_frozen e89_to_e493_accept e98_to_e106_ev.
 From L3 Require lin3e618_range lin3e742_level.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
@@ -37,15 +36,15 @@ Local Opaque altitude P0K.
 Section Far. Context {ic:lin3e476_step.Far}.
 Theorem shifted_budget k i bare j rho :
  i+6<=k -> j<=sizeLimit bare (altitude k i) ->
- widthBudget (nextKind (Swept bare) rho)
+ stableSize (nextKind (Swept bare) rho)
   (nextSize (Swept bare) j (altitude k i) rho)
-  (S (Pnx (dP (profile k i)))) k.
+  (S (Pnx (dP (profile k i)))).
 Proof.
  intros K J. assert (L:k<=P0K k).
  { pose proof (lK_lin k ltac:(lia)). change (k<=N.to_nat (23*lK k+4)). lia. }
  destruct (contact_price k i) as [A B]. pose proof (parent_floor k i).
  unfold sizeLimit in J. unfold Pnx in A.
- unfold widthBudget,stableSize,nextKind,nextSize,Pnx.
+ unfold stableSize,nextKind,nextSize,Pnx.
  destruct ic,bare;cbn [farSize] in *;
    destruct (Nat.eqb rho _);cbn [slack];
    try (destruct (Nat.eqb rho 1));repeat split;try trivial;lia.
@@ -60,7 +59,7 @@ Lemma counter_upper p K G g : (1<=p)%nat ->
  Z.of_N (Z.to_N (lin3e29_chain.cntZ p K G g)+3)<=
  65536*16^Z.of_nat p+64*4^Z.of_nat p+3*Z.of_nat p+32.
 Proof.
- intros H A B. unfold lin3e29_chain.cntZ.
+ intros H A B. unfold lin3e29_chain.cntZ, cntWord.
  rewrite (absQ_G p _ H).
  pose proof (lin3e35_cst.cellsW_le (wFresh (S p))) as W.
  unfold wFresh in W. rewrite blkN_length in W. unfold wFresh.
@@ -79,9 +78,9 @@ Local Opaque P0K.
 Lemma gap_upper ka nn : (3<=ka)%nat -> fitsK ka nn ->
  Z.of_N (gapEnd ka nn 4)<=32*4^Z.of_nat (P0K ka)+10.
 Proof.
- intros Hk Hfit. pose proof (resB_ok ka nn Hk Hfit) as HB.
- destruct (resB_parts _ _ _ _ _ _ _ _ HB) as (HP & HC & HG0 & Hdiv & Hmax & Hlt & Hwin & _).
- destruct (res_pass _ _ _ _ _ (kcK ka) HP HC HG0 Hdiv Hmax Hlt Hwin nn (le_n _)) as (_ & _ & R & _).
+ intros Hk Hfit. pose proof (reservoir_ok ka nn Hk Hfit) as HB.
+ destruct HB as ((Range & _) & _).
+ destruct (res_pass _ _ _ _ _ Range nn (le_n _)) as (_ & _ & R & _).
  set (p:=P0K ka) in *.
  pose proof (lin3e17_law.LpN_Z (S p)) as A. pose proof (lin3e17_law.LpN_Z p) as B.
  rewrite LpN_eq,!Nat2Z.inj_succ in A. rewrite !Z.pow_succ_r in A by lia.
@@ -92,35 +91,23 @@ Qed.
 End lin3e761_gap.
 
 Module lin3e761_input.
-Import lin3e23_seq lin3e29_chain lin3e56_memo lin3e63_step lin3e65_tp lin3e65_lock lin3e69_seq lin3e71_step lin3e69_stop lin3e76_odd lin3e95_odd.
+Import lin3e23_seq lin3e56_memo lin3e69_seq lin3e71_step lin3e74_cyc lin3e74_ctr.
 Local Opaque lp.
-Lemma input_bounds m l fb : (1<=m)%nat -> Nat.odd m=true -> RealL m l ->
+Lemma input_bounds m l : (1<=m)%nat -> RealL m l ->
  let p:=lp l in let k:=lin3e63_step.kOf l in
  let G:=Z.to_N (cUA (lc l)+zA p (lc l) (lgA l) (lgB l) k) in
- let g:=FbQ p (lc l) (KfL p) (m+2) (lgA l) (lgB l) 0 fb k in
+ let g:=lin3e74_ctr.finalFb m l in
  Z.of_N G<=32*4^Z.of_nat p /\ Z.of_N g<=65536*16^Z.of_nat p+4.
 Proof.
- intros H O R p k G g.
- destruct (wJ_odd m l H O R fb) as (r & M & _ & _ & _ & _ & Y).
- fold p k G g in Y.
- pose proof R as (_ & HN & HL & _).
- pose proof (y_odd m l H HN HL O) as B.
- pose proof (kOf_ge2 m l H HN HL) as K.
- unfold lin3e65_tp.GsL in B. fold p k in B,K. replace (S (Nat.pred k)) with k in B by lia. fold G in B.
- assert (T:0<=TsZ p (KfL p) G).
- { pose proof (lev_am m l H HN HL).
-   pose proof (Z.pow_nonneg 4 (Z.of_nat (S p)) ltac:(lia)).
-   pose proof (Z.pow_nonneg 16 (Z.of_nat k) ltac:(lia)). lia. }
+ intros H R p k G g. pose proof R as (_ & HN & HL & _).
+ pose proof (lev_am m l H HN HL). pose proof (P4_L m l H HN HL) as P. fold p in P.
  split.
- - destruct (EvF_lv m l H HN HL) as [E _].
-   pose proof (lev_L4 m l H HN HL) as L. pose proof (lev_am m l H HN HL).
-   fold p in E,L. unfold TsZ in T. rewrite E,L in T.
-   rewrite !Nat2Z.inj_succ,!Z.pow_succ_r in T by lia. lia.
- - unfold YsZ in Y.
-   pose proof (EvES15 p (TsZ p (KfL p) G+2)) as E.
-   assert (U:0<=1920*4^Z.of_nat p*(TsZ p (KfL p) G+2)).
-   { apply Z.mul_nonneg_nonneg;[apply Z.mul_nonneg_nonneg;[lia|apply Z.pow_nonneg;lia]|lia]. }
-   pose proof (Z.pow_nonneg 16 (Z.of_nat p) ltac:(lia)). clear - Y E U H0. lia.
+ - destruct (levC m l H HN HL) as [A _]. pose proof (visit_last m l H HN HL) as X.
+   fold p k in A,X. unfold G. lia.
+ - destruct (FbK_val m l H R) as [E _]. unfold visitFb in E.
+   destruct (visit_room m l H HN HL k ltac:(lia)) as [U _].
+   pose proof (visit_price m l H HN HL k) as V. fold p k g in E,U,V.
+   assert (0 <= 4 ^ Z.of_nat p * Z.of_N (visitX m k)) by (apply Z.mul_nonneg_nonneg; lia). lia.
 Qed.
 End lin3e761_input.
 
@@ -132,29 +119,18 @@ Lemma polynomial_bound x f a w :
 Proof.
  intros F X A B W.
  assert (P:x^4<=w^4) by (apply Z.pow_le_mono_l;lia).
- assert (L:x<=x^2) by (clear - A B W; nia).
- assert (M:x*f<=x^2) by nia.
- assert (N:x^2<=x^4) by (apply Z.pow_le_mono_r;lia).
- assert (R:0<=x^3) by (apply Z.pow_nonneg;lia).
- assert (S0:0<=x^3*f) by (apply Z.mul_nonneg_nonneg;lia).
- assert (U:0<=x^2*f) by (apply Z.mul_nonneg_nonneg;(first [clear - A B F; lia | clear - A B; lia | clear - F; lia | lia])).
- assert (V:0<=x^2*a) by (apply Z.mul_nonneg_nonneg;(first [clear - A B; lia | clear - A; lia | lia])).
- assert (Y:0<=x*f) by (apply Z.mul_nonneg_nonneg;(first [clear - A F R; lia | clear - A R; lia | clear - F; lia | lia])).
- rewrite g75_o,H0_o.
- set (xf:=x*f) in *. set (y:=x^3*f) in *. set (z:=x^2*f) in *.
- set (r:=x^2*a) in *. set (t:=x^2) in *. set (u:=x^3) in *.
- set (v:=x^4) in *. set (d:=w^4) in *. clearbody xf y z r t u v d.
- split;lia.
+ assert (C : 1<=16) by lia. assert (Ha : 0<=a) by lia.
+ polyfin 16 x f a C F X Ha B.
 Qed.
 End lin3e761_tokens.
 
 Module lin3e761_measure.
-Import lin3e29_chain lin3e56_memo lin3e35_cst lin3e72_ind lin3e72_join lin3e95_odd lin3e106_ea lin3e395_join lin3e395_band lin3e109_num lin3e761_count
+Import lin3e29_chain lin3e56_memo lin3e35_cst lin3e72_ind lin3e72_join lin3e95_odd lin3e106_cons lin3e395_join lin3e395_band lin3e109_num lin3e761_count
  lin3e761_gap lin3e761_input lin3e761_tokens.
 Local Opaque lp seqL.
-Lemma width_parts m fb : Nat.even m=true ->
+Lemma width_parts m : Nat.even m=true ->
  let p:=lp (seqL m) in let v:=4^Z.of_nat p in
- initial_width m fb <=
+ initial_width m <=
  65536*16^Z.of_nat p+64*v+100*Z.of_nat p+256+
  32*4^Z.of_nat (2*p+3)+2*10^30*v^4.
 Proof.
@@ -165,11 +141,11 @@ Proof.
  pose proof (memo_seq_closed m) as HR. fold k l in HR.
  destruct (ro_basic k l Hm Ho HR) as
   (Pa & A & K & E & F & X & B & _ & _ & _ & Fit & _ & P & _).
- pose proof (ro_g k l Hm Ho HR) as T. pose proof (ro_h k l Hm Ho HR) as U.
+ destruct (odd_prices k l Hm Ho HR) as (T & _ & _ & U).
  pose proof (gap_upper (k+2) _ ltac:(unfold k;lia) Fit) as L.
- destruct (input_bounds k l fb Hm Ho HR) as [G1 G2].
- destruct (spec_odd k l Hm Ho HR fb) as (_ & _ & _ & Size & _).
- pose proof (lin3e35_cst.cellsW_le (ZfO k l fb)) as Cells. rewrite Size in Cells.
+ destruct (input_bounds k l Hm HR) as [G1 G2].
+ destruct (spec_odd k l Hm Ho HR) as (_ & _ & _ & Size & _).
+ pose proof (lin3e35_cst.cellsW_le (ZfO k l)) as Cells. rewrite Size in Cells.
  unfold initial_width,wakeCost. cbv zeta. fold k l p.
  fold p in Pa. assert (Pos:(1<=p)%nat) by (clear - Pa A;lia).
  match goal with |- context [lin3e29_chain.cntZ p ?key ?G ?g] =>
@@ -199,10 +175,10 @@ Proof.
  set (w:=4^(4*n)) in *. set (v:=4^(2*n)) in *. set (u:=4^n) in *. set (q:=16^n) in *.
  clearbody w v u q. lia.
 Qed.
-Theorem odd_width m fb : Nat.even m=true ->
- initial_width m fb<=4^(4*Z.of_nat (lp (seqL m))+60).
+Theorem odd_width m : Nat.even m=true ->
+ initial_width m<=4^(4*Z.of_nat (lp (seqL m))+60).
 Proof.
- intro E. refine (Z.le_trans _ _ _ (width_parts m fb E) _).
+ intro E. refine (Z.le_trans _ _ _ (width_parts m E) _).
  cbv zeta. rewrite Nat2Z.inj_add,Nat2Z.inj_mul.
  apply absorb_width. lia.
 Qed.
@@ -224,14 +200,14 @@ Proof.
  intro B. rewrite p4_eq. apply Z.pow_le_mono_r;[lia|].
  pose proof (level_price m). pose proof (alt_low (level m) i). lia.
 Qed.
-Theorem start_cap_level m b i : Nat.odd m=true ->
- lin3i08_pass.startMeter m b<=p4 (altitude (level m) i-7).
+Theorem start_cap_level m i : Nat.odd m=true ->
+ lin3i08_pass.startMeter m<=p4 (altitude (level m) i-7).
 Proof.
- intro H. refine (Z.le_trans _ _ _ (lin3i18_meter.start_cap m b H) _). apply meter_limit. lia.
+ intro H. refine (Z.le_trans _ _ _ (lin3i18_meter.start_cap m H) _). apply meter_limit. lia.
 Qed.
-Theorem width_cap_level m b i : Nat.even m=true ->
- lin3e395_band.initial_width m b<=p4 (altitude (level m) i-7).
+Theorem width_cap_level m i : Nat.even m=true ->
+ lin3e395_band.initial_width m<=p4 (altitude (level m) i-7).
 Proof.
- intro H. refine (Z.le_trans _ _ _ (lin3e761_width.odd_width m b H) _). apply meter_limit. lia.
+ intro H. refine (Z.le_trans _ _ _ (lin3e761_width.odd_width m H) _). apply meter_limit. lia.
 Qed.
 End lin3i18_cap.

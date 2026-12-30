@@ -147,17 +147,22 @@ Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3d25_train l
 Local Open Scope N_scope. Local Open Scope Z_scope.
 Definition lowAim q a G := Z.of_N (bOf (S q) a)+Cw (S q) false-Z.of_N (G-2).
 Definition label (a b:N) := 6+3*Z.of_N a+Z.of_N b.
+(* The head chooses a half of the register. The word and its price
+   inside that half do not change. *)
+Definition at_head q (hb:bool) (a:N) := if hb then (a+LpN (S q))%N else a.
 Lemma low_word q w : okG w -> length w=S q -> (1<=idx w)%N ->
  let a:=(idx w+1)%N in
  (2<=a<=LpN (S q))%N /\
- enc (phiO (S q) (N.to_nat a))=reg false w /\
+ (forall hb,enc (phiO (S q) (N.to_nat (at_head q hb a)))=reg hb w) /\
  Ev w=Z.of_N (bOf (S q) a)+Cw (S q) false.
 Proof.
  intros K L I a. destruct (okG_blk w K) as (_ & B & E). rewrite L in B,E.
  assert (D:(2<=a<=LpN (S q))%N) by (unfold a;lia).
  split;[exact D|]. split.
- - pose proof (proj1 (reg_phi _ false _ K L I)) as R.
-   rewrite (proj1 (phiFN_O _ _)) in R. exact R.
+ - intro hb. pose proof (proj1 (reg_phi _ hb _ K L I)) as R.
+   rewrite (proj1 (phiFN_O _ _)) in R.
+   replace (at_head q hb a) with (stOf (S q) hb (idx w));[exact R|].
+   destruct hb;unfold stOf,lin3r20_jumpc.offR,a;cbn [at_head lin3r20_round.isOdd regN lin3r20_round.levF N.eqb Pos.eqb];lia.
  - pose proof (entry_Ev (S q) a (Z.of_N (bOf (S q) a)) 0) as F.
    rewrite (proj2 (N.ltb_ge _ _) (proj2 D)) in F. cbv zeta in F.
    replace (a-1)%N with (idx w) in F by (unfold a;lia).
@@ -165,7 +170,7 @@ Proof.
 Qed.
 Lemma low_represent q a G : (2<=a<=LpN (S q))%N ->
  exists w, okG w /\ length w=S q /\ (1<=idx w)%N /\ (idx w+1=a)%N /\
- enc (phiO (S q) (N.to_nat a))=reg false w /\ aim w G=lowAim q a G.
+ (forall hb,enc (phiO (S q) (N.to_nat (at_head q hb a)))=reg hb w) /\ aim w G=lowAim q a G.
 Proof.
  intro H. set (w:=blkN (S q) (a-1)).
  assert (K:okG w) by (apply blk_okG;lia).

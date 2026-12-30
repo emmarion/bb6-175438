@@ -2,10 +2,10 @@
 From L3 Require lin3w11_mass.
 From Coq Require Import Arith List NArith ZArith Lia.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require Import b2_to_s3_walk c5_to_xv5_slot d0_to_e18_cycle e107_to_e472_return e131_to_f79_base e134_to_i06_rear e137_to_e293_walk e221_to_e308_gate
+From L3 Require Import b2_to_s3_walk c5_to_xv5_slot d0_to_e18_cycle e107_to_e472_return e110_to_e766_turn e131_to_f79_base e134_to_i06_rear e137_to_e293_walk e221_to_e308_gate
  e237_to_xx0_contact e270_to_e615_leaf e311_to_e525_entry e318_to_i23_rows e331_to_e709_stage e37_to_e127_toti e38_to_e239_charge e39_to_w48_pow
  e445_to_i49_final e450_to_xw2_fold e478_to_e478_gen e495_to_e498_short e556_to_i44_tape e573_to_e601_four e623_to_w03_size e726_to_xu2_inst e9_to_e16_pi
- exv_to_exv_law f01_to_xw2_walk f80_to_xv9_deep.
+ exv_to_exv_law f01_to_xw2_walk f57_to_xw7_clock f80_to_xv9_deep.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 Local Open Scope nat_scope.
@@ -23,20 +23,19 @@ Proof.
 Qed.
 
 (* A bounded fee now forces two saved markers one turn earlier. The first
-   marker grows by at least 64 between turns. Its neighbour within the same
+   marker grows by at least 50 between turns. Its neighbour within the same
    turn costs at most four times as much. *)
-Lemma previous_two d r i u :
- lin3e725_tag.plainRow d r -> lin3e318_three.rapid d -> dlam d=lin3e39_inst.lamT i ->
- (5<=u)%nat -> valueAt d r u 0-lin3e227_upper.tollL (dP d)<=64*lin3e93_sweep.p4 (dP d) ->
+Lemma previous_two d r u :
+ lin3e725_tag.plainRow d r -> lin3e318_three.rapid d -> (50<=dlam d)%Z ->
+ (5<=u)%nat -> lin3f27_link.feeBound d r u ->
  (1<wideMarker d r (u-1))%nat.
 Proof.
- intros Pl Rp El U Fee. destruct u as [|u];[lia|]. replace (S u-1)%nat with u by lia.
+ intros Pl Rp Rate U Fee. unfold lin3f27_link.feeBound in Fee. destruct u as [|u];[lia|]. replace (S u-1)%nat with u by lia.
  pose proof (proj1 (proj1 Pl)) as D. pose proof (proj1 (proj2 (proj1 Pl))) as Sz.
  pose proof (lin3e665_align.aged_mark d r u 0 D (Nat.le_0_l _)) as Age.
  pose proof (lin3e717_cap.mark_across d r u 0 D ltac:(lia)) as Next.
  pose proof (lin3f56_lean.old_value d r u 0 Pl Rp ltac:(lia)) as Old.
- assert (L:64<=dlam d) by (rewrite El;pose proof (lin3w11_mass.lam_big i);change (2^20) with 1048576 in *;lia).
- pose proof (Z.mul_le_mono_nonneg_r _ _ (valueAt d r u 0) ltac:(lia) L) as Grow.
+ pose proof (Z.mul_le_mono_nonneg_r _ _ (valueAt d r u 0) ltac:(lia) Rate) as Grow.
  pose proof (proj1 (proj2 Rp)) as Kp. pose proof (proj1 Sz) as Big.
  pose proof (lin3h78_wide.ap_form _ Sz). pose proof (lin3h78_wide.toll_form _ Sz).
  pose proof (lin3e38_sz.n_A _ Sz). rewrite lin3e93_sweep.p4_eq in Fee.
@@ -55,88 +54,84 @@ Local Opaque lamT kapT.
 Local Notation Xk k i := (4^Z.of_nat (PL k (S i))).
 Definition linked k i x x' : Prop :=
  0<=(lamT i-1)*x+kapT k i /\ mm (lamT i)^3*((lamT (S i)-1)*x'+kapT k (S i))=Sp (lamT i)*Gr (lamT i) (Xk k i)*((lamT i-1)*x+kapT k i).
-Definition below k i : Z := 65*4^Z.of_nat (PL k i).
-Lemma gain_nn l u i : 2<=l -> 0<=gainAt l u i.
-Proof. intro L. unfold gainAt,muL. apply Z.mul_nonneg_nonneg;apply Z.pow_nonneg;lia. Qed.
-Theorem row_linked k j d r d' r' t : (6<=k)%nat -> isRow k j d r -> isRow k (S j) d' r' -> (3<=t)%nat ->
- linked k (S j) (valueAt d r (4*t) (2*t)) (valueAt d' r' (t-3) 0).
+(* Visit m on row two is tied to root visit 4m+11. Only the
+   initial account depends on whether the root starts a line. *)
+Theorem root_link b k m x' : (4<=k)%nat ->
+ vL (lamT 1) (kapT k 1) x'=gainAt (lamT 1) m 0*rootPrice b k ->
+ let u:=(4*m+11)%nat in
+ let x:=valueAt (lowD k 3) (@lin3h15_e504_hist.due b k 0%nat) u (lin3e259_index.markerAt 2 u) in
+ linked k 0 x x' /\ vL (lamT 0) (kapT k 0) x=increase u*lin3h68_root.startMassL b k.
 Proof.
- intros K R R' T. split.
- - rewrite (row_mass_at k j d r (4*t)%nat (2*t)%nat R ltac:(lia)). apply Z.mul_nonneg_nonneg;[apply gain_nn,lamT_ge|exact (Z.lt_le_incl _ _ (massR_pos k j ltac:(lia)))].
- - pose proof (four_exact k j d r d' r' t K R R' T) as H. cbv zeta in H. rewrite (proj1 (proj2 (proj2 (proj2 R)))) in H. exact H.
-Qed.
-Theorem root_linked k d' r' t : (6<=k)%nat -> isRow k 0 d' r' -> (3<=t)%nat ->
- linked k 0 (valueAt (lowD k 3) (due k 0) (4*t-1) (2*t)) (valueAt d' r' (t-3) 0).
-Proof.
- intros K R' T. split.
- - rewrite (root_mass_at k (4*t-1)%nat (2*t)%nat K ltac:(lia)). apply Z.mul_nonneg_nonneg;[apply gain_nn,lamT_ge|]. unfold startMass.
-   pose proof (lin3w13_rootg.due_nn k (lin3r_rules.le_4_6 _ K)). pose proof (lin3w13_rootg.kap_nn k (lin3r_rules.le_4_6 _ K)). unfold vL. change lam2 with 68317413376. lia.
- - exact (root_four_exact k d' r' t K R' T).
+ intros K A. unfold increase. cbv zeta. set (t:=(m+3)%nat).
+ assert (Mk:lin3e259_index.markerAt 2 (4*m+11)=(2*t)%nat).
+ { unfold lin3e259_index.markerAt. rewrite Nat.sub_diag,Nat.add_0_l.
+   symmetry. apply (Nat.div_unique (4*m+11+1) 2 (2*t) 0);unfold t;lia. }
+ rewrite Mk. replace (4*m+11)%nat with (4*t-1)%nat by (unfold t;lia).
+ pose proof (root_mass_at b k (4*t-1) (2*t) K ltac:(unfold t;lia)) as V.
+ split;[|exact V]. unfold linked. unfold vL in V,A. rewrite V,A. split.
+ - apply Z.mul_nonneg_nonneg;[apply gain_nn,lamT_ge|].
+   exact (Z.lt_le_incl _ _ (lin3h68_root.start_positive b k K)).
+ - replace m with (t-3)%nat by (unfold t;lia). exact (four_exact (lin3e223_place.upperP k) (lamT 0) (lin3h68_root.startMassL b k)
+     t (4*t-1)%nat 2%nat ltac:(unfold t;lia) ltac:(unfold t;lia)).
 Qed.
 Section Bounds.
 Variables (k i:nat) (x x':Z).
 Hypothesis K : (5<=k)%nat.
 Hypothesis Lk : linked k i x x'.
 Local Notation X := (Xk k i).
-Local Notation E := (below k i).
-Local Notation m := (mm (lamT i)).
-Lemma sides : m<=X /\ (0<=kapT k i<=(lamT i-1)*E) /\ (0<=kapT k (S i)<=(m*m-1)*(65*X)) /\ m^3*((m*m-1)*x'+kapT k (S i))=Sp (lamT i)*Gr (lamT i) X*((lamT i-1)*x+kapT k i).
+(* The same width allowance used for the price test bounds both
+   offsets in the exact link. Write Y = X'/X for the ratio of widths. *)
+Lemma offset j : 0<=8*kapT k j<=(lamT j-1)*Xk k j.
 Proof.
- split;[|split;[exact (kap_small k i K)|split]].
- - refine (Z.le_trans _ _ _ (mm_small k i K) _). rewrite size_S. assert (1<=4^Z.of_nat (PL k i)) by (apply (Z.pow_le_mono_r 4 0);lia).
-   set (y:=4^Z.of_nat (PL k i)) in *. clearbody y. replace (y^4) with (y*(y*(y*y))) by ring. assert (1<=y*(y*y)) by nia. nia.
- - rewrite <-lam_S. exact (kap_small k (S i) K).
- - rewrite <-lam_S. exact (proj2 Lk).
+ pose proof (lin3i23_rows.small_offset k j ltac:(lia)) as B.
+ unfold lin3e305_room.row_scale in B.
+ pose proof (lin3e305_room.kap_all k j ltac:(lia)).
+ pose proof (Z.mul_le_mono_nonneg_r _ _ (Xk k j) (Z.pow_nonneg 4 _ ltac:(lia)) (lamT_ge j)).
+ lia.
 Qed.
-Lemma below_nn : 0<=E.
-Proof. unfold below. apply Z.mul_nonneg_nonneg;[lia|apply Z.pow_nonneg;lia]. Qed.
-Lemma below_small : 1000000*E<=X.
+Lemma price_step :
+ let Y:=65536*X^3 in Y*(24*x-X)<=8*x'<=Y*(32*x+4*X).
 Proof.
- unfold below. rewrite size_S. assert (A:4^976<=4^Z.of_nat (PL k i)) by (apply Z.pow_le_mono_r;[lia|pose proof (proj1 (regPL k i ltac:(lia)));lia]).
- assert (1000000<=4^976) by (vm_compute;discriminate). set (y:=4^Z.of_nat (PL k i)) in *. assert (B:1000000<=y) by (clear - A;lia). clearbody y. clear A.
- replace (y^4) with (y*(y*(y*y))) by ring. assert (1000000<=y*(y*y)) by nia. nia.
+ destruct Lk as (V & Law). rewrite lam_S in Law.
+ refine (price_band _ _ _ _ _ _ (lamT_ge i) _ (offset i) _ V Law).
+ - apply (Z.pow_le_mono_r 4 0);lia.
+ - pose proof (offset (S i)) as T. rewrite lam_S,(size_S k (S i)) in T.
+   replace (65536*X^3*X) with (65536*X^4) by ring. exact T.
 Qed.
-(* The identity with its error: x' is 4 (X'/X) x, X' = 65536 X^4, up to a factor between 1-2/m and 1 and the two offsets *)
-Theorem four_between : (m-2)*(262144*X^3)*x<=m*(x'+65*X) /\ x'<=262144*X^3*(x+E).
-Proof.
- destruct sides as (A & B & C & D). pose proof (lam_big i) as L. split.
- - exact (four_least _ _ _ _ _ _ _ _ L A B C (proj1 Lk) D).
- - exact (four_most _ _ _ _ _ _ _ _ L A B C (proj1 Lk) D below_nn).
-Qed.
-(* it is not exactly four: strictly below *)
 
-Theorem next_cap c : 0<=c -> x<=c*X -> 1000000*x'<=(4000000*c+4)*4^Z.of_nat (PL k (S (S i))).
+(* A price below the ceiling leaves room for a read. A price above
+   one eighth of the width pays the next row at least a quarter. *)
+Lemma scaled :
+ 0<=65536*X^3 /\ 4^Z.of_nat (PL k (S (S i)))=65536*X^3*X.
 Proof.
- intros C0 H. destruct four_between as (_ & U). pose proof below_small as S0. rewrite (size_S k (S i)).
- replace ((4000000*c+4)*(65536*X^4)) with (262144*X^3*(1000000*(c*X)+X)) by ring.
- apply Z.le_trans with (262144*X^3*(1000000*(x+E)));[lia|]. apply Z.mul_le_mono_nonneg_l;lia.
+ split;[apply Z.mul_nonneg_nonneg;[lia|apply Z.pow_nonneg;lia]|].
+ rewrite size_S. ring.
 Qed.
 Theorem next_quarter : 4*x<=X -> x'<=2*4^Z.of_nat (PL k (S (S i))).
 Proof.
- intros H. destruct four_between as (_ & U). pose proof below_small as S0. rewrite (size_S k (S i)).
- assert (A:262144*X^3*(4*(x+E))<=262144*X^3*(2*X)) by (apply Z.mul_le_mono_nonneg_l;lia).
- replace (65536*X^4) with (65536*X^3*X) by ring. lia.
+ intro H. destruct scaled as [Y ->]. pose proof (proj2 price_step).
+ pose proof (Z.mul_le_mono_nonneg_l _ _ _ Y H). lia.
+Qed.
+Theorem next_floor : X<=8*x -> 4^Z.of_nat (PL k (S (S i)))<=4*x'.
+Proof.
+ intro H. destruct scaled as [Y ->]. pose proof (proj1 price_step).
+ pose proof (Z.mul_le_mono_nonneg_l _ _ _ Y H). lia.
+Qed.
+Theorem next_cap : x<=15*X -> x'<=64*4^Z.of_nat (PL k (S (S i))).
+Proof.
+ intro H. destruct scaled as [Y ->]. pose proof (proj2 price_step).
+ pose proof (Z.mul_le_mono_nonneg_l _ _ _ Y H).
+ pose proof (Z.mul_nonneg_nonneg _ _ Y (Z.pow_nonneg 4 (Z.of_nat (PL k (S i))) ltac:(lia))). lia.
 Qed.
 End Bounds.
-(* Every extra visit has a bounded fee. Only a visit past AP spends the
-   first marker, and the preceding date is then handled by previous_two. *)
-Definition spentMark d r h : Prop :=
- AP (dP d)<valueAt d r h 0 /\ valueAt d r h 0-lin3e227_upper.tollL (dP d)<=64*lin3e93_sweep.p4 (dP d).
 Theorem extra_case k i x d r h : (5<=k)%nat -> dP d=PL k (S (S i)) ->
  linked k i x (valueAt d r h 0) -> x<=15*4^Z.of_nat (PL k (S i)) ->
- valueAt d r h 0<=AP (dP d) \/ spentMark d r h.
+ lin3f27_link.feeBound d r h.
 Proof.
- intros K Ep Lk C. destruct (Z_lt_le_dec (AP (dP d)) (valueAt d r h 0)) as [E|E];[|left;exact E].
- right. split;[exact E|]. pose proof (next_cap k i x _ K Lk 15 ltac:(lia) C) as U.
+ intros K Ep Lk C. unfold lin3f27_link.feeBound. pose proof (next_cap k i x _ K Lk C) as U.
  pose proof (proj2 (lin3e297_threshold.costs_positive _
    (proj1 (lin3e42_fast.regA_PL k (S (S i)) ltac:(lia))))) as Pos.
  rewrite Ep,lin3e93_sweep.p4_eq. clear - U Pos. lia.
-Qed.
-Theorem extra_total k i x d r h : (6<=k)%nat -> isRow k i d r -> (2<=h)%nat ->
- linked k i x (valueAt d r h 0) -> x<=15*4^Z.of_nat (PL k (S i)) ->
- valueAt d r h 0<=AP (dP d) \/ spentMark d r h.
-Proof.
- intros K (_ & _ & _ & Ep & _) _. exact (extra_case k i x d r h ltac:(lia) Ep).
 Qed.
 End lin3exv_edge.
 
@@ -144,83 +139,77 @@ Module lin3xf5_scan.
 (* A row with no surviving marker can still be read because its final fee is bounded. *)
 Import lin3e41_tow lin3e573_order lin3e659_bound lin3e227_upper lin3e93_sweep lin3e725_tag lin3f80_f26_generic.
 Local Opaque wideMarker valueAt lin3e93_sweep.p4.
-Lemma spent_fee d r u0 u :
- plainRow d r -> lin3f56_lean.clearOK d r u0 -> u0<=u -> 0<u ->
- lin3exv_edge.spentMark d r u -> feeReady d r u.
+Lemma low_fee d r u : lin3e318_three.rapid d ->
+ (valueAt d r u 0<=lin3e9_unit.AP (dP d))%Z -> lin3f27_link.feeBound d r u.
 Proof.
- intros A Cl U U0 (Ov & B). pose proof (lin3x92_cap.marker_gone d r u Ov) as H0.
- unfold feeReady. rewrite H0. right. intros y Y T.
- set (P:=dP d) in *. set (x:=valueAt d r u 0) in *.
- pose proof (Cl u y U Y) as D. cbv zeta in D. rewrite H0 in D. fold P x in D. pose proof (lin3e123_tg.BQ_ge y).
- pose proof (proj1 A) as V. pose proof (proj1 (proj2 V)) as L. pose proof (proj1 (proj2 A)) as P4.
- apply lin3e717_paid.end_form.
- - lia.
- - pose proof (plain_digit d r u 0 A U0) as E. fold x in E.
-   fold P in P4. change (lin3e38_sz.RegSz P) in L.
-   pose proof (Nat.div_mod P 4 ltac:(lia)) as Pq. rewrite P4 in Pq.
-   assert (F:(tollL P mod 4=0)%Z) by (unfold tollL;rewrite (lin3e38_sz.UK_R P L);lia). lia.
+ intros (_ & _ & _ & _ & T & _) Y. unfold lin3f27_link.feeBound.
+ pose proof (lin3f27_link.p4_nonneg (dP d)). lia.
+Qed.
+Lemma visible_fee d r u : lin3e318_three.rapid d ->
+ 0<wideMarker d r u -> lin3f27_link.feeBound d r u.
+Proof.
+ intros A H. apply low_fee;[exact A|]. apply Z.nlt_ge. intro E.
+ rewrite (lin3x92_cap.marker_gone _ _ _ E) in H. lia.
 Qed.
 
-(* A zero final marker leaves two markers on the previous visit.
-   Thus only the fee of the final visit needs a separate bound. *)
-Lemma through d r i u h v :
- plainRow d r -> lin3e318_three.rapid d -> dlam d=lin3e39_inst.lamT i ->
- lin3f56_lean.clearOK d r u -> 5<=u -> u<v ->
+(* The price bound forces at least two markers on the preceding
+   visit. Drift puts every earlier boundary at least that far out. *)
+Lemma through d r u h v :
+ plainRow d r -> lin3e318_three.rapid d -> (50<=dlam d)%Z ->
+ lin3e695_drop.linedUp d -> lin3f56_lean.clearOK d r u -> 5<=u -> u<v ->
  (forall t,lin3e716_iter.canKeep d r (u+t) (lin3e716_iter.savedCount d r u h t)) ->
- pricesFit d r u h -> (0<wideMarker d r (v-1) \/ lin3exv_edge.spentMark d r (v-1)) ->
- rowGuards d r u h (v-u) /\ pricesFit d r v (lin3e716_iter.savedCount d r u h (v-u)).
+ pricesFit d r u h -> lin3f27_link.feeBound d r (v-1) ->
+ lin3h97_row.rowOK d r u /\ rowGuards d r u h (v-u) /\ pricesFit d r v (lin3e716_iter.savedCount d r u h (v-u)).
 Proof.
- intros Pl Rp El Cl U L Keep Fit Last.
+ intros Pl Rp Rate Li Cl U L Keep Fit Last.
+ split.
+ { split;[pose proof (proj1 (proj1 (proj2 (proj1 Pl))));lia|].
+   exact (conj Li (lin3f56_lean.lean_triple d r u Pl Rp ltac:(lia) Cl)). }
  set (t:=v-1-u). replace (v-u) with (S t) by (unfold t;lia).
  replace (v-1) with (u+t) in Last by (unfold t;lia).
- pose proof (fun v=>emitted_tags d r v Pl) as Tags.
+ pose proof (proj1 Pl) as V.
+ assert (Earlier:forall a b,a<=b ->
+     wideMarker d r (u+b)<=wideMarker d r (u+a)-2*(b-a)).
+ { intros a b A. pose proof (proj2 (lin3e663_drift.drift d r (u+a) (b-a) V Rp
+     (proj1 (proj2 (proj2 (Keep a)))))) as D.
+   replace (u+a+(b-a)) with (u+b) in D by lia. exact D. }
+ pose proof (lin3xf5_mark.previous_two d r (u+t) Pl Rp Rate ltac:(lia) Last) as Two.
+ assert (Prior:forall a,a<t -> 2<=wideMarker d r (u+a)).
+ { intros a A. replace (u+t-1) with (u+(t-1)) in Two by lia.
+   pose proof (Earlier a (t-1) ltac:(lia)). lia. }
  split.
- 2: { cbn [lin3e716_iter.savedCount]. replace v with (S (u+t)) at 1 by (unfold t;lia). exact (Tags (u+t)). }
- destruct Last as [Pos|Sp].
- { exact (lin3v13_scan.guards_from d r i u h t (proj1 Pl) El Keep Pos Tags Fit). }
- pose proof (lin3xf5_mark.previous_two d r i (u+t) Pl Rp El ltac:(lia) (proj2 Sp)) as Two.
- intros a A. destruct (Nat.eq_dec a t) as [->|Ne].
- - cbv zeta. split;[exact (spent_fee d r u (u+t) Pl Cl ltac:(lia) ltac:(lia) Sp)|].
-   split;[exact (Keep t)|]. clearbody t. destruct t as [|t].
-   + split;[rewrite Nat.add_0_r;exact Fit|].
-     right. exact (conj eq_refl (lin3e725_visits.first_turn d r _ _ (Keep 0))).
-   + cbn [lin3e716_iter.savedCount]. rewrite Nat.add_succ_r in *.
-     split;[exact (Tags (u+t))|]. left. left.
-     rewrite (lin3x92_cap.marker_gone _ _ _ (proj1 Sp)).
-     replace (S (u+t)-1) with (u+t) in Two by lia. exact Two.
- - clearbody t. destruct t as [|t];[lia|]. replace (u+S t-1) with (u+t) in Two by lia.
-   exact (lin3v13_scan.guards_from d r i u h t (proj1 Pl) El Keep ltac:(lia) Tags Fit a ltac:(lia)).
+ 2: { cbn [lin3e716_iter.savedCount]. replace v with (S (u+t)) at 1 by (unfold t;lia).
+      exact (emitted_tags d r (u+t) Pl). }
+ intros a A. cbv zeta. split.
+ { destruct (Nat.eq_dec a t) as [->|N];[exact Last|].
+   apply visible_fee;[exact Rp|]. pose proof (Prior a ltac:(lia)). lia. }
+ split;[exact (Keep a)|]. destruct a as [|a];cbn [lin3e716_iter.savedCount].
+ - split;[rewrite Nat.add_0_r;exact Fit|]. right. split;[reflexivity|].
+   destruct (proj1 (proj2 (Keep 0))) as [Lt|[Le Pay]];[left;exact Lt|].
+   destruct (Nat.lt_ge_cases (wideMarker d r (u+0)) h) as [Lt|Ge];[left;exact Lt|].
+   right. split;[cbn [lin3e716_iter.savedCount] in Le;lia|exact Pay].
+ - rewrite Nat.add_succ_r. split;[exact (emitted_tags d r (u+a) Pl)|].
+   left. left. pose proof (Prior a ltac:(lia)).
+   pose proof (Earlier a (S a) ltac:(lia)) as D. rewrite Nat.add_succ_r in D. lia.
 Qed.
-
-Definition lastFits d r L :=
- 0<wideMarker d r L \/ lin3exv_edge.spentMark d r L.
 
 (* Both root histories have the same scale. Only the initial tags and
    the right to keep each visit depend on how the root was reached. *)
 Lemma root_through k r u h v : let d:=lin3e257_measured.lowD k 3 in
  5<=k -> 2*(8*k+64)<=u -> u<v -> plainRow d r ->
  (forall t,lin3e716_iter.canKeep d r (u+t) (lin3e716_iter.savedCount d r u h t)) ->
- pricesFit d r u h -> lastFits d r (v-1) ->
+ pricesFit d r u h -> lin3f27_link.feeBound d r (v-1) ->
  lin3h97_row.rowOK d r u /\ rowGuards d r u h (v-u) /\
  pricesFit d r v (lin3e716_iter.savedCount d r u h (v-u)).
 Proof.
  intros d K Big L Pl Keep Tg Last.
  pose proof (proj2 (lin3e669_origin.bottom_ready k ltac:(lia))) as Rp.
- destruct (lin3h95_scale.root_lean d r k u K eq_refl eq_refl eq_refl Pl Rp Big)
-   as (Cl & Paid & Mid & End).
- split.
- - split;[pose proof (proj1 (proj1 (proj2 (proj1 Pl))));lia|].
-   exact (conj (lin3e695_base.root_lined k ltac:(lia)) (conj Paid (conj Mid End))).
- - exact (through d r 0 u h v Pl Rp eq_refl Cl ltac:(lia) L Keep Tg Last).
+ refine (through d r u h v Pl Rp (lin3e669_origin.turn_rate 0) (lin3e695_base.root_lined k ltac:(lia))
+   _ ltac:(lia) L Keep Tg Last).
+ apply (lin3xw7_clock.clear_from d r k 0 u K ltac:(lia) eq_refl eq_refl eq_refl Pl).
+ change (2^0) with 1. rewrite Nat.mul_1_l. apply Nat.div_le_lower_bound;lia.
 Qed.
 
-Lemma last_bound d r u : 2<=u ->
- (valueAt d r u 0-tollL (dP d)<=64*p4 (dP d))%Z -> lastFits d r u.
-Proof.
- intros U Fee. destruct (Z_lt_le_dec (lin3e9_unit.AP (dP d)) (valueAt d r u 0)) as [Spent|Kept].
- - right. exact (conj Spent Fee).
- - left. exact (lin3i43_root.pos_wide d r u U Kept).
-Qed.
 End lin3xf5_scan.
 
 Module lin3zg_exit.
@@ -238,7 +227,7 @@ Qed.
    visit can return KV. Every child bottom reader accepts it. *)
 Lemma sweep_walk k e u m base :
  let P:=upperP k in let d:=lowD k 3 in let r:=due k 0 in
- 7<=k -> rootDate k<=u -> u<=e -> lin3v13_root.ready k u m -> lin3xf5_scan.lastFits d r e ->
+ 7<=k -> rootDate k<=u -> u<=e -> lin3v13_root.ready k u m -> lin3f27_link.feeBound d r e ->
  forall (f:bool) w c s,64<=w ->
  w+S (e-u)*(P+3)+m+1+(if f then 1 else 0)<=limit P+wideMarker d r e ->
  rowAt 19 P f w c s ->
@@ -252,7 +241,7 @@ Proof.
    unfold lin3e717_digits.clearanceExp in Age. pose proof (Nat.div_mod_eq (u+1) 2).
    pose proof (Nat.mod_upper_bound (u+1) 2 ltac:(lia)). lia. }
  destruct (lin3xf5_scan.root_through k r u m (S e) ltac:(lia) Big ltac:(lia)
-   (lin3i49_form.plain_root k ltac:(lia)) Keep Tg ltac:(replace (S e-1) with e by lia;exact Last))
+   (lin3e735_plain.plain_root false k ltac:(lia)) Keep Tg ltac:(replace (S e-1) with e by lia;exact Last))
    as ((Hr & Ln & Hp & Hm & He) & Gd & _).
  replace (S e-u) with (S (e-u)) in Gd by lia.
  assert (E:savedCount d r u m (S (e-u))=wideMarker d r e) by (cbn [savedCount];f_equal;lia).
@@ -270,7 +259,7 @@ Local Notation rear := (rearAfter (lowD k 3) (due k 0) u m (S (e-u)) base).
 Local Notation P := (upperP k).
 Local Notation L := (wideMarker (lowD k 3) (due k 0) e).
 Hypotheses (K7:7<=k) (C0:cb<=4*PK k+9) (V4:4<=v \/ PK k<=cb) (Vq:v<=P0K k) (Eq:e<=P0K k) (Ue:u<=e) (Mb:m<=P0K k)
- (Root:rootDate k<=u) (Ready:lin3v13_root.ready k u m) (Last:lin3xf5_scan.lastFits (lowD k 3) (due k 0) e).
+ (Root:rootDate k<=u) (Ready:lin3v13_root.ready k u m) (Last:lin3f27_link.feeBound (lowD k 3) (due k 0) e).
 Theorem front_walk f c w s0 o1 l1 e0 (I0:side) : lin3f79_base.StepOKL s0 o1 l1 e0 -> rowAt 19 P f w c e0 ->
  v*(PK k+3)+cb+L<=w+(if f then 1 else 0)<=v*(PK k+3)+cb+3+P0K k+L -> I0=o1 (den rear 0inf) -> reads k v (S (e-u)) cb base s0 I0.
 Proof.
@@ -289,32 +278,19 @@ Qed.
 Theorem exit_walk s0 o1 l1 e0 w c x (I0:side) : (0<L \/ x<>XV) -> lin3f79_base.StepOKL s0 o1 l1 e0 -> exitAt x 18 (p4 P) w c e0 -> (x=XV -> c=3) ->
  v*(PK k+3)+cb+1<=w<=v*(PK k+3)+cb+2+P0K k -> I0=o1 (den (trailRuns (previousGaps k e) rear) 0inf) -> reads k v (S (e-u)) cb base s0 I0.
 Proof.
- intros Can Run Mg Cc Sz I. destruct (large_scale k ltac:(lia)) as (Big & _). pose proof (older_count k e K7) as Oc. destruct (saved_gaps k e ((lin3r_rules.le_4_6 _ (PeanoNat.Nat.lt_le_incl _ _ K7)))) as (Len & _). cbv zeta in Len.
- assert (Q2:e/2<=e) by (apply Nat.Div0.div_le_upper_bound;lia). assert (EK:PK k=2*P0K k+2) by reflexivity.
- assert (Lim:w+length (previousGaps k e)<=limit P).
- { assert (EP:P=4*PK k+8) by (unfold upperP,Pnx;lia). unfold limit. rewrite Nat.pow_2_r. pose proof (Nat.mul_le_mono_r _ _ (PK k+3) Vq) as M1. rewrite EP. rewrite EK in *. clear -Sz M1 Oc Q2 Eq C0. lia. }
- destruct (Nat.eq_dec L 0) as [Empty|Nonempty].
- - assert (Nil:previousGaps k e=nil) by (apply length_zero_iff_nil;rewrite Len;exact Empty).
-   rewrite Nil in I.
-   refine (front_walk (exitF x) c w s0 o1 l1 e0 I0 Run _ _ I).
-   + destruct x;try exact (lin3i06_rear.margin_mono 18 19 _ _ _ _ _ _ ltac:(lia) (lin3f27_link.p4_nonneg _) Mg).
-     destruct Can;[lia|contradiction].
-   + clear - Sz Empty. destruct (exitF x);lia.
- - assert (Lm:0<L) by lia.
-   destruct (older_front k e rear x w c e0 K7 ltac:(rewrite Len;exact Lm) ltac:(lia) Lim Cc Mg) as (e1 & o2 & l2 & Run2 & Rw1 & I2). rewrite Len in Rw1.
-   refine (front_walk (exitF x) 3 _ s0 _ _ e1 I0 (lin3f79_base.StepOKL_trans _ _ _ _ _ _ _ Run Run2) Rw1 _ _);[clear -Sz Lm;destruct x;cbn [exitF];lia|rewrite I,I2;reflexivity].
+ intros Can Run Mg Cc Sz I. destruct (large_scale k ltac:(lia)) as (Big & _).
+ assert (Lim:w+L<=limit P).
+ { pose proof (lin3v06_grow.wide_le (lowD k 3) (due k 0) e) as Oc.
+   pose proof (Nat.mul_le_mono_r _ _ (PK k+3) Vq) as M1.
+   clear -Sz M1 Oc Eq C0. pose proof (Nat.Div0.mul_div_le e 2).
+   unfold limit,upperP,Pnx,PK in *. rewrite Nat.pow_2_r. lia. }
+ destruct (lin3e735_plain.saved_gaps k e ltac:(lia)) as (Len & _). rewrite <-Len in Can,Lim.
+ destruct (older_any k e rear x w c e0 K7 Can ltac:(clear -Sz V4 Big;unfold PK in *;lia) Lim Cc Mg)
+   as (e1 & o2 & l2 & Run2 & Rw1 & I2).
+ rewrite Len in Rw1.
+ refine (front_walk (exitF x) _ _ s0 _ _ e1 I0 (lin3f79_base.StepOKL_trans _ _ _ _ _ _ _ Run Run2) Rw1 _ _).
+ - clear -Sz. pose proof (lin3f27_link.gapAdj_le x L). destruct (exitF x);lia.
+ - rewrite I,I2. reflexivity.
 Qed.
 End Walk.
-Lemma exit_c x c : c=3 \/ x=XK /\ c=5 -> x=XV -> c=3.
-Proof. intros [->|(-> & _)] E;[reflexivity|discriminate E]. Qed.
-Theorem exit_sweep n u m hh cb rear base s0 o1 l1 e0 w c x (I0:side) : let k:=level n in let q:=lastTurn k in
- 7<=k -> cb<=4*PK k+9 -> 0<wideMarker (lowD k 3) (due k 0) q -> 4<=turnsLeft (S n) hh -> rootDate k<=u /\ u<q /\ m<=P0K k /\ lin3v13_root.ready k u m ->
- rear=rearAfter (lowD k 3) (due k 0) u m (S (q-u)) base ->
- lin3f79_base.StepOKL s0 o1 l1 e0 -> exitAt x 18 (p4 (upperP k)) w c e0 -> c=3 \/ x=XK /\ c=5 ->
- turnsLeft (S n) hh*(PK k+3)+cb+1<=w<=turnsLeft (S n) hh*(PK k+3)+cb+2+P0K k -> I0=o1 (den (trailRuns (previousGaps k q) rear) 0inf) ->
- reads k (turnsLeft (S n) hh) (S (q-u)) cb base s0 I0.
-Proof.
- intros k q K7 C0 Lm U4 (Root & Lt & Mb & Sw) -> Run Mg Cc Sz I.
- exact (exit_walk k q u m _ cb base K7 C0 (or_introl U4) (turns_small n hh) (last_small k) (Nat.lt_le_incl _ _ Lt) Mb Root Sw (or_introl Lm) s0 o1 l1 e0 w c x I0 (or_introl Lm) Run Mg (exit_c x c Cc) Sz I).
-Qed.
 End lin3zg_exit.

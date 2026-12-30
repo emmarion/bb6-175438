@@ -1,4 +1,4 @@
-(* 40 former files, each a module of its old name. *)
+(* 34 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require BB62 Helper TM.
@@ -99,7 +99,7 @@ Qed.
 Lemma far4 q p I g :
  let e:=finalSize q p in let V:=ending4 q p I-Z.of_nat (g-Nfz p) in
  scales4 q p -> plain_ready q p I -> 32*p4 e<=Z.of_nat g ->
- (Nfz p<=g /\ 12*e<=g-Nfz p)%nat /\ 16*p4 e<=gdead e V.
+ (Nfz p<=g)%nat /\ 16*p4 e<=gdead e V.
 Proof.
  intros e V H M G.
  pose proof (proj2 (ending_ready _ _ _ H M)) as U. fold e in U.
@@ -118,7 +118,7 @@ End lin3e242_limit.
 
 Module lin3e242_fall.
 Import lin3r_rules lin3r_round lin3k_phi lin3e38_lvk lin3e82_word lin3e98_frz0 lin3e107_cfold lin3e136_gap lin3e213_train lin3e213_contact
- lin3e240_guard lin3e240_finish lin3e240_pass lin3e136_d1 lin3e197_span lin3e242_limit lin3e82_tok lin3e93_sweep.
+ lin3e240_guard lin3e240_finish lin3e240_pass lin3e197_span lin3e242_limit lin3e93_sweep lin3e203_ret.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
 Definition credit4 q p D B :=
  let e:=finalSize q p in
@@ -137,36 +137,24 @@ Lemma finish4 q p D B g l tail c :
  c -[tm]->+ exit4 e l y b tail.
 Proof.
  intros e I H M G (W & V & m & R & A & ->).
- destruct (far4 _ _ _ _ H M G) as ((_ & Gap) & Paid).
- pose proof (proj1 (ending_ready _ _ _ H M)) as F.
- fold e in Gap,Paid,F.
- set (x:=N.to_nat V+(g-Nfz p)).
- set (J:=(ending4 q p I-Z.of_nat (g-Nfz p))%Z).
- assert (Q:5<=e) by (unfold e,finalSize;destruct H;lia).
- assert (T:Rep (K1,[0],e,J) W (N.of_nat x)).
- { destruct R as (X & L & B0 & U).
-   split;[exact X|]. split;[exact L|]. split;[reflexivity|].
-   change (Eh [0%nat] W=(16*trainValue4 q p I+16-Z.of_nat 0+Z.of_N V)%Z) in U.
-   unfold J,x,ending4. lia. }
- pose proof (p4_lin e Q) as P. rewrite <-p4_eq in P.
- fold J in Paid.
- destruct (death_1 0 e J W (N.of_nat x) ltac:(lia) T
-   ltac:(unfold J,x;lia) ltac:(unfold x;lia) ltac:(lia) l m tail) as (y & Run & Y).
- exists y,(Z.to_nat (gdead e J)).
- split.
- - change (m+cl K1 [0] W+N.to_nat V=B+length (fzBL p (Nfz p))) in A.
-   unfold credit4. fold e I. unfold J,x in Y. rewrite fourS in Y |- *. lia.
- - split.
-   + unfold rest4. fold e I J. lia.
-   + rewrite Nat2N.id in Run. unfold x in Run. rewrite zsplit in Run.
-     replace (6*Lp (e-1)+2) with (2+6*Lp (e-1)) in Run by lia. exact Run.
+ destruct (far4 _ _ _ _ H M G) as (_ & Paid).
+ pose proof (proj1 (ending_ready _ _ _ H M)) as F. fold e in Paid,F.
+ assert (Q:2<=e) by (unfold e,finalSize;lia).
+ change (Rep (K1,[0],e,(ending4 q p I-0)%Z) W V) in R. rewrite Z.sub_0_r in R.
+ change (m+cl K1 [0] W+N.to_nat V=B+length (fzBL p (Nfz p))) in A.
+ pose proof (four_pos e). unfold gdead in Paid.
+ destruct (lin3e136_ev.settle K1 _ _ _ _ (g-Nfz p) Q R F
+   ltac:(unfold exitCost;lia) l m tail) as (y & Price & Low & Run).
+ exists y,(remains e (ending4 q p I) (g-Nfz p)).
+ split;[|split;[unfold remains,rest4,exitCost,gdead;fold e I;lia|exact Run]].
+ cbn [lin3e136_gap.tofs] in Price. unfold credit4. fold e I. rewrite fourS in Low. lia.
 Qed.
 End lin3e242_fall.
 
 Module lin3e292_odd.
 (* At an odd residue K1 consumes the whole width. *)
 Import lin3r_rules lin3k_phi lin3e82_word lin3e93_frz lin3e107_cfold lin3e233_word lin3e233_middle lin3e292_room lin3e292_space lin3e292_choose lin3e292_train
- lin3e240_wake lin3e93_sweep lin3r_round lin3zg_touch.
+ lin3e240_wake lin3e107_cfold lin3e93_sweep lin3r_round lin3zg_touch.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
 Theorem dies_odd q p I Y far beh Mo Mb : Dies Y far beh (6*Lp (S p)) -> (forall r,[S1]^^7 *> rs (T1::Y) (far r)=Mo *> r) -> (forall r,beh r=Mb *> r) ->
  separation q p -> lin3e233_middle.middle q I -> Nat.even (bres I)=false ->
@@ -263,17 +251,17 @@ Proof.
  rewrite <-(bare_tape o q p).
  unfold backValue. fold e.
  destruct o.
- - destruct (freeze_V_blank _ _ _ e (score true q p I) Q S0a H W G R l [] n)
-    as (a & Run & Eq).
+ - destruct (freeze_blank _ _ _ e (score true q p I) Q KV S0a H W G R l [] n)
+    as (a & Run & Eq). cbn [lin3e136_frz.freeze_count lin3e93_sweep.isV] in Eq.
    exists (S a). split;[lia|]. split;[lia|].
    unfold lin3w_wipe.CHr in Run. change (rs (repeat Tp a) _) with
      (rs (tl0 (repeat Tp (S a))) (lin3e52_even.fzV e 0inf)) in Run.
    rewrite rs_tl0_rep in Run. exact Run.
  - assert (U: (0<=p4 (S e))%Z) by (pose proof (four_pos (S e));lia).
-   destruct (death_1_blank _ _ _ e (score false q p I) Q 0 S0a ltac:(lia) W G R l n)
-     as (a & Run & Eq).
+   destruct (death_blank _ _ _ e (score false q p I) Q K1 0 S0a ltac:(lia) W G R l n)
+     as (a & Run & Eq). cbn [lin3e136_gap.tofs] in Eq.
    exists a. split;[lia|]. split;[lia|].
-   replace (6*Lp (e-1)+2) with (2+6*Lp (e-1)) in Run by lia. exact Run.
+   exact Run.
 Qed.
 End lin3e292_return.
 
@@ -394,17 +382,6 @@ Import lin3e280_gap lin3e281_clear lin3e9_ret lin3e230_cost lin3e292_price lin3e
  lin3e526_child lin3e258_forecast lin3e276_stop lin3e277_balance lin3e233_word lin3e230_enter lin3r_round lin3e9_inv.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
 Local Opaque lin3e230_cost.thirdGap.
-Fixpoint stops d (ds:list ldat) (row:lst) (t:list lst) (r:Z) {struct ds} : Prop :=
- match row with
- | (rs,G,Some g,Some gf) =>
-    charged d r rs G g gf /\
-    match ds,t with
-    | [],[] => last_test d r (brief row)
-    | e::es,z::zs => dP e=Pnx (dP d) /\ stops e es z zs (forecast d r (brief row))
-    | _,_ => False
-    end
- | _ => False
- end.
 Fixpoint shortPath d (ds:list ldat) (row:lst) (t:list lst) (r:Z) {struct ds} : Prop :=
  match row with
  | (rs,G,Some g,Some gf) =>
@@ -452,38 +429,12 @@ Proof.
      exact (restore_row _ _ _ _ _ _ (coin d r row)
               (runsZ (Pnx P') (zoneT (e::es) st []) R') E).
 Qed.
-Lemma previous_short d ds row t r : stops d ds row t r -> shortPath d ds row t r.
-Proof.
- revert d row t r. induction ds as [|e es IH];
- intros d [[[rs G] [g|]] [gf|]] t r;try contradiction.
- - intros [B L]. destruct t;[exact (conj (old_ready _ _ _ _ _ _ B) L)|contradiction].
- - intros [B L]. destruct t as [|z zs];[contradiction|].
-   destruct L as [E U]. exact (conj (old_ready _ _ _ _ _ _ B) (conj E (IH _ _ _ _ U))).
-Qed.
 End lin3e526_stop.
 
 Module lin3e371_row.
 Import lin3b2_rle lin3c3_marker lin3e35_kap lin3e20_zone lin3e216_room lin3e223_place lin3e224_cross lin3e214_end lin3e213_train lin3e359_return lin3e371_end
  lin3e227_above lin3e227_start lin3e227_room lin3e42_fast lin3e25_body lin3e371_drain lin3e34_tr lin3e38_fin lin3e93_sweep.
 Local Open Scope nat_scope. Local Open Scope Z_scope.
-Lemma upper_space ka z y :
- (3<=ka)%nat -> (10<=z)%nat -> p4 (S (throughD ka z))<=Z.of_nat y ->
- B0of (upperP ka) (M2K ka)<=Z.of_N (N.of_nat (y-2)).
-Proof.
- intros K Z0 Y.
- apply large_B0.
- - exact (regA_PL ka 1 K).
- - unfold M2K,upperP. pose proof (Z.div_mod (4^Z.of_nat (Pnx (PK ka)) -
-       (12*Z.of_nat (Pnx (PK ka))+16)) 4 ltac:(lia)).
-   pose proof (Z.mod_pos_bound (4^Z.of_nat (Pnx (PK ka)) -
-       (12*Z.of_nat (Pnx (PK ka))+16)) 4 ltac:(lia)). lia.
- - set (P:=upperP ka).
-   assert (Q:(S (S (S (S (S (S (P+P))))))<=S (throughD ka z))%nat).
-   { unfold throughD,endHeight,qHigh,P. lia. }
-   pose proof (compare_p4 _ _ Q) as H.
-   rewrite !fourS,p4plus in H. rewrite fourS in Y.
-   pose proof (four_pos P). nia.
-Qed.
 Local Open Scope nat_scope.
 Definition stored e h r Rt := mk6 *> trainE e h r=den Rt 0inf.
 Lemma store_train e h r v : Fin r ->
@@ -499,61 +450,9 @@ Proof.
 Qed.
 End lin3e371_row.
 
-Module lin3e200_edge.
-Import lin3e98_train lin3r_rules lin3t_round lin3k_phi lin3e17_any lin3e107_cfold lin3e15_psi lin3e107_cons lin3e190_merge lin3e93_sweep.
-Local Open Scope Z_scope. Local Open Scope nat_scope.
-Definition stopped1 q (V:Z) B X n h :=
-  okG X /\ length X = q /\ ~ In pBp X /\
-  (Ew X - Z.of_nat h = V)%Z /\ full K1 [0] X n h = B /\ h < 4.
-Theorem edge_at q V B W n g :
-  data K1 [0] q V B W n g -> (0 <= V)%Z ->
-  exists X m h, stopped1 q V B X m h /\
-  forall l r, packet K1 [0] W l n g r -[tm]->* packet K1 [0] X l m h r.
-Proof.
-  intros (Nw & H & L & D & E & F) A.
-  destruct (settle K1 [0] W n g H Nw D) as (Y & t & b & O & _ & M & T & U & R).
-  destruct (jumpS [0] ltac:(repeat constructor) t1 (or_intror eq_refl) Y (N.of_nat b)
-    (ne_len W Y Nw M) ltac:(lia)) as (X & j & P & I & Q & C & _ & J).
-  rewrite Nat2N.id in J.
-  set (h := N.to_nat (N.of_nat b mod 4)) in *.
-  assert (Rx : forall l r, packet K1 [0] Y l t b r -[tm]->* packet K1 [0] X l (3*j+t) h r).
-  { intros l r. exact (J l t r). }
-  exists X,(3*j+t),h. split.
-  - pose proof (conserve_K K1 [0] Y t ([S0]^^b) K1 [0] X (3*j+t) ([S0]^^h) Rx) as CX.
-    rewrite !lin3e107_cons.len_p1 in CX.
-    unfold stopped1, full in *. split; [exact (C O)|]. unfold h in *. repeat split; auto; clear - L M P E T I F U CX;lia.
-  - intros. eapply evstep_trans; [apply R|apply Rx].
-Qed.
-End lin3e200_edge.
-
-Module lin3e200_touch.
-Import Individual62 lin3r_rules lin3e35_kap lin3e96_ind lin3e17_val lin3e190_merge lin3e93_sweep lin3e197_turn lin3e197_dash lin3e197_span lin3e72_ind
- lin3e200_size lin3e112_join lin3e91_irr lin3e112_cls lin3e200_edge.
-Local Open Scope Z_scope. Local Open Scope nat_scope.
-Definition at_irr n G gd := stopped1 (wide (P0K (S (S n)+2)))
-  (afterE (P0K (S (S n)+2)) G-Z.of_nat gd)%Z (span (P0K (S (S n)+2)) G+gd).
-Lemma short_run n Fb1 G gd W j :
- Nat.even n=false ->
- let p:=P0K (S (S n)+2) in permit p G -> out_spec p G W j ->
- Z.of_nat gd=gDeath (S (S n)) (seqL (S n)) (Fb0of n (aEBN n Fb1)) (dtsN (S (qE n))) ->
- exists X m h, at_irr n G gd X m h /\
-  forall l r, packet K1 [0] W l j gd r -[tm]->* packet K1 [0] X l m h r.
-Proof.
- intros E p H (L & V & B) A.
- destruct (train_margin n Fb1 G gd E H A) as (R & I & _).
- pose proof (proj1 (facts n)) as X. fold p in R,I.
- unfold at_irr. fold p.
- apply edge_at;[|lia].
- split; [intro D;rewrite D in L;cbn [length] in L;unfold wide in L;lia|].
- split; [reflexivity|]. split;[exact L|]. split.
- - unfold room. rewrite L. split;[exact R|rewrite V;apply wide_floor,H].
- - unfold full. rewrite V,B. auto.
-Qed.
-End lin3e200_touch.
-
 Module lin3e200_gap.
 Import Individual62 lin3e35_kap lin3e84_seq lin3e96_ind lin3e17_val lin3e98_train lin3e93_sweep lin3e197_dash lin3e72_ind lin3e121_lev lin3e22_chk
- lin3e112_join lin3e91_irr lin3e112_cls lin3e200_touch lin3e24_coord lin3e74_c0 lin3e74_run lin3e72_join lin3e69_seq lin3e56_memo lin3e48_abse.
+ lin3e112_join lin3e91_irr lin3e112_cls lin3e24_coord lin3e74_c0 lin3e74_run lin3e72_join lin3e69_seq lin3e56_memo lin3e48_abse.
 Local Open Scope nat_scope. Local Open Scope Z_scope.
 Lemma sum_four q : exists k, Z.of_N (sumN (dtsN q))+2*Z.of_nat q=4*k.
 Proof.
@@ -572,11 +471,11 @@ Proof.
  fold t in U,F.
  exists (EvEK t (lin3e23_seq.xqN (S (S n)+2) 0) / 4). lia.
 Qed.
-Lemma gap_mod n u : Nat.even n=false ->
- let q:=S (qE n) in let b:=Fb0of n (aEBN n u) in
+Lemma gap_mod n : Nat.even n=false ->
+ let q:=S (qE n) in let b:=Fb0of n (aEBN n) in
  gDeath (S (S n)) (seqL (S n)) b (dtsN q) mod 4=2.
 Proof.
- intros E q b. destruct (eb_far n u E) as (A & M & _). fold b in A,M.
+ intros E q b. destruct (eb_far n E) as (A & M & _). fold b in A,M.
  destruct (sub_four n) as (w & F).
  destruct (sum_four q) as (s & D).
  destruct (Uout_mod4 (P0K (S (S n)+2))) as (t & T).
@@ -586,14 +485,6 @@ Proof.
  pose proof (lev_a4 (S (S n)) (seqL (S n)) ltac:(lia) J H) as P.
  rewrite Nat2Z.inj_succ,Z.pow_succ_r in P by lia.
  unfold gDeath,Fb1I. rewrite dtsN_length,F,T,K. lia.
-Qed.
-Theorem two n u G gd X m h : Nat.even n=false ->
- Z.of_nat gd=gDeath (S (S n)) (seqL (S n)) (Fb0of n (aEBN n u)) (dtsN (S (qE n))) ->
- at_irr n G gd X m h -> h=2%nat.
-Proof.
- intros E B (_ & _ & _ & V & _ & H). destruct (Ew4 X) as (a & A).
- pose proof (gap_mod n u E) as J. cbv zeta in J. rewrite <- B in J.
- unfold afterE in V. lia.
 Qed.
 Local Open Scope nat_scope.
 End lin3e200_gap.
@@ -618,7 +509,7 @@ Proof.
    rewrite (proj2 (Z.leb_le a b) ltac:(lia)) end. reflexivity.
 Qed.
 Theorem behind5 q p I g : scales5 q p -> within5 q I -> p4 (p+q)<=Z.of_nat g ->
- wake_step [] q I p=Some (awake q p I) /\
+ wake_step [] q I p (awake q p I) /\
  StepOKC (awake q p I) (fbehindV p g) (length (fbVL p g))
     (out5 (p+q) (trainValue4 q p I) g).
 Proof.
@@ -636,49 +527,32 @@ End lin3e249_end.
 
 Module lin3e234_fall.
 Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3r13_psi lin3s7_blk lin3r19_jump lin3e190_merge lin3e213_contact lin3e9_inv
- lin3m2_ahalf.
+ lin3m2_ahalf lin3e107_cfold lin3e93_sweep lin3b2_rle.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
 Definition overflow3 l Bs q a g r :=
  ls l (btoks Bs) {{C}}> [S1] *> [S0]^^(N.to_nat a) *> WOv q *> [S0]^^g *> r.
-Lemma even_fall q s m h V B :
- (s<=maxSN (evenF q))%N ->
- offset (evenF q) s h=(V+lin3e190_merge.bias [] q tE)%Z ->
- mass (evenF q) s m h=B ->
- (V+Z.of_nat (cOv q)<=base q)%Z ->
- let g:=Z.to_nat (base q-V-Z.of_nat (cOv q)) in
- let a:=N.of_nat (5+3*N.to_nat s+m) in
- (Z.of_N a=5+Z.of_nat B+V+lin3e190_merge.bias [] q tE)%Z /\ (2<=a)%N /\
- forall l Bs r, scene (evenF q) s (ls l (btoks Bs)) m h r -[tm]->+
- overflow3 l Bs q a g r.
+(* On the blank tail use as much of the gap as the overflow needs.
+   The left counter depends only on the value before those blanks. *)
+Lemma blank_return q I W G :
+ 2<=q -> Rep (KE,[],q,I) W G -> (12*Z.of_nat q<=I+Z.of_N G)%Z ->
+ forall l n, exists a, (2<=a)%N /\
+ (Z.of_N a=5+Z.of_nat (n+cl KE [] W+N.to_nat G)+I+lin3e190_merge.bias q)%Z /\
+ cfgK KE [] W l n ([S0]^^(N.to_nat G) *> 0inf) -[tm]->+
+ l {{C}}> [S1] *> [S0]^^(N.to_nat a) *> WOv q *> 0inf.
 Proof.
- intros T D M H g a.
- split.
- - unfold offset,psi in D. unfold mass in M. unfold a. lia.
- - split;[unfold a;lia|].
- intros l Bs r.
- assert (J:N.to_nat s<Lp q).
- { change (s<=LpN q-1)%N in T. pose proof (LpN_pos q). rewrite LpN_eq in *. lia. }
- pose proof (bc_ovf_x q (N.to_nat s) l (btoks Bs) m g r J) as R.
- pose proof (usedFN_eq (FE q tE) (N.to_nat s) (N.to_nat s)) as E. rewrite N2Nat.id in E.
- pose proof (used_psi (evenF q) s s (or_introl eq_refl) T (N.le_refl _)) as U.
- rewrite N.sub_diag in U.
- replace (usedF (FE q tE) (N.to_nat s) (N.to_nat s)+cOv q+g) with h in R
-   by (unfold g,base,offset,evenF in *;lia).
- pose proof (phiFN_eq (FE q tE) (N.to_nat s)) as F. rewrite N2Nat.id in F.
- unfold scene,evenF. rewrite F. cbn [phiF fst snd].
- eapply progress_evstep_trans;[exact R|].
- unfold overflow3,lin3w_wipe.CHr.
- rewrite <- (app_nil_r (repeat Tp _)),rs_repP. cbn [rs].
- replace (N.to_nat a) with (S (S (3+(3*N.to_nat s+m)))) by (unfold a;lia).
- apply evstep_refl.
+ intros Q R Paid l n. set (g:=Z.to_nat (I+Z.of_nat (cOv q)-base q)).
+ destruct (empty_return q I W G g Q R Paid ltac:(unfold g;lia) l [] n 0inf) as (x & E & Run).
+ exists (N.of_nat (5+x)). split;[lia|]. split;[lia|].
+ unfold lin3w_wipe.CHr in Run. rewrite lin3d40_hp.rs_rep,!zeros_inf in Run.
+ rewrite Nat2N.id,zeros_inf. exact Run.
 Qed.
 End lin3e234_fall.
 
 Module lin3e249_count.
-Import lin3r_rules lin3r_round lin3k_phi lin3e82_word lin3e240_wake lin3s3_vdesc lin3e133_vlife lin3e133_foldv lin3e93_sweep lin3e133_vcell.
+Import lin3r_rules lin3r_round lin3k_phi lin3e82_word lin3e240_wake lin3e107_cfold lin3s3_vdesc lin3e133_vlife lin3e133_foldv lin3e93_sweep lin3e133_vcell.
 Local Open Scope nat_scope.
 Theorem wake_V p Y Hd q I g a :
- 1<=p -> Tp::T1::Y=XV p (2*Lp p-1) -> wake_step Hd q I p=Some a ->
+ 1<=p -> Tp::T1::Y=XV p (2*Lp p-1) -> wake_step Hd q I p a ->
  before_word (KE,Hd,q,I) (fun r=>fzW p Y ([S0]^^(NV p+g) *> r))
    (length (fzWL p Y (NV p+g))) (fbehindV p g) (length (fbVL p g)) a.
 Proof.
@@ -711,34 +585,12 @@ Definition left5 q p D B g :=
 End lin3e249_pass.
 
 Module lin3e249_room.
-Import lin3e82_word lin3e213_train lin3e213_contact lin3e249_end lin3m2_ahalf lin3e190_merge lin3e38_lvk lin3e93_sweep.
+Import lin3e213_train lin3e93_sweep.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
 Definition blank5 z := Z.to_nat (p4 z).
-Definition extra5 z := 64*blank5 z.
 Definition final5 z := 2+z.
-Definition net5 z J := (endV5 z J-65*p4 z)%Z.
 Lemma blank5_eq z : Z.of_nat (blank5 z)=p4 z.
 Proof. unfold blank5. pose proof (four_pos z). lia. Qed.
-Lemma room5 z J W G v :
- let f:=final5 z in let V:=net5 z J in let g:=N.to_nat G+extra5 z in
- 10<=z -> (p4 z<=32*J /\ 2*J<=7*p4 z)%Z ->
- Rep (out5 z J (blank5 z)) W G ->
- data KE [] f V (full KE [] W v g) W v g /\
- (V+Z.of_nat (cOv f)<=base f)%Z.
-Proof.
- intros f V g K (L & U) (X & A & _ & E).
- change (length W=f) in A.
- change (Eh [] W=(endV5 z J-Z.of_nat (blank5 z)+Z.of_N G)%Z) in E.
- unfold Eh in E. change (hv []) with 0%Z in E. rewrite Z.mul_0_l,Z.sub_0_r in E.
- pose proof (lin3e38_lvk.p4_lin z ltac:(lia)) as T. rewrite <-p4_eq in T.
- pose proof (blank5_eq z). pose proof (base_range f) as C. pose proof (proj1 (cOv_spec f)) as O.
- assert (F:f=2+z) by reflexivity.
- unfold net5 in V. unfold endV5 in V,E. unfold extra5 in g.
- split.
- - split;[exact X|]. split;[reflexivity|]. split;[exact A|].
-   split;[unfold room,g;lia|]. split;[unfold g,V;lia|reflexivity].
- - unfold V. lia.
-Qed.
 End lin3e249_room.
 
 Module lin3e249_fall.
@@ -748,7 +600,7 @@ Local Open Scope Z_scope. Local Open Scope nat_scope.
 Definition overflow5 l f a := ls l (btoks []) {{C}}> [S1] *> [S0]^^(N.to_nat a) *> WOv f *> 0inf.
 Definition token5 q p D B :=
  let z:=p+q in let J:=trainValue4 q p (value q D) in
- (5+Z.of_nat (B+word5 p 0)+endV5 z J+lin3e190_merge.bias [] (final5 z) tE)%Z.
+ (5+Z.of_nat (B+word5 p 0)+endV5 z J+lin3e190_merge.bias (final5 z))%Z.
 Lemma down5 q p D B l c :
  let z:=p+q in let I:=value q D in
  scales5 q p -> within5 q I ->
@@ -760,17 +612,14 @@ Proof.
  destruct (train5_bounds _ _ _ H M) as (_ & L & U).
  assert (K:10<=z) by (destruct H as ((P & _) & _);unfold z;lia).
  set (J:=trainValue4 q p I) in *.
- destruct (room5 z J W G v K (conj L U) R) as (C & E).
- destruct (discard KE [] _ _ _ W v _ l 0inf ltac:(discriminate) C)
-  as (s & m & h & _ & O & Y & T & Run).
- destruct (even_fall _ _ _ _ _ _ O Y T E) as (X & F & V).
- eexists. split;[exact F|]. split.
- - rewrite X. change (v+cl KE [] W+N.to_nat G=B+word5 p (blank5 z)) in A.
-   unfold token5. fold z I J. pose proof (blank5_eq z).
-   unfold full,net5,extra5,word5 in *. lia.
- - specialize (V l [] 0inf). unfold overflow3 in V. rewrite zeros_inf in V.
-   unfold packet in Run. rewrite zeros_inf in Run. rewrite zeros_inf.
-   exact (evstep_progress_trans _ _ _ _ Run V).
+ pose proof (lin3e38_lvk.p4_lin z ltac:(lia)) as T. rewrite <-p4_eq in T.
+ pose proof (blank5_eq z).
+ destruct (blank_return (final5 z) (endV5 z J-Z.of_nat (blank5 z)) W G
+   ltac:(unfold final5;lia) R ltac:(unfold final5,endV5;fold z in L,U;lia) l v)
+   as (a & F & X & Run).
+ exists a. split;[exact F|]. split;[|exact Run].
+ change (v+cl KE [] W+N.to_nat G=B+word5 p (blank5 z)) in A.
+ unfold token5. fold z I J. unfold word5 in *. lia.
 Qed.
 Theorem overflowV q p D B l c :
  scales5 q p -> within5 q (value q D) ->
@@ -787,24 +636,13 @@ Proof.
 Qed.
 End lin3e249_fall.
 
-Module lin3e351_mass.
-Import lin3e233_pass lin3e107_cfold lin3e200_gap lin3e212_upper lin3e17_val.
-Local Open Scope nat_scope.
-Lemma object_mod p b : (Z.of_nat (olen1 (lastObj p b)) mod 4=(Z.of_nat b+3) mod 4)%Z.
-Proof.
- unfold lastObj. cbn [olen1]. rewrite Nat2N.id.
- pose proof (lin3e212_upper.train_cost (dtsN (S (S p)))) as T.
- rewrite dtsN_length in T. destruct (sum_four (S (S p))) as (k & K). lia.
-Qed.
-End lin3e351_mass.
-
 Module lin3e529_send.
 Import lin3e213_contact lin3e203_ret lin3e359_return lin3e366_train lin3e366_drop lin3e371_row lin3e233_mark lin3r_rules lin3r_round lin3t_round lin3b2_rle
  lin3e233_word lin3e107_cfold lin3e93_sweep.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
-Local Opaque p4 billD.
+Local Opaque p4 exitCost.
 Definition pricePair q e I B :=
- let p:=e-2 in (returnD q p I B,billD (sizeD q p) (valueD p I)).
+ let p:=e-2 in (returnD q p I B,exitCost (sizeD q p) (valueD p I)).
 Definition paidOut z h (pr:Z*Z) y f :=
  (p4 (S z)<=Z.of_nat y /\ Z.of_nat y=fst pr /\
   0<=snd pr<=power z /\ Z.of_nat f=Z.of_nat h-snd pr)%Z.
@@ -862,7 +700,7 @@ Local Open Scope nat_scope. Local Open Scope Z_scope.
 Definition after3 q p I b : sst :=
  (KE,[],(3+z3 q p)%nat,-32*train3 p I-48+128*p4 (z3 q p)-Z.of_nat b).
 Theorem end3 q p I b : scales3 q p -> middle q I -> p4 p<=Z.of_nat b ->
- vobjX (firstOdd q I) (OA (dtsN (S (S p))) (N.of_nat b))=Some (after3 q p I b).
+ vobj (firstOdd q I) (OA (dtsN (S (S p))) (N.of_nat b))=Some (after3 q p I b).
 Proof.
  intros H M F.
  change (match vtrain (firstOdd q I) (dtsN (S (S p))) with
@@ -919,120 +757,51 @@ End lin3e247_paid.
 Module lin3e426_down.
 Import lin3m2_ahalf lin3e233_train lin3e93_sweep.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
-Definition final_val q p I b :=
- (-32*train3 p I-48+128*p4 (z3 q p)-Z.of_nat b)%Z.
 Definition bare f (l:side) a := l {{C}}> [S1] *> [S0]^^(N.to_nat a) *> WOv f *> 0inf.
 End lin3e426_down.
 
-Module lin3e53_e3.
-Local Open Scope N_scope.
-Definition e3_mp0 : N := 0x55f4ccab77777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777d16fb86fffcaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaacc52048b05b4cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccae2409356c1dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddcd9b7.
-Definition e3_P : nat := N.to_nat 1022327.
-End lin3e53_e3.
-
-Module lin3e354_absorb.
-Import lin3e17_val lin3e51_wake lin3r_rules lin3t_round lin3k_phi lin3b1_jump lin3d25_train lin3e213_train lin3d31_death lin3d0_closure lin3e107_cons
- lin3e107_cfold lin3e82_word lin3e93_sweep.
-Local Open Scope Z_scope. Local Open Scope nat_scope.
-Lemma absorb_exact q p W m X k :
- length W=S q ->
- (forall l r,
- cfgR l m (enc (2::dg W)) ([S0]^^(6*Lp p) *> trainR (dts p) (DdE *> r)) -[tm]->*
- cfgR l k (lin3e82_word.regP [0] X) (tc t1 *> r)) ->
- k + cl K1 [0] X = m + rl (enc (2::dg W)) + (6*Lp p + trainMass p + 14).
-Proof.
- intros L H.
- pose proof (conserve_R m (enc (2::dg W)) ([S0]^^(6*Lp p)++trainL (dts p)++DdE)
-   k (lin3e82_word.regP [0] X) (tc t1)) as A.
- specialize (A ltac:(intros l r;rewrite !Str_app_assoc,<-trainR_L;exact (H l r))).
- rewrite !length_app,lpow_length,<-dts_dtsN,trainL_len in A.
- change (length DdE) with 14 in A.
- change (k+(rl (lin3e82_word.regP [0] X)+length (tc t1))=m+rl (enc (2::dg W))+(6*Lp p+tlenN (dtsN p)+14)).
- cbn [length] in A |- *. lia.
-Qed.
-End lin3e354_absorb.
-
 Module lin3e354_exit.
-Import lin3r_rules lin3k_phi lin3b1_jump lin3e17_any lin3e213_contact lin3e213_train lin3e221_loop lin3e224_cross lin3d0_closure lin3e225_path
- lin3e226_train lin3e226_descent lin3e226_space lin3e107_cfold lin3e231_size lin3e351_mass lin3e233_pass lin3e226_exit lin3e354_absorb lin3e93_sweep.
+Import lin3e203_ret lin3r_rules lin3k_phi lin3b1_jump lin3e17_any lin3e213_contact lin3e213_train lin3e221_loop lin3e224_cross lin3d0_closure lin3e225_path
+ lin3e226_train lin3e197_span lin3e226_space lin3e107_cfold lin3e216_room lin3e204_normal lin3e233_pass lin3e226_exit lin3e93_sweep.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
-Lemma flat_fee p : 10<=p ->
- (Z.of_nat (6*Lp p+trainMass p+14) mod 4=0)%Z.
-Proof.
- destruct p as [|[|p]];intro H;try lia.
- pose proof (object_mod p 0) as O. unfold lastObj in O. cbn [olen1] in O.
- rewrite Nat2N.id in O. unfold trainMass. cbn [Lp]. lia.
-Qed.
 Theorem exit_width n D W g :
  let q:=qHigh (level n) in let p:=childP n in let e:=exitSize n in
- let E:=trainResult q p (value q D) in
  (p4 q<=2*D /\ 2*D<3*p4 q)%Z ->
  length W=S q -> (Ew W=4*value q D+4)%Z ->
  (32*p4 e<=Z.of_nat g)%Z ->
  forall l m r, (Z.of_nat m<=256*p4 q+3)%Z -> exists y b,
  highReturn p l m W g r -[tm]->+ stackExit n l y b r /\
- (p4 e<=Z.of_nat y<=16*p4 e)%Z /\ Z.of_nat b=(Z.of_nat g-exitCost e E)%Z /\
- (16*p4 e<=Z.of_nat b)%Z /\
- ((Z.of_nat y+Z.of_nat b) mod 4=(Z.of_nat (m+rl (enc (2%nat::dg W)))+Z.of_nat g) mod 4)%Z.
+ (p4 e<=Z.of_nat y<=16*p4 e /\ Z.of_nat g-16*p4 e<=Z.of_nat b<=Z.of_nat g)%Z.
 Proof.
- intros q p e E R L V G l m r M.
- pose proof (parent_range n D R) as H.
- destruct (parent_train _ _ _ _ H L V) as (X & k & LX & EX & T).
- pose proof (train_floor _ _ _ H) as F.
- assert (Q:5<=e) by (unfold e,exitSize,trainExit;pose proof (proj1 (exit_scale n));lia).
- destruct (train_descent e E X g Q LX EX F G l (3*k+m) r) as (y & b & A & Y & U & B).
- assert (J:10<=p<=q) by (destruct H as (I & J & _);fold q p in I,J;lia).
- pose proof (token_bound q p W m X (3*k+m) J L LX M (fun l r=>T l m r)) as Z0.
- rewrite EX in Z0. fold e E in Z0.
- pose proof (absorb_exact q p W m X (3*k+m) L (fun l r=>T l m r)) as A0.
- exists y,b. split. 2:{
-   split;[split;[exact U|rewrite Y;exact Z0]|].
-   destruct B as (B & C). split;[exact B|]. split;[exact C|].
-   pose proof (flat_fee p (proj1 J)) as Fee.
-   rewrite Y,B. unfold exitCost,exitToken. rewrite A0. lia. }
+ intros q p e R L V G l m r M.
+ destruct (exit_scale n) as (P & J & _). fold q p in P,J.
+ destruct (room_parent q p D P ltac:(unfold p,childP in *;lia) R) as (Debit & Pos & Fits & F).
+ destruct (read_saved q p (value q D) W _ ltac:(lia) L V Pos Debit eq_refl Fits)
+   as (X & k & LX & EX & Cost & T).
+ change (length X=e) in LX. rewrite <-EX in F. change (12*Z.of_nat e<=Ew X)%Z in F.
+ assert (Q:5<=e) by (unfold e,exitSize,trainExit;fold q p;lia).
+ pose proof (Ew_ub X) as Bound. rewrite LX,<-p4_eq in Bound.
+ set (E:=Ew X) in *.
+ pose proof (price_bound e E ltac:(lia) ltac:(lia)) as Price.
+ destruct (paid_descent e E X g ltac:(lia) LX eq_refl F ltac:(lia) l (3*k+m) r)
+   as (y & A & Y & U).
+ assert (Z0:(exitToken e E X (3*k+m)<=16*p4 e)%Z).
+ { rewrite fourS in Bound.
+   fold (gap p) (trainMass p) in Cost. pose proof (mass_formula p).
+   pose proof (gapZ p) as Zp. rewrite fourS in Zp.
+   pose proof (lin3e38_lvk.p4_lin q ltac:(lia)) as Lin. rewrite <-p4_eq in Lin.
+   pose proof (compare_p4 p q ltac:(lia)).
+   pose proof (compare_p4 (S (S (S (S q)))) e ltac:(unfold e,exitSize,trainExit;fold q p;lia)) as C.
+   rewrite !fourS in C. unfold exitToken. rewrite fourS. lia. }
+ exists y,(Z.to_nat (Z.of_nat g-exitCost e E)). split.
+ 2:{ rewrite fourS in U. pose proof (four_pos e). lia. }
  exact (evstep_progress_trans _ _ _ _ (T l m ([S0]^^g *> r)) A).
 Qed.
 End lin3e354_exit.
 
-Module lin3e354_return.
-Import lin3r_rules lin3t_round lin3k_phi lin3b1_jump lin3e17_any lin3s7_blk lin3e190_merge lin3e213_contact lin3d31_child lin3d25_comp lin3d27_death
- lin3e79_room lin3e225_born lin3e197_dash lin3d0_closure lin3e225_resume lin3e82_word lin3e136_gap lin3e354_saved lin3e93_sweep.
-Local Open Scope Z_scope. Local Open Scope nat_scope.
-Theorem returned_width q d B p A t c G :
- 2<=p -> (0<value q d)%Z -> collisionData q d B p A t c ->
- (10*Z.of_N (LpN p)<=Z.of_nat G)%Z ->
- exists W g, length W=S q /\ (Ew W=4*value q d+4)%Z /\
- Z.of_nat g=(Z.of_nat G-chargeChild p c)%Z /\
- 3+t+rl (enc (2::dg W))=B+6 /\
- forall l r, childAt p A t (G-c) l r -[tm]->+ afterReturn p l t W g r.
-Proof.
- intros P V (X & h & b & L & Stop & _ & C & T & -> & F) H.
- destruct (saved_cells _ _ _ _ _ _ _ _ Stop V T) as (W & Len & Val & Cells & Eq).
- pose proof (LpN_pos p). pose proof (KdU_bnd p ltac:(lia)) as K.
- assert (D:(Kd p<=Z.of_nat (G-c)-Uout p)%Z) by lia.
- exists W,(Z.to_nat (Z.of_nat G-chargeChild p c)). split;[exact Len|].
- split;[exact Val|]. split;[unfold chargeChild;lia|].
- split.
- { destruct Stop as (_ & LX & _ & _ & Full & _).
-   unfold full in Full. rewrite cl_P in Full by (discriminate || reflexivity).
-   cbn [hc tlen kT tc length] in Full.
-   change (3+t+(5+rl (enc (dg W)))=B+6). rewrite rl_dg,Len. lia. }
- intros l r.
- destruct (child_resume p l _ (3+t) (G-c) r P F D) as (g & E & Run).
- rewrite Eq,restore,all_train in Run.
- replace (S (p-1)) with p in Run by lia.
- replace (Z.to_nat (Z.of_nat G-chargeChild p c)) with g by
-  (pose proof (LpN_pos p);unfold chargeChild;lia).
- unfold afterReturn,childAt. rewrite Eq. exact Run.
-Qed.
-End lin3e354_return.
-
 Module lin3e249_size.
 Import lin3e213_train lin3e216_room lin3e249_guard lin3e240_guard.
 Local Open Scope nat_scope.
-Definition lastV := N.to_nat 1022326.
-Lemma lastV_eq : lin3e53_e3.e3_P=S lastV.
-Proof. unfold lastV,lin3e53_e3.e3_P. lia. Qed.
 Lemma last_separation q p : 10<=p -> p+5<=q<=2*p -> scales5 q p.
 Proof.
  intros P K. split;[unfold scales4;lia|].

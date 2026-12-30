@@ -1,9 +1,9 @@
-(* 7 former files, each a module of its old name. *)
+(* 6 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From Coq Require Znumtheory Zpow_facts.
 From BusyCoq Require BB62 Helper TM.
-From L3 Require Import b2_to_s3_walk c4_to_e30_gen c7_to_z04_vdsum d0_to_e18_cycle d18_to_d26_hand d25_to_s5_absorb d27_to_s14_ffast e0_to_e0_fastphi
+From L3 Require Import b2_to_s3_walk c4_to_e30_gen d0_to_e18_cycle d18_to_d26_hand d25_to_s5_absorb d27_to_s14_ffast e0_to_e0_fastphi
  e12_to_e12_place e136_to_e608_balance e17_to_e54_endl e1b_to_e1b_sim8 e21_to_e196_balance e35_to_e702_origin e37_to_e127_toti e47_to_s17_sim e4_to_s17_fast
  e50_to_e54_e3end e50_to_e87_run e54_to_e90_res e74_to_e96_ind e78_to_e89_e83 e89_to_e701_range e93_to_e191_boundary e9_to_e16_pi r2_to_r6_sym r_to_t_count
  s14_to_zh_engine.
@@ -99,7 +99,7 @@ End EndPair.
 End lin3e452_exit.
 
 Module lin3e130_cy.
-Import lin3r_rules lin3e15_psi lin3e17_any lin3e82_word lin3e88_norm lin3e88_dec lin3e88_pure lin3e88_law lin3e93_hd0 lin3e93_sweep lin3e107_cons
+Import lin3s7_blk lin3r_rules lin3e15_psi lin3e17_any lin3e82_word lin3e88_norm lin3e88_dec lin3e88_pure lin3e88_law lin3e93_hd0 lin3e93_sweep lin3e107_cons
  lin3e107_cfold.
 Local Open Scope Z_scope.
 Theorem frontierCS (obj : side -> side) (len : nat) s k Hd q Iv (T : Z) : StepOKC s obj len (k, Hd, q, Iv) ->
@@ -113,23 +113,23 @@ Proof.
   destruct (Eh4 Hd W1) as [a Ea].
   set (m := Z.to_nat (a - T / 4)).
   assert (EW : (Ew W1 = Eh Hd W1 + hv Hd * 4 ^ Z.of_nat (S q))%Z) by (unfold Eh; rewrite LW; lia).
-  destruct (jump_any (isV k) (kT k) Hd m W1 HH (inOK_k k W1 Hne) Hne ltac:(lia)) as (j & Ej & Lj & _ & RJ).
-  set (X := itw j W1) in *. assert (HXne : X <> []) by exact (ne_len' W1 _ Hne Lj).
+  destruct (jump_any (isV k) (kT k) Hd m W1 (hok_le Hd HH) (inOK_k k W1 Hne) Hne ltac:(lia)) as (j & Ej & Lj & _ & _ & _ & RJ).
+  set (X := itw j W1) in *. assert (HXne : X <> []) by exact (ne_len W1 _ Hne Lj).
   assert (HE12 : (12 * Z.of_nat (length X) <= Ew X)%Z) by lia.
-  destruct (norm_run (isV k) (kT k) Hd X l (3 * j + n1) 0inf HH (inOK_k k X HXne) HXne HE12) as (RN & A & B & C & D & E & F & _).
-  set (t := tnorm (3 * length X) X) in *. set (Zf := itw t X) in *.
+  destruct (norm_run (isV k) (kT k) Hd X HH (inOK_k k X HXne) HXne HE12)
+    as (Zf & t & c & A & B & C & D & E & F & _ & RN).
   assert (CJ : (3 * j + n1 + cl k Hd X = n1 + cl k Hd W1 + 4 * m)%nat).
   { pose proof (conserve_K k Hd W1 n1 ([S0]^^(4 * m)) k Hd X (3 * j + n1) [] (fun l0 r0 => RJ l0 n1 r0)) as CQ.
     rewrite len_p1 in CQ. cbn [length] in CQ. lia. }
-  assert (CN : (3 * t + (3 * j + n1) + cl k Hd Zf = 3 * j + n1 + cl k Hd X + ckW X Zf)%nat).
-  { pose proof (conserve_K k Hd X (3 * j + n1) ([S0]^^(ckW X Zf)) k Hd Zf (3 * t + (3 * j + n1)) []
-                  (fun l0 r0 => proj1 (norm_run (isV k) (kT k) Hd X l0 (3 * j + n1) r0 HH (inOK_k k X HXne) HXne HE12))) as CQ.
+  assert (CN : (3 * t + (3 * j + n1) + cl k Hd Zf = 3 * j + n1 + cl k Hd X + c)%nat).
+  { pose proof (conserve_K k Hd X (3 * j + n1) ([S0]^^c) k Hd Zf (3 * t + (3 * j + n1)) []
+                  (fun l0 r0 => RN l0 (3 * j + n1)%nat r0)) as CQ.
     rewrite len_p1 in CQ. cbn [length] in CQ. lia. }
-  exists Zf, (3 * t + (3 * j + n1))%nat, (ckW X Zf).
+  exists Zf, (3 * t + (3 * j + n1))%nat, c.
   split; [exact A|]. split; [exact B|]. split; [lia|]. split; [unfold Eh; rewrite D, C, Lj, LW; lia|]. split; [lia|]. split.
   - eapply evstep_trans; [exact R1|]. unfold cfgK.
     pose proof (RJ l n1 0inf) as RJ'. rewrite lin3e44_reach.zeros_blank in RJ'. eapply evstep_trans; [exact RJ'|].
-    rewrite lin3e44_reach.zeros_blank in RN. exact RN.
+    specialize (RN l (3 * j + n1)%nat 0inf). rewrite lin3e44_reach.zeros_blank in RN. exact RN.
   - unfold Eh in *. rewrite D, C, Lj, LW in *. lia.
 Qed.
 End lin3e130_cy.
@@ -188,93 +188,3 @@ Proof.
   unfold placeRuns. rewrite regF_ok. cbn [app]. rewrite <- !app_assoc. cbn [app]. reflexivity.
 Qed.
 End lin3c6_eng.
-
-Module lin3z09_h2.
-(* Over the word map lin3z09_blkw.blkY (constant work per letter). *)
-Import lin3b1_jump lin3b2_rle lin3b2_sim lin3s11_frame lin3s14_lmove lin3s10_lm lin3r_rules lin3t_round lin3k_phi lin3e47_frame lin3s14_ffast lin3s7_blk.
-Set Warnings "-abstract-large-number".
-Import lin3e47_fast lin3z09_blkw lin3z09_reg.
-Lemma phiOY_digits P s : phiOY P s =
-  if (s =? 0)%N then (2 :: 2 :: dg (blkY P (lin3e0_fastphi.LpF P - 1)) ++ [0])%nat
-  else if (s <=? lin3e0_fastphi.LpF P)%N then (2 :: 1 :: dg (blkY P (s - 1)) ++ [0])%nat
-  else (2 :: 0 :: dg (blkY P (s - lin3e0_fastphi.LpF P - 1)) ++ [0])%nat.
-Proof. rewrite phiOY_ok, !blkY_eq, lin3e0_fastphi.LpF_eq. reflexivity. Qed.
-Definition phiFNH2 (Fm : fam) (s : N) : list nat * tailT :=
-  match Fm with
-  | FE P T => ((2 :: dgE P s [0])%nat, T)
-  | FO P T => (phiOY P s, T)
-  | FVE P => lin3e1b_fastphi2.phiVENW2 P s
-  | FVO P => lin3e1b_fastphi2.phiVONW2 P s
-  end.
-Theorem phiFNH2_eq Fm s : phiFNH2 Fm s = lin3e1b_fastphi2.phiFNW2 Fm s.
-Proof.
-  destruct Fm as [P T|P T|P|P]; cbn [phiFNH2 lin3e1b_fastphi2.phiFNW2]; try reflexivity.
-  - rewrite dgE_eq, <- blkY_eq. reflexivity.
-  - rewrite phiOY_digits. reflexivity.
-Qed.
-
-Definition phiOptW2 (d : option (fam * N)) : option (list nat * tailT) :=
-  match d with
-  | Some (Fm, s) => if (famOKb Fm && N.leb s (lin3e0_fastphi.maxSNW Fm))%bool then Some (phiFNH2 Fm s) else None
-  | None => None
-  end.
-Lemma phiOptW2_eq d : phiOptW2 d = phiOpt d.
-Proof. destruct d as [[Fm s]|]; [|reflexivity]. cbn [phiOptW2 phiOpt]. rewrite phiFNH2_eq. reflexivity. Qed.
-Definition mkvW2 (n : N) (L0 : list run) (Dg : list nat) (T : tailT) (R' : list run) : lmv :=
-  let dec := decodeY Dg T in
-  let P := lin3s2_train.memP Dg in
-  LMV n L0 Dg T R' (enc Dg) dec (phiOptW2 dec) P (memY P Dg).
-Lemma mkvW2_eq n L0 Dg T R' : mkvW2 n L0 Dg T R' = mkv n L0 Dg T R'.
-Proof. unfold mkvW2, mkv. rewrite phiOptW2_eq, decodeY_eq, memY_eq. reflexivity. Qed.
-Definition mklmvSW2 (c : rcfg) : option lmv :=
-  match c with
-  | (C, LL, S1, RR) =>
-    match left_split LL with
-    | Some (n, L0) =>
-      match parseRY RR with
-      | Some (Dg, T, _ :: _ :: _) =>
-        match strip (regR Dg T) RR with
-        | Some R' => Some (mkvW2 n L0 Dg T R')
-        | None => None
-        end
-      | _ => None
-      end
-    | None => None
-    end
-  | _ => None
-  end.
-Lemma mklmvSW2_eq c : mklmvSW2 c = mklmvS c.
-Proof. destruct c as [[[q LL] s] RR]. unfold mklmvSW2, mklmvS. rewrite parseRY_eq. dmw ltac:(rewrite ?mkvW2_eq, ?regR_eq). Qed.
-Definition liftSLvW2 (g : lmv -> smac) : lsmac :=
-  fun x => match x with
-  | ((c, Z), ZL) =>
-    let '(_, LL, _, _) := c in
-    if len2 LL then
-      match mklmvSW2 c with
-      | Some v => match g v (c, Z) with Some ((c', Z'), k) => Some (((c', Z'), ZL), k) | None => None end
-      | None => None
-      end
-    else None
-  end.
-Lemma liftSLvW2_eq g g' x : (forall v sc, g' v sc = g v sc) -> liftSLvW2 g' x = liftSLv g x.
-Proof.
-  intro H. destruct x as [[c Z] ZL]. destruct c as [[[q LL] s] RR]. unfold liftSLvW2, liftSLv. rewrite mklmvSW2_eq.
-  destruct (len2 LL); [|exact eq_refl]. destruct (mklmvS _) as [v|]; [|exact eq_refl]. rewrite H. exact eq_refl.
-Qed.
-Definition liftLRW2 (g : lmv -> rcfg -> option (rcfg * N)) (guard : lmv -> bool) : lsmac :=
-  fun x => match x with
-  | ((c, Z), ZL) =>
-    let '(_, LL, _, _) := c in
-    if len2 LL then
-      match mklmvSW2 c with
-      | Some v => if guard v then match g v c with Some (c', k) => Some (((c', Z), ZL), k) | None => None end else None
-      | None => None
-      end
-    else None
-  end.
-Lemma liftLRW2_eq g g' guard x : (forall v c, g' v c = g v c) -> liftLRW2 g' guard x = lin3s15_lift.liftLR g guard x.
-Proof.
-  intro H. destruct x as [[c Z] ZL]. destruct c as [[[q LL] s] RR]. unfold liftLRW2, lin3s15_lift.liftLR. rewrite mklmvSW2_eq.
-  destruct (len2 LL); [|reflexivity]. destruct (mklmvS _) as [v|]; [|reflexivity]. rewrite H. reflexivity.
-Qed.
-End lin3z09_h2.

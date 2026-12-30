@@ -3,7 +3,7 @@ From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require BB62 Helper TM.
 From L3 Require Import b2_to_d1_level2 b2_to_s3_walk c1_to_s8_bor d18_to_d26_hand e0_to_e0_fastphi e12_to_e12_place e15_to_e17_bval e17_to_e54_endl
- e1b_to_e1b_sim8 e22_to_e57_ev e4_to_s17_fast e50_to_e54_e3end e9_to_e16_pi m3_to_s6_dd r2_to_r6_sym r3_junc_to_junc r_to_t_count s_frame_to_shed.
+ e1b_to_e1b_sim8 e22_to_e57_ev e4_to_s17_fast e50_to_e54_e3end e9_to_e16_pi m3_to_s6_dd r2_to_r6_sym r3_junc_to_junc r_to_t_count.
 From L3 Require lin3e35_kap lin3e93_sweep.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
@@ -200,7 +200,7 @@ End lin3e52_odd.
 
 Module lin3e52_even.
 Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3s3_fdesc lin3d24_leftend lin3d38_level0 lin3e23_body lin3e51_blife.
-Definition fzVw (P : nat) : list rt := enc (dg (removelast (blk P (Lp P - 1))) ++ [phi_ (last (blk P (Lp P - 1)) pA)]).
+Definition fzVw := lin3s3_vdesc.fzVw.
 Definition fzV (P : nat) (r : side) : side := [1;1;1;1;1;1;1] *> rs (fzVw P) (tc (vtail (blk P (Lp P - 1))) *> r).
 Definition fwK (Kp : list nat) : list rt := fold_left (fun W t => wstep t W) Kp [Tp].
 Lemma tl0_app W X : W <> [] -> tl0 (W ++ X) = tl0 W ++ X.
@@ -226,33 +226,17 @@ Proof.
 Qed.
 Lemma dstk_ge2 q : Forall (le 2) (dstk q).
 Proof.
-  induction q as [|q IH]; cbn [dstk]; [repeat constructor; lia|].
-  apply Forall_app. split; [exact IH|]. constructor; [lia|]. constructor; [unfold lin3r6_desc.gtok; lia|constructor].
+  exact (proj1 (lin3e51_wake.result_B q 0inf)).
 Qed.
 Lemma parent_life q s n l0 G g r : 2 <= q -> s <= 2 * Lp q ->
   G + clO q s = 3 * s + 21 + 8 * Lp (q - 1) + 4 * (q - 1) + g ->
   cfgR l0 n (enc (phiO q s)) (tc tE *> [S0]^^G *> r) -[tm]->*
-  lin3s_frame.CHr (ls l0 [2; 6 + 3 * s + n]) (dstk (q - 1)) [T1] ([S1] *> [S0]^^g *> r).
+  lin3w_wipe.CHr (ls l0 [2; 6 + 3 * s + n]) (dstk (q - 1)) [T1] ([S1] *> [S0]^^g *> r).
 Proof.
-  intros Hq Hs HG.
-  set (p := q - 1) in *. assert (Hp : 1 <= p) by lia.
-  pose proof (Lp_pos p) as HLp. pose proof (Lp_pos q) as HLq.
-  destruct (conjO p (2 * Lp p - 1) tE (or_introl eq_refl) ltac:(lia)) as [c Hc].
-  replace (2 * Lp p - 1 - 1) with (2 * Lp p - 2) in Hc by lia.
-  pose proof (level_cost q c Hq) as LC. fold p in LC. specialize (LC Hc).
-  assert (HF : famOK (FO q tE)) by (left; reflexivity).
-  pose proof (usedF_eq (FO q tE) s s HF ltac:(cbn [maxS]; lia) (le_n _)) as U1.
-  pose proof (usedF_eq (FO q tE) (2 * Lp q - 2) (2 * Lp q - 2) HF ltac:(cbn [maxS]; lia) (le_n _)) as U2.
-  rewrite Nat.sub_diag in U1, U2. unfold cellsF, encF in U1, U2. cbn [phiF fst snd tlen tc length] in U1, U2.
-  fold (clO q s) in U1. fold (clO q (2 * Lp q - 2)) in U2.
-  pose proof (clO_le p (2 * Lp p - 2)) as BD. pose proof (Lp_ge p) as HGp.
-  set (b := usedF (FO q tE) s s + usedEnd (FO q tE) + c) in *.
-  set (D := 8 * Lp p + 4 * p + 9 - clO p (2 * Lp p - 2)).
-  destruct (fstep q tE s n G l0 r _ _ c (or_introl eq_refl) Hq Hs Hc ltac:(fold b; lia)) as (_ & _ & R1).
-  fold b in R1. fold p in R1.
-  eapply evstep_trans; [exact R1|].
-  replace (G - b) with (D + g) by lia.
-  exact (Bdesc p Hp (ls l0 [2; 6 + 3 * s + n]) D g r ltac:(unfold D; lia)).
+  intros Hq Hs HG. pose proof (Bgap_eq (q-1)) as E.
+  eapply evstep_trans.
+  - apply (drop_O tE q s n G (Bgap (q-1) + g)); [left; reflexivity|lia|exact Hs|lia].
+  - exact (Bdesc (q-1) ltac:(lia) _ _ g r E).
 Qed.
 Lemma walk_outX (A B : list nat) W X : Forall (le 2) (A ++ B) -> lin3w_wipe.startsPO' W = true ->
   lin3w_wipe.CHr (ls 0inf (B ++ KA)) A W X -[tm]->+ Barr0 (retS (A ++ B) (rs (tl0 W) X)).
@@ -351,23 +335,16 @@ Let q := (2 * P0 + 5)%nat.
 Local Open Scope N_scope.
 Theorem kap2_P0 : kapG 2 P0 = N.of_nat P0.
 Proof using Hk.
-  rewrite (kapB_fam k 2 P0 1) by (unfold P0, P0K, lK; fold k; lia).
-  rewrite tail1 by (unfold k; lia). unfold P0, P0K, lK. fold k. pose proof (LpN_lin k). lia.
-Qed.
-Theorem kap2_q : kapG 2 q = N.of_nat q.
-Proof using Hk.
-  rewrite (kapP_fam k 2 q 0) by (unfold q, P0, P0K, lK; fold k; lia).
-  rewrite tail0. unfold q, P0, P0K, lK. fold k. pose proof (LpN_lin k). lia.
+  rewrite (proj1 (near_B k 2 P0 2 ltac:(unfold k;lia) ltac:(lia) ltac:(lia)
+    ltac:(unfold P0,P0K,lK,k; lia))). lia.
 Qed.
 Theorem kap1_q : kapG 1 q = N.of_nat q - 1.
 Proof using Hk.
-  rewrite (kapP_fam k 1 q 1) by (unfold q, P0, P0K, lK; fold k; lia).
-  rewrite tail1 by (unfold k; lia). unfold q, P0, P0K, lK. fold k. pose proof (LpN_lin k). lia.
+  rewrite (near_P k 1 q 2) by (unfold q,P0,P0K,lK,k;lia). lia.
 Qed.
 Theorem kap1_Sq : kapG 1 (S q) = N.of_nat q + 1.
 Proof using Hk.
-  rewrite (kapP_fam k 1 (S q) 0) by (unfold q, P0, P0K, lK; fold k; lia).
-  rewrite tail0. unfold q, P0, P0K, lK. fold k. pose proof (LpN_lin k). lia.
+  rewrite (near_P k 1 (S q) 1) by (unfold q,P0,P0K,lK,k;lia). lia.
 Qed.
 Theorem gB_Sq0 : gB (S q) 0 = N.of_nat q + 1.
 Proof using Hk.
@@ -412,32 +389,15 @@ Qed.
 End lin3h84_ice.
 
 Module lin3s11_chain.
-Import lin3r_rules lin3t_round lin3k_phi lin3b1_jump lin3b2_rle lin3s7_child lin3s8_bor lin3s8_chain lin3s11_tape lin3s11_frame.
+Import lin3r_rules lin3t_round lin3k_phi lin3b1_jump lin3b2_rle lin3s7_child lin3s11_tape lin3s11_frame.
 Definition len4 (R : list run) : bool := match R with _ :: _ :: _ :: _ :: _ => true | _ => false end.
-Lemma chF_app P f R inc f2 R2 X : len4 R = true -> chF P f R = Some (inc, f2, R2) -> chF P f (R ++ X) = Some (inc, f2, R2 ++ X).
-Proof.
-  destruct f as [[[[LP xm] rho] Dv] b]. unfold chF.
-  destruct R as [|[[] G] [|[[] m] [|[[] h] [|r R']]]]; cbn [len4]; try discriminate.
-  intros _. cbn [app]. destruct ((m =? 6)%N && (8 <? h)%N)%bool; [|discriminate].
-  destruct (fastStep8 P rho Dv b G) as [[[k1 rho2] D2]|]; [|discriminate].
-  intro H. injection H as <- <- <-. f_equal. f_equal. rewrite <- (pushn_app _ _ (r :: R') X) by congruence. reflexivity.
-Qed.
-Lemma chO_app F f R inc F2 s2 f2 R2 X : len4 R = true -> chO F f R = Some (inc, F2, s2, f2, R2) ->
-  chO F f (R ++ X) = Some (inc, F2, s2, f2, R2 ++ X).
-Proof.
-  intro HL. destruct F as [P []|P []|P|P]; destruct f as [f0|]; cbn [chO]; try discriminate.
-  - destruct (chF P f0 R) as [[[i3 f3] R3]|] eqn:E; [|discriminate].
-    rewrite (chF_app _ _ _ _ _ _ X HL E). destruct f3 as [[[[a b] c] d] e]. intro H. injection H as <- <- <- <- <-. reflexivity.
-  - destruct (chF P f0 R) as [[[i3 f3] R3]|] eqn:E; [|discriminate].
-    rewrite (chF_app _ _ _ _ _ _ X HL E). destruct f3 as [[[[a b] c] d] e]. intro H. injection H as <- <- <- <- <-. reflexivity.
-Qed.
 Definition sst : Type := (fam * N * option fstate * N * list run * list titem * nat)%type.
 Definition runR (l0 : side) (F : fam) (s n : N) (R : list run) (Z : list titem) :=
   cfgR l0 (N.to_nat n) (enc (fst (phiFN F s))) (tc (snd (phiFN F s)) *> den (R ++ matI Z) 0inf).
 End lin3s11_chain.
 
 Module lin3e105_tw.
-Import lin3k_phi lin3b1_jump lin3e15_psi lin3e17_any lin3e50_sweep lin3e82_word lin3e93_sweep.
+Import lin3s7_blk lin3k_phi lin3b1_jump lin3e15_psi lin3e17_any lin3e50_sweep lin3e82_word lin3e93_sweep.
 Definition sOf (h : nat) (P : nat) (Z : list ps) : N := if (h =? 1)%nat then (idx Z + 1)%N else (idx Z + LpN P + 1)%N.
 Lemma endV h Z P l n r : okG Z -> length Z = P -> (h <= 1)%nat ->
   cfgK KV [h] Z l n r = rden (FVO P, sOf h P Z, N.of_nat n) l r.

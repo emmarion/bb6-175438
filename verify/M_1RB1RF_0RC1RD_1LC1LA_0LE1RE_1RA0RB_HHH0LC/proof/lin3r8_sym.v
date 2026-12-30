@@ -1,4 +1,4 @@
-From L3 Require Import b2_to_s3_walk r2_to_r6_sym.
+From L3 Require Import b2_to_d1_level2 b2_to_s3_walk r2_to_r6_sym r3_junc_to_junc.
 From BusyCoq Require BB62 Helper TM.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3r_rules lin3r_round lin3r4_loc.
@@ -64,7 +64,7 @@ Proof.
   apply Forall_app in HF as [HF Ht]. inversion Ht as [|x y Ht2 _]; subst.
   rewrite imgS_app, ls_app6. cbn [imgS].
   eapply evstep_trans; [|apply (IH HF)].
-  destruct Ht2 as [-> | ->]; cbn [img1 Nat.sub lpow app Str_app].
+  destruct Ht2 as [-> | ->]; cbn [lin3s3_ret.returned Nat.sub lpow app Str_app].
   - exact (c_sw0 l (imgS K r)).
   - exact (c_sw1 l (imgS K r)).
 Qed.
@@ -172,37 +172,15 @@ Definition cellsI8 (cs : list Sym) : list item8 := map (fun b => Kc b 1) cs.
 Lemma cellsI8_sem e cs I far : semL8 e (cellsI8 cs ++ I) far = cs *> semL8 e I far.
 Proof. induction cs as [|b cs IH]; [reflexivity|]. cbn [cellsI8 map app semL8 fold_right semI8]. fold (cellsI8 cs).
   fold (semL8 e (cellsI8 cs ++ I) far). rewrite IH. reflexivity. Qed.
-Definition wcfg8 := (Q * list Sym * list Sym)%type.
-Definition wden8 (l r : side) (c : wcfg8) : Q * tape := let '(q, lw, rw) := c in lw *> l {{q}}> rw *> r.
-Definition wstep8 (c : wcfg8) : option wcfg8 :=
-  let '(q, lw, rw) := c in
-  match rw with
-  | [] => None
-  | h :: rw' =>
-    match tm (q, h) with
-    | None => None
-    | Some (s', L, q') => match lw with a :: lw' => Some (q', lw', a :: s' :: rw') | [] => None end
-    | Some (s', R, q') => Some (q', s' :: lw, rw')
-    end
-  end.
-Lemma wstep8_sound l r c c' : wstep8 c = Some c' -> wden8 l r c -[tm]-> wden8 l r c'.
-Proof.
-  destruct c as [[q lw] rw]. unfold wstep8.
-  destruct rw as [|h rw']; [discriminate|].
-  destruct (tm (q, h)) as [[[s' []] q']|] eqn:Ht; intro H; try discriminate.
-  - destruct lw as [|a lw']; [discriminate|]. injection H as <-. cbn [wden8].
-    exact (step_left (l := a >> lw' *> l) (r := rw' *> r) Ht).
-  - injection H as <-. cbn [wden8].
-    exact (step_right (l := lw *> l) (r := rw' *> r) Ht).
-Qed.
-Fixpoint wsteps8 (n : nat) (c : wcfg8) : option wcfg8 :=
-  match n with O => Some c | S n' => match wstep8 c with Some c1 => wsteps8 n' c1 | None => None end end.
-Lemma wsteps8_sound l r n : forall c c', wsteps8 n c = Some c' -> wden8 l r c -[tm]->> n / wden8 l r c'.
+Import lin3r3_win.
+Fixpoint wsteps8 (n : nat) (c : wcfg) : option wcfg :=
+  match n with O => Some c | S n' => match wstep c with Some c1 => wsteps8 n' c1 | None => None end end.
+Lemma wsteps8_sound l r n : forall c c', wsteps8 n c = Some c' -> wden l r c -[tm]->> n / wden l r c'.
 Proof.
   induction n as [|n IH]; intros c c' H; cbn [wsteps8] in H.
   - injection H as <-. apply multistep_0.
-  - destruct (wstep8 c) as [c1|] eqn:E; [|discriminate].
-    eapply multistep_S; [exact (wstep8_sound l r _ _ E)|exact (IH _ _ H)].
+  - destruct (wstep c) as [c1|] eqn:E; [|discriminate].
+    eapply multistep_S; [exact (wstep_sound l r _ _ E)|exact (IH _ _ H)].
 Qed.
 Definition winPh8 (Bd : bnds8) (n : nat) (c : sc8) : option sc8 :=
   let '(q, LI, RI) := c in
@@ -329,7 +307,7 @@ Proof.
   induction K as [|k K IH]; intros acc far; [reflexivity|]. cbn [imgI8].
   rewrite IH. unfold toksN8. cbn [flat_map]. rewrite imgS_app. fold (toksN8 e K). f_equal.
   destruct k as [t|v|v|v a d]; cbn [imgk8 tokN8].
-  - cbn [map imgS img1 app semL8 fold_right semI8]. rewrite N2Nat.inj_sub. reflexivity.
+  - cbn [map imgS lin3s3_ret.returned app semL8 fold_right semI8]. rewrite N2Nat.inj_sub. reflexivity.
   - cbn [app semL8 fold_right semI8]. rewrite imgS_train. reflexivity.
   - reflexivity.
   - cbn [app semL8 fold_right semI8]. rewrite imgS_dtoks. reflexivity.
@@ -403,14 +381,3 @@ Definition exec8_4 (Bd : bnds8) (ps : list phase8) (c : sc8) : option (sc8 * N) 
   | Some (c', k) => match winPh8 Bd 4 c' with Some _ => Some (c', k) | None => None end
   | None => None
   end.
-Theorem exec8_4_sound Bd e ps c c' k l r : wf8 Bd e -> exec8_4 Bd ps c = Some (c', k) ->
-  exists t, (N.to_nat k <= t) /\ sem8 e c l r -[tm]->> t / sem8 e c' l r /\
-    forall i ci, i <= t -> sem8 e c l r -[tm]->> i / ci -> ~ Dpat ci.
-Proof.
-  intros Hw H. unfold exec8_4 in H.
-  destruct (exec8 Bd ps c) as [[c1 k1]|] eqn:E; [|discriminate].
-  destruct (winPh8 Bd 4 c1) as [c2|] eqn:E4; [|discriminate]. injection H as <- <-.
-  destruct (exec8_sound Bd e ps c c1 k1 l r Hw E) as [t [Ht Hr]].
-  exists t. split; [exact Ht|]. split; [exact Hr|].
-  exact (run_noDpat _ _ _ _ Hr (winPh8_sound Bd e 4 c1 c2 l r Hw E4)).
-Qed.

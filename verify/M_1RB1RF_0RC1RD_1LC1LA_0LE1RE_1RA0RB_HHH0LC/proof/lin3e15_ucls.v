@@ -8,6 +8,7 @@ From Coq Require Import List Arith Lia NArith ZArith Bool.
 Import ListNotations.
 Local Open Scope N_scope.
 Record ucl := mkU { ub : N; uvi : list ps; uvo : list ps; udc : N; ue : N }.
+Definition uc110 (b : ps) : ucl := mkU 1 [b] (outP b) 6 4.
 Definition URun (c : ucl) : Prop := forall l (n x : N) U rr, 65 <= n -> 4096 <= x -> Forall (fun d => (d <= 1)%nat) U ->
   cfgR l (N.to_nat n) (enc ([2%nat] ++ U ++ dg (uvi c) ++ [0%nat]))
        (tc t1 *> [S0]^^(N.to_nat (ub c)) *> [S1]^^6 *> [S0]^^(N.to_nat x) *> rr) -[tm]->*
@@ -69,7 +70,7 @@ Proof.
   assert (EEv : (Ev w' = 4 * Ev w + (Ev (uvo c) - 4 * Ev (uvi c)))%Z).
   { unfold w, w'. rewrite !(Ev_app u) by exact Hnu. rewrite Hl2, Nat2Z.inj_succ, Z.pow_succ_r by (clear;lia). (clear; lia). }
   assert (ECw : (Z.of_N (cellsW w') - Z.of_N (cellsW w) = Z.of_N (cellsW (uvo c)) - Z.of_N (cellsW (uvi c)))%Z).
-  { unfold w, w'. rewrite !cellsW_app'. clear;lia. }
+  { unfold w, w'. rewrite !cellsW_app. clear;lia. }
   set (sl := stOf P hb rho).
   destruct (stOf_spec P hb rho Hrlt Hr1) as (Hh & Hrr & Hoff & Hslm). fold sl in Hh, Hrr, Hoff, Hslm.
   assert (HF : famOK F) by (right; reflexivity).

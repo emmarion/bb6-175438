@@ -62,20 +62,7 @@ Proof.
 Qed.
 Lemma Qz_pos l W E A : 21 <= l -> 0 <= W -> 0 <= Gz l W E A -> 0 <= Qz l W E A.
 Proof. intros Hl HW HG. unfold Qz, Czz, dz. lia. Qed.
-Lemma sz_fam l W E : 21 <= l -> 1 <= E -> 256 * ((3 * l + 1) * E) <= W -> (48 * (3 * l + 1) + 139 + 1) * E <= 4 * W.
-Proof.
-  intros Hl HE HW.
-  lia.
-Qed.
-Lemma V_form l W E A X : 5 * A + 1 = E -> 5 * X + 5 * (64 * l + 27) + 1 = E ->
-  6 * (23 * l + 4) + 14 + 2 * Gz l W E A = 4 * W * (cz l * E - 1) + (48 * (3 * l + 1) + 139) * E + X.
-Proof.
-  intros HA HX. assert (EX : X = A - 64 * l - 27) by lia. subst X. subst E. unfold Gz, cz. ring.
-Qed.
-Lemma V_formT l W E A T : 5 * A + 1 = E -> 5 * T + 5 * (64 * l + 27) + 1 = 6 * E ->
-  6 * (23 * l + 4) + 14 + 2 * Gz l W E A = 4 * W * (cz l * E - 1) + (48 * (3 * l + 1) + 138) * E + T.
-Proof.
-  intros HA HX. assert (EX : T = E + A - 64 * l - 27) by lia. subst T. subst E. unfold Gz, cz. ring.
-Qed.
-Lemma fam_E2 l W : 2 * dz l W - 15 * (6 * (23 * l + 4) + 14) = 15 * (4 * W) + 15 * (64 * l + 27) + 3.
-Proof. unfold dz. ring. Qed.
+Lemma V_form l W E A : 5 * A + 1 = E ->
+  6 * (23 * l + 4) + 14 + 2 * Gz l W E A + 64*l + 27 =
+  4 * W * (cz l * E - 1) + (48 * (3 * l + 1) + 139) * E + A.
+Proof. intros <-. unfold Gz,cz. ring. Qed.

@@ -53,14 +53,14 @@ Proof.
         as (a & S2 & M2).
       set (j:=S (S q)+p+2+d) in *.
       destruct (lin3xu3_core.lone_word (mg+1) P (1-x) j a gf (Nat.le_sub_l _ _) (proj1 R)
-        ltac:(lia) D4 Ch ltac:(unfold j;lia) ltac:(unfold j;lia) Pb Rb M2) as (e & V & M).
+        ltac:(lia) Ch ltac:(unfold j;lia) ltac:(unfold j;lia) Pb Rb M2) as (e & V & M).
       eexists. exists e. split.
       + unfold lin3xs8_ladfold.ladO. rewrite <-Ep.
-        exact (StepM_trans _ _ _ _ _ _ _ S2 (vitemVM_ok _ _ _ V)).
+        exact (StepM_trans _ _ _ _ _ _ _ S2 V).
       + replace (1-(1-x)) with x in M by lia.
         replace (q+(4*P+12+(if b then 1-x else 1))) with (j+(1-x)+(2*P+3)+3)
           by (unfold j,d;destruct b;lia). exact M.
-    - destruct (full_cost P gf ltac:(lia) D4 Pb Rb) as (J & W & Z0).
+    - destruct (full_cost P gf ltac:(lia) Pb Rb) as (J & W & Z0).
       pose proof (lin3w59_bridge.bnE_bneed (2*P+3) gf (bchk_fz _ _ (child_length _ Ch) ltac:(lia) J)) as E.
       rewrite <-E,Ep in J,W,Z0.
       pose proof (F_half P L) as F. pose proof (low_F P 0 ltac:(lia)) as (K & _).

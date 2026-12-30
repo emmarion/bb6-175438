@@ -26,44 +26,6 @@ Proof.
 Qed.
 Local Open Scope N_scope.
 Definition nb (w : list ps) : Prop := ~ In pBp w.
-Lemma nb_cons x w : x <> pBp -> nb w -> nb (x :: w).
-Proof. intros Hx Hw [H|H]; [congruence | exact (Hw H)]. Qed.
-Lemma nb_repA m w : nb w -> nb (repeat pA m ++ w).
-Proof. intro H. induction m as [|m IH]; [exact H|]. cbn [repeat app]. apply nb_cons; [discriminate | exact IH]. Qed.
-Lemma nb_tail n j : (2 <= n)%nat -> j <= 6 -> j <> 2 -> nb (blkN n (N.of_nat n + j)).
-Proof.
-  intros Hn Hj Hj2. induction n as [|n IH]; [lia|]. destruct (Nat.eq_dec n 1) as [->|Hn1].
-  - assert (Hc : j = 0 \/ j = 1 \/ j = 3 \/ j = 4 \/ j = 5 \/ j = 6) by lia.
-    destruct Hc as [->|[->|[->|[->|[->| ->]]]]]; cbv; intros H; repeat (destruct H as [H|H]; [discriminate|]); exact H.
-  - pose proof (LpN_lin n). rewrite blkN_D by lia. apply nb_cons; [discriminate|].
-    replace (N.of_nat (S n) + j - 1) with (N.of_nat n + j) by lia. apply IH. lia.
-Qed.
-Lemma nbB_fam k c n j : (2 <= k)%nat -> 1 <= c -> c <= 3 -> j <= 2 -> j <> 2 -> N.of_nat n + c + j = 23 * LpN k + 7 ->
-  nb (blkN n (LpN n - c)).
-Proof.
-  intros Hk Hc1 Hc3 Hj Hj2 E. pose proof (LpN_lin k) as Hl.
-  replace n with ((n - (k + 3)) + S (S (S k)))%nat by lia.
-  rewrite blk_tops by (try rewrite !LpN_S; lia). apply nb_repA.
-  rewrite (blkN_B (S (S k))) by (rewrite !LpN_S; lia).
-  rewrite (blkN_B (S k)) by (rewrite !LpN_S; lia).
-  rewrite (blkN_C k) by (rewrite !LpN_S; lia).
-  do 3 (apply nb_cons; [discriminate|]). rewrite !LpN_S.
-  match goal with |- context [blkN k ?r] => replace r with (N.of_nat k + j) by lia end.
-  apply nb_tail; lia.
-Qed.
-Lemma nbE_fam k c n j : (2 <= k)%nat -> 1 <= c -> c <= 3 -> j <= 6 -> j <> 2 -> N.of_nat n + c + j = 92 * LpN k + 30 ->
-  nb (blkN n (LpN n - c)).
-Proof.
-  intros Hk Hc1 Hc3 Hj Hj2 E. pose proof (LpN_lin k) as Hl.
-  replace n with ((n - (k + 4)) + S (S (S (S k))))%nat by lia.
-  rewrite blk_tops by (try rewrite !LpN_S; lia). apply nb_repA.
-  rewrite (blkN_B (S (S (S k)))) by (rewrite !LpN_S; lia).
-  rewrite (blkN_B (S (S k))) by (rewrite !LpN_S; lia).
-  rewrite (blkN_C (S k)) by (rewrite !LpN_S; lia).
-  do 3 (apply nb_cons; [discriminate|]). rewrite !LpN_S.
-  match goal with |- context [blkN (S k) ?r] => replace r with (N.of_nat (S k) + j) by (clear - Hc3 Hj E Hl;lia) end.
-  apply nb_tail; lia.
-Qed.
 Lemma debc_blkN P : (1 <= P)%nat -> nb (blkN P (LpN P - 2)) -> debc P = 4%nat.
 Proof.
   intros HP H. apply debc_nb; [exact HP|]. pose proof (Lp_ge5 P HP).
@@ -78,11 +40,13 @@ Proof. apply debB_all. unfold P0K. lia. Qed.
 Theorem debc_K : debc (P0K ka) = 4%nat.
 Proof.
   apply debc_blkN; [unfold P0K; lia|].
-  apply (nbB_fam k 2 (P0K ka) 1); unfold P0K, lK; fold k; lia.
+  apply (proj2 (near_B k 2 (P0K ka) 2 ltac:(unfold k;lia) ltac:(lia) ltac:(lia)
+     ltac:(unfold P0K,lK,k; lia))).
 Qed.
 Theorem debc_cK : debc (2 * PK ka + 3) = 4%nat.
 Proof.
   apply debc_blkN; [lia|].
-  apply (nbE_fam k 2 (2 * PK ka + 3) 5); unfold PK, P0K, lK; fold k; lia.
+  apply (proj2 (child_width k 0 (2 * PK ka + 3) 2 1 ltac:(unfold k;lia) ltac:(lia) ltac:(lia)
+     ltac:(change (LpN 0) with 1; unfold PK,P0K,lK,k; lia)) eq_refl).
 Qed.
 End Kappa.

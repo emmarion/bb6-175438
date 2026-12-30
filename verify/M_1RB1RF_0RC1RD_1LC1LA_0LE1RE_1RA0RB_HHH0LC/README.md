@@ -44,20 +44,27 @@ Earlier in the build, the same message appears for the proof that the run reache
 
 | Size and cost | |
 |---|---|
-| Files | 399 here, besides the statement file, and 17 of BusyCoq's |
-| Lines | 154,155 here, about 13,000 in BusyCoq's files |
-| Source text | about 9 MB |
-| Lemmas and theorems | 11,091 |
-| CPU time | 405 seconds |
-| Elapsed time | 63 seconds with 12 jobs |
-| Memory | about 1.9 GB for the largest process and 4.1 GB across the workers |
+| Files | 351 here, besides the statement file, and 17 of BusyCoq's |
+| Lines | 91,770 here, about 13,000 in BusyCoq's files |
+| Source text | about 5 MB |
+| Lemmas and theorems | 6,370 |
+| CPU time | 307 seconds |
+| Elapsed time | 73 seconds with 12 jobs |
+| Memory | about 1.9 GB for the largest process and 3.8 GB across the workers |
 
 The times and memory are for a clean build of the proof files on an Apple Mac Studio with Coq 8.20.1 on macOS.
 The statement file is checked separately. The example above uses eight jobs.
 
-**Version 1.2.0 proves the same theorem with a shorter argument.** The statement file is unchanged.
-The first release (v1.0.0) had about 753,000 lines and took 37 minutes to build.
-Version 1.1.0 had 287,839 lines and took about three minutes.
+**Version 1.3.0 proves the same theorem with a shorter argument.** The statement file is unchanged.
+
+| Version | Files | Lines |
+|---|---|---|
+| 1.0.0 | 8,749 | about 753,000 |
+| 1.1.0 | 795 | 287,839 |
+| 1.2.0 | 399 | 154,155 |
+| 1.3.0 | 351 | 91,770 |
+
+The first release took 37 minutes to build with 12 jobs.
 
 ## How the proof goes
 
@@ -68,10 +75,10 @@ From any configuration satisfying the checkpoint conditions, the machine reaches
 configuration four levels later. This gives checkpoints at levels 5, 9, 13 and so on.
 Each passage takes at least one step, so the machine can never halt.
 
-A counting rule explains one of the simplifications. On levels 5, 9, 13 and so on, one part of the run
-requires ten visits at the top of the stack. Each intervening row multiplies the number required
-at the bottom by four. With *a* intervening rows, that gives 10 × 4^a visits. At level 5 there
-are no intervening rows, so the same rule gives ten visits and the proof needs no separate case.
+A counting rule shows how stacks of different heights share one argument. On the way in, a row is visited nine times
+before the head goes on to the row above it. Each visit to that upper row then costs four more visits below. So *u* visits
+above need 4*u* + 9 visits below, and ten visits to the top row need 13 × 4^a − 3 visits to the row that lies *a* rows
+beneath it. With *a* = 0 this is just the ten visits themselves, so the shortest stack needs no separate case.
 See [SKETCH.md](SKETCH.md) for the argument and links to the proof.
 
 ## What you have to trust
@@ -89,21 +96,21 @@ The proof uses no axiom. One of BusyCoq's files, `LibTactics.v`, declares one (`
   through BusyCoq, functors. We hope to port it to Rocq 9.3.1.
   That is more than a rebuild: our notes from the start of the work say that BusyCoq did not build with Rocq 9.1.
 
-Coq's separate checker `coqchk` checked the whole proof of v1.2.0, including the standard
+Coq's separate checker `coqchk` checked the whole proof of v1.3.0, including the standard
 library it loads. It reported "Modules were successfully checked". After `make`, you can repeat the check in this folder.
 
     ulimit -s 65520
     coqchk -bytecode-compiler yes -o -Q .. BusyCoq -Q proof L3 \
       BusyCoq.M_1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_HHH0LC
 
-It took 138 seconds and about 2.3 GB. `-bytecode-compiler yes` lets `coqchk` use Coq's virtual machine, so that is still trusted.
+It took 123 seconds and about 2.5 GB. `-bytecode-compiler yes` lets `coqchk` use Coq's virtual machine, so that is still trusted.
 The axioms that `-o` lists are those of every library loaded, used or not; `Print Assumptions` shows that the theorem uses none.
 
 ## How it was made
 
 Eric Marion directed the work. AI agents from Anthropic (Claude Opus 5.5, Fable 5.2 and Opus 5.6)
-and OpenAI (Astra in Codex) wrote the first proof. Later work shortened the proof and reduced the time
-to check it. The file names reflect stages of development. See [CREDITS.md](CREDITS.md) and [PROVENANCE.md](PROVENANCE.md).
+and OpenAI (Astra in Codex) wrote the first proof. Claude, Astra and Kimi K3.1 Pro (Moonshot AI) have since shortened it
+and reduced the time to check it. The file names reflect stages of development. See [CREDITS.md](CREDITS.md) and [PROVENANCE.md](PROVENANCE.md).
 
 ## Related work on this machine
 
@@ -131,7 +138,7 @@ New are this folder, the statement file beside it, `.github/README.md` and `CITA
 | `proof/` | all files of the proof; the last one is `proof/lin3ybc_final.v` |
 
 **Merged files.** A file named `A_to_B.v` holds several former files, from A to B, each as a module of its old name.
-For example, [`lin3v11_rear.enter`](proof/v06_to_x47_face.v#L240) takes the first step of a cycle. To find a particular module, search for `Module NAME.` in `proof/`.
+For example, [`lin3v11_rear.enter`](proof/v06_to_x47_face.v#L99) takes the first step of a cycle. To find a particular module, search for `Module NAME.` in `proof/`.
 
 All files in `proof/` have the one Coq library name `L3`; BusyCoq is loaded from the folder above. The layout follows BusyCoq: one file `verify/M_<machine>.v` per
 machine, with `HHH` for the halting entry `---`.

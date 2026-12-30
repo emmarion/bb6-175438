@@ -11,8 +11,7 @@ Local Open Scope nat_scope.
 Module lin3d16_comp.
 Import lin3b1_jump lin3t_round lin3d14_kappa.
 Local Open Scope Z_scope.
-Lemma cells_FO0 P T : cellsF (FO P T) 0 = (6 * P + 9 + 4 + SW P + tlen T)%nat.
-Proof. rewrite cellsF_dsum. cbn [phiF fst snd]. rewrite len_phiO, dsum_phiO0. lia. Qed.
+
 Lemma tlen_t1 : tlen t1 = 1%nat. Proof. reflexivity. Qed.
 Definition Sc (P : nat) : Z := 3 - Z.of_nat (cellsF (FO P t1) 0).
 Definition Fc (P : nat) : Z := 9 + beta (FO P t1) - Z.of_nat (cellsF (FO (S P) t1) 0).
@@ -63,31 +62,22 @@ Proof.
   - cbn [app bodyA]. exact IH.
   - rewrite <- app_assoc. apply bodyA_rep. exact IH.
 Qed.
-Lemma sweepE_T0_aux n : forall W, length W <= n -> forall K K', bodyA W = true ->
+Lemma sweepE_T0 : forall W K K', bodyA W = true ->
   sweepE K (W ++ [T0]) = End K' -> exists K0, K' = 2 :: K0.
 Proof.
-  induction n as [|n IH]; intros W Hlen K K' HB H.
-  - destruct W; [|cbn in Hlen; lia]. cbn in H. inversion H; subst. eexists; reflexivity.
-  - destruct W as [|x W]; [cbn in H; inversion H; subst; eexists; reflexivity|].
-    destruct x.
-    + destruct W as [|y W]; [discriminate|].
-      assert (HB' : bodyA W = true) by (apply (bodyA_tail y); exact HB).
-      destruct y; cbn [sweepE app] in H.
-      * destruct W as [|z W]; [discriminate|].
-        destruct K as [|t K]; [discriminate|]. destruct (3 <=? t); [discriminate|].
-        destruct (t =? 2); [|discriminate]. destruct K as [|s K]; [discriminate|].
-        apply (IH (z :: W) ltac:(cbn in Hlen |- *; lia) _ _ HB' H).
-      * apply (IH W ltac:(cbn in Hlen; lia) _ _ HB' H).
-      * destruct K as [|t K]; [discriminate|]. destruct (3 <=? t); [discriminate|].
-        destruct (t =? 2); [|discriminate]. destruct K as [|s K]; [discriminate|].
-        apply (IH W ltac:(cbn in Hlen; lia) _ _ HB' H).
-    + cbn [sweepE app] in H. apply (IH W ltac:(cbn in Hlen; lia) _ _ HB H).
-    + cbn [sweepE app] in H. apply (IH W ltac:(cbn in Hlen; lia) _ _ HB H).
+  fix IH 1. intros [|[] W] K K' HB H.
+  - inversion H; subst. eexists; reflexivity.
+  - destruct W as [|y W]; [discriminate|].
+    assert (HB' : bodyA W = true) by (apply (bodyA_tail y); exact HB).
+    destruct y; cbn [sweepE app] in H.
+    + destruct K as [|[|[|[|m]]] [|s K]]; try discriminate. exact (IH W _ _ HB' H).
+    + exact (IH W _ _ HB' H).
+    + destruct K as [|[|[|[|m]]] [|s K]]; try discriminate. exact (IH W _ _ HB' H).
+  - exact (IH W _ _ HB H).
+  - exact (IH W _ _ HB H).
 Qed.
 Lemma end_top2 D K : sweepE [3] (enc (D ++ [0])) = End K -> exists K0, K = 2 :: K0.
-Proof.
-  rewrite enc_app. intro H. apply (sweepE_T0_aux (length (enc D)) (enc D) (le_n _) [3] K (bodyA_enc D) H).
-Qed.
+Proof. rewrite enc_app. apply sweepE_T0, bodyA_enc. Qed.
 End lin3c3_train.
 
 Module lin3d18_frame.
@@ -151,7 +141,7 @@ Lemma mk1_cells W K g Y : sweepE [3] W = End (2 :: K) -> g <= 3 -> mk1 (Tp :: T1
   rl Y = rl (Tp :: T1 :: W) + g + 7.
 Proof.
   intros Hs Hg HM.
-  pose proof (proj2 (sweepE_cells_aux (length W) W (le_n _) [3]) _ Hs) as HC. cbn [kc] in HC.
+  pose proof (proj2 (sweepE_cells [3] W) _ Hs) as HC. cbn [kc] in HC.
   destruct g as [|[|[|[|g]]]]; [| | | |lia]; cbn [mk1] in HM.
   - apply roundT_cells in HM. rewrite rl_app in HM. cbn [rl rtl tlen tc length] in HM |- *. lia.
   - cbn [mcontact] in HM. rewrite Hs in HM. cbn [mend] in HM. apply omap3_inv in HM as [Hw _].
@@ -164,16 +154,16 @@ Proof.
     apply omap3_inv in HM as [Hw _].
     pose proof (walk_cells _ _ _ Hw (rep_sPO _ _)) as H. rewrite rl_app, rl_rep in H. cbn [rl rtl kc] in *. lia.
 Qed.
-Lemma ndig_phiO P s : ndig (enc (phiO P s)) = mdig (FO P t1).
-Proof. rewrite ndig_enc, len_phiO. reflexivity. Qed.
+Lemma dig_phiO P s : dig (enc (phiO P s)) = mdig (FO P t1).
+Proof. rewrite dig_enc, len_phiO. reflexivity. Qed.
 Theorem Ul_contact P X Y g :
-  ndig X = mdig (FO P t1) -> QT Y t1 = shiftq (dq1 g) (QT (X ++ [T0; T0]) t1) -> rl Y = rl X + g + 7 ->
+  dig X = mdig (FO P t1) -> QT Y t1 = shiftq (dq1 g) (QT (X ++ [T0; T0]) t1) -> rl Y = rl X + g + 7 ->
   Ul (FO (S P) t1) Y t1 = (4 * Ul (FO P t1) X t1 + beta (FO P t1) + dq1 g - Z.of_nat g - 1)%Z.
 Proof.
-  intros Hn HQ HR.
-  pose proof (kappa_ident_t1 (FO P t1) X ltac:(exists P; right; reflexivity) Hn) as HK. cbn [up] in HK.
-  unfold Ul in *. rewrite HQ. unfold shiftq. cbn [fst]. rewrite rl_app in HK. cbn [rl rtl tlen tc length] in *.
-  rewrite HR. lia.
+  intros Hn HQ HR. unfold Ul, beta. rewrite HQ. unfold shiftq, QT.
+  change (pT t1) with (0,1)%Z. rewrite qf_app. change (qf [T0; T0] (0,1)%Z) with (0,4)%Z.
+  rewrite !qf_pw. unfold cntZ. change (snd (encF (FO P t1) 0)) with t1.
+  cbn [fst tlen tc length up]. lia.
 Qed.
 Definition Vreg (P n s : nat) : Z := (Z.of_nat (n + 4) + Z.of_nat (cellsF (FO P t1) s) + UO P t1 s)%Z.
 Definition M1pos (P n s g : nat) : Z := (Z.of_nat (n + 4) + Z.of_nat (cellsF (FO P t1) s) + Z.of_nat g)%Z.
@@ -192,7 +182,7 @@ Lemma contact_end P s Y c : roundT (enc (phiO P s)) t1 = Some (Y, t1, c) -> c <>
 Proof.
   intros HR Hc. destruct (phiO_top P s) as [E HE]. rewrite HE in HR |- *.
   change (enc (2 :: E ++ [0])) with (Tp :: T1 :: enc (E ++ [0])) in HR |- *.
-  cbn [roundT] in HR. destruct (sweepE [3] (enc (E ++ [0]))) as [K W' | K |] eqn:Hs.
+  cbv [roundT rest] in HR. destruct (sweepE [3] (enc (E ++ [0]))) as [K W' | K |] eqn:Hs.
   - destruct (walk K W'); inversion HR; subst. contradiction.
   - destruct (lin3c3_train.end_top2 E K Hs) as [K0 ->]. exists (enc (E ++ [0])), K0. split; [reflexivity | exact Hs].
   - discriminate.
@@ -218,23 +208,22 @@ Proof.
 Qed.
 Lemma cr_cons x w : x <> pBp -> cr (x :: w) = cy x.
 Proof. intro Hx. unfold cr. rewrite rnd_cons by exact Hx. reflexivity. Qed.
-Lemma climb1 j z : exists z', r1 (repeat pD (S j) ++ pDp :: z) = repeat pD j ++ pDp :: z' /\
+Lemma climb1 j z :
+  r1 (repeat pD (S j) ++ pDp :: z) = repeat pD j ++ pDp :: r1 (pDp :: z) /\
   cr (repeat pD (S j) ++ pDp :: z) = false.
 Proof.
-  induction j as [|j IH].
-  - cbn [repeat app]. rewrite r1_cons by discriminate. rewrite cr_cons by discriminate.
-    rewrite cr_cons by discriminate. cbn [cy pinc pre]. exists (r1 (pDp :: z)). split; reflexivity.
-  - destruct IH as (z' & E & Hc). change (repeat pD (S (S j)) ++ pDp :: z) with (pD :: (repeat pD (S j) ++ pDp :: z)).
-    rewrite r1_cons by discriminate. rewrite Hc, E. cbn [pre]. exists z'. split; [reflexivity|].
-    rewrite cr_cons by discriminate. reflexivity.
+  induction j as [|j [E Hc]].
+  - cbn [repeat app]. rewrite r1_cons, !cr_cons by discriminate. split; reflexivity.
+  - change (repeat pD (S (S j)) ++ pDp :: z) with (pD :: (repeat pD (S j) ++ pDp :: z)).
+    rewrite r1_cons, cr_cons by discriminate. rewrite Hc, E. split; reflexivity.
 Qed.
 Theorem climb j : forall z, ccount j (repeat pD j ++ pDp :: z) = 0 /\
   exists z', iterw j (repeat pD j ++ pDp :: z) = pDp :: z' /\ cr (pDp :: z') = true.
 Proof.
   induction j as [|j IH]; intro z.
   - split; [reflexivity|]. exists z. split; [reflexivity|]. rewrite cr_cons by discriminate. reflexivity.
-  - destruct (climb1 j z) as (z1 & E & Hc).
-    destruct (IH z1) as [H0 (z' & Ei & Hcr)].
+  - destruct (climb1 j z) as [E Hc].
+    destruct (IH (r1 (pDp :: z))) as [H0 (z' & Ei & Hcr)].
     split.
     + rewrite ccount_S_in, Hc, E. exact H0.
     + exists z'. rewrite iterw_S_in, E. split; [exact Ei | exact Hcr].
@@ -260,10 +249,8 @@ Proof. rewrite cellsF_dsum. cbn [phiF fst snd]. rewrite len_phiO. reflexivity. Q
 Lemma UO_formula P s : s <= 2 * Lp P ->
   (UO P t1 s = 3 * Z.of_nat s + Z.of_nat (dsum (phiO P 0)) - Z.of_nat (dsum (phiO P s)))%Z.
 Proof.
-  intro Hs. unfold UO. assert (HF : famOK (FO P t1)) by (right; reflexivity).
-  pose proof (Ul_phi (FO P t1) s HF ltac:(cbn [maxS]; lia)) as HU. unfold encF in HU. cbn [phiF fst snd] in HU.
-  rewrite HU. pose proof (usedF_eq (FO P t1) s s HF ltac:(cbn [maxS]; lia) (le_n _)) as HE.
-  replace (s - s) with 0 in HE by lia. rewrite !cellsF_FO_dsum in HE. lia.
+  intro Hs. pose proof (odd_cells P t1 s (or_intror eq_refl) Hs) as C.
+  rewrite !cellsF_FO_dsum in C. unfold UO. lia.
 Qed.
 Theorem U_P P : 1 <= P -> (UO P t1 P = 3 * Z.of_nat P + e P)%Z.
 Proof.
@@ -498,18 +485,6 @@ Proof.
   unfold eBk. pose proof (eA_form n) as H. pose proof (F_closed (pk n)) as HF. unfold muk in *.
   replace (Z.of_nat (2 * pk n + 3)) with (2 * Z.of_nat (pk n) + 3) in * by lia. lia.
 Qed.
-Theorem level1 : muk O = 29 /\ dk O = 48 /\ eAk O = -55 /\ eBk O = 8 /\ z0k O = -268 /\ z1k O = 836 /\
-                 ok_ O = 69 /\ ck O = 828 /\ Tthr (pk O) = 42.
-Proof.
-  assert (E : e 13 = 1) by exact e_p1.
-  pose proof (S_closed 13) as HS. pose proof (F_closed 13) as HF.
-  change (Z.of_nat (2 * 13 + 3)) with 29 in HS, HF. rewrite E in HS, HF.
-  assert (Hd : dk O = 48) by reflexivity.
-  assert (HA : eAk O = -55) by (unfold eAk; change (pk O) with 13%nat; rewrite Hd; lia).
-  assert (HB : eBk O = 8) by (unfold eBk; rewrite HA; change (pk O) with 13%nat; rewrite Hd; lia).
-  assert (HT : Tthr (pk O) = 42) by (unfold Tthr; change (pk O) with 13%nat; rewrite E; reflexivity).
-  unfold ck, ok_, z1k, z0k, zm2. rewrite HA, HB, Hd, HT. repeat split; reflexivity.
-Qed.
 Theorem level_closed n : let a := Z.of_nat (Lp n) in
   muk (S n) = 92 * a + 29 /\ dk (S n) = 144 * a + 48 /\ Tthr (pk (S n)) = 138 * a + 40 /\
   eAk (S n) = - 53 - 178 * a /\ eBk (S n) = 10 - 58 * a /\
@@ -524,16 +499,5 @@ Proof.
   assert (HT : Tthr (46 * Lp n + 13) = 138 * a + 40)
     by (unfold Tthr; rewrite E, Nat2Z.inj_add, Nat2Z.inj_mul; unfold a; lia).
   unfold ck, ok_, z1k, z0k, zm2. cbn [pk]. rewrite HT. repeat split; lia.
-Qed.
-Theorem regimes n :
-  eAk n <= - Tthr (pk n) /\ Z.odd (eAk n) = true /\ - Tthr (pk n) < eBk n /\ Z.even (eBk n) = true.
-Proof.
-  destruct n as [|n].
-  - destruct level1 as (_ & _ & HA & HB & _ & _ & _ & _ & HT). rewrite HA, HB, HT. repeat split; reflexivity || lia.
-  - pose proof (level_closed n) as H. cbn zeta in H. destruct H as (_ & _ & HT & HA & HB & _).
-    rewrite HT, HA, HB. pose proof (Lp_pos n). set (a := Z.of_nat (Lp n)).
-    repeat split; try lia.
-    + replace (-53 - 178 * a) with (1 + 2 * (- 27 - 89 * a)) by lia. rewrite Z.odd_add_mul_2. reflexivity.
-    + replace (10 - 58 * a) with (2 * (5 - 29 * a)) by lia. apply Z.even_mul.
 Qed.
 End lin3d16_seeds.

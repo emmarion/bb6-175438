@@ -1,4 +1,4 @@
-(* 11 former files, each a module of its old name. *)
+(* 7 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require BB62 Helper TM.
@@ -12,56 +12,8 @@ Local Open Scope nat_scope.
 
 Module lin3e136_gap.
 Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3d25_train lin3e50_btrain lin3s7_blk lin3e15_psi lin3e17_any lin3e82_word
- lin3e88_norm lin3e88_dec lin3e88_pure lin3e88_law lin3c1_entry lin3e51_blife lin3e51_wake lin3e93_sweep lin3e107_cons lin3e107_cfold lin3s3_fdesc.
-Lemma canon_gap k Hd q Iv W G : Rep (k, Hd, q, Iv) W G ->
-  (12 * Z.of_nat q <= Iv + Z.of_N G + hv Hd * p4 (S q))%Z -> 12 * q <= N.to_nat G ->
-  exists Z c, okG Z /\ (1 <= idx Z)%N /\ length Z = q /\ (Ew Z = Iv + Z.of_N G + hv Hd * p4 (S q) - Z.of_nat c)%Z /\ c <= 12 * q /\
-    forall l n r, exists n', cfgK k Hd W l n ([S0]^^(N.to_nat G) *> r) -[tm]->* cfgK k Hd Z l n' ([S0]^^(N.to_nat G - c) *> r) /\
-      n' + cl k Hd Z = n + cl k Hd W + c.
-Proof.
-  intros (Hne & LW & HH & HE) HL HG. rewrite p4_eq in *.
-  assert (EW : (Ew W = Eh Hd W + hv Hd * 4 ^ Z.of_nat (S q))%Z) by (unfold Eh; rewrite LW; lia).
-  assert (HE12 : (12 * Z.of_nat (length W) <= Ew W)%Z) by (rewrite LW; lia).
-  destruct (norm_run (isV k) (kT k) Hd W 0inf 0 0inf HH (inOK_k k W Hne) Hne HE12) as (_ & A & B & C & D & E & F & _).
-  set (t := tnorm (3 * length W) W) in *. set (Zf := itw t W) in *.
-  exists Zf, (ckW W Zf). split; [exact A|]. split; [exact B|]. split; [lia|]. split; [lia|]. split; [lia|].
-  assert (RR : forall l n r, cfgK k Hd W l n ([S0]^^(ckW W Zf) *> r) -[tm]->* cfgK k Hd Zf l (3 * t + n) r).
-  { intros l n r. exact (proj1 (norm_run (isV k) (kT k) Hd W l n r HH (inOK_k k W Hne) Hne HE12)). }
-  intros l n r. exists (3 * t + n). split.
-  - replace (N.to_nat G) with (ckW W Zf + (N.to_nat G - ckW W Zf)) at 1 by lia. rewrite zeros_add. apply RR.
-  - pose proof (conserve_K k Hd W n ([S0]^^(ckW W Zf)) k Hd Zf (3 * t + n) [] (fun l0 r0 => RR l0 n r0)) as CQ.
-    rewrite len_p1 in CQ. cbn [length] in CQ. lia.
-Qed.
-Definition sof (q h rho : nat) : nat := if h =? 0 then rho + Lp q + 1 else rho + 1.
-Lemma sof_le q h rho : rho < Lp q -> sof q h rho <= 2 * Lp q.
-Proof. unfold sof. destruct (h =? 0); lia. Qed.
-Lemma phiO_sof q h rho : h <= 1 -> 1 <= rho -> rho < Lp q -> phiO q (sof q h rho) = (2 :: [h]) ++ dg (blk q rho) ++ [0].
-Proof.
-  intros Hh H1 H2. unfold phiO, sof. destruct h as [|[|h]]; [| |lia]; cbn [Nat.eqb].
-  - replace (rho + Lp q + 1 =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
-    replace (rho + Lp q + 1 <=? Lp q) with false by (symmetry; apply Nat.leb_gt; lia).
-    replace (rho + Lp q + 1 - Lp q - 1) with rho by lia. reflexivity.
-  - replace (rho + 1 =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
-    replace (rho + 1 <=? Lp q) with true by (symmetry; apply Nat.leb_le; lia).
-    replace (rho + 1 - 1) with rho by lia. reflexivity.
-Qed.
-Lemma phiVO_sof q h rho : h <= 1 -> 1 <= rho -> rho < Lp q -> phiVO q (sof q h rho) = (vbody [h] (blk q rho), vtail (blk q rho)).
-Proof.
-  intros Hh H1 H2. unfold phiVO, phiVO_hw, sof. destruct h as [|[|h]]; [| |lia]; cbn [Nat.eqb].
-  - replace (rho + Lp q + 1 =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
-    replace (rho + Lp q + 1 <=? Lp q) with false by (symmetry; apply Nat.leb_gt; lia).
-    replace (rho + Lp q + 1 - Lp q - 1) with rho by lia. reflexivity.
-  - replace (rho + 1 =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
-    replace (rho + 1 <=? Lp q) with true by (symmetry; apply Nat.leb_le; lia).
-    replace (rho + 1 - 1) with rho by lia. reflexivity.
-Qed.
-Lemma can_blk Z q : okG Z -> length Z = q -> (1 <= idx Z)%N ->
-  exists rho, Z = blk q rho /\ 1 <= rho /\ rho < Lp q /\ (3 * Z.of_nat rho = Ew Z + Z.of_N (cellsW Z) + 2 * Z.of_nat q)%Z.
-Proof.
-  intros HZ HL HI. destruct (okG_blk Z HZ) as (Hf & Hlt & Hb). rewrite HL in Hlt, Hb. rewrite LpN_eq in Hlt.
-  exists (N.to_nat (idx Z)). split; [rewrite <- blkN_eq, N2Nat.id; symmetry; exact Hb|]. split; [lia|]. split; [lia|].
-  pose proof (idx3 Z Hf) as E3. rewrite Ew_Ev, HL in E3. lia.
-Qed.
+ lin3e88_norm lin3e88_dec lin3e88_pure lin3e88_law lin3c1_entry lin3e51_blife lin3e51_wake lin3e93_sweep lin3e107_cons lin3e107_cfold lin3s3_fdesc
+ lin3s3_vdesc lin3s5_vdesc lin3e133_vlife lin3e126_dv.
 Lemma p4_Lp q : p4 (S q) = (3 * Z.of_nat (Lp q) + 1)%Z.
 Proof. rewrite p4_eq. pose proof (lin3e9_unit.pow4_Lp q) as E. rewrite LpN_eq in E. apply (f_equal Z.of_N) in E. rewrite N2Z.inj_pow in E. lia. Qed.
 Definition W0 (p : nat) : list ps := blk p (Lp p - 3).
@@ -74,154 +26,172 @@ Proof.
   assert (Hok : okG (blk p (Lp p - 3))) by (rewrite <- blkN_eq; apply blk_okG; exact HN).
   assert (HL : length (blk p (Lp p - 3)) = p) by apply blk_len.
   split; [exact Hok|]. split; [exact HL|]. split; [intro E; rewrite E in HL; cbn in HL; lia|].
-  pose proof (phiO_sof p 0 (Lp p - 3) ltac:(lia) ltac:(lia) ltac:(lia)) as E1.
-  pose proof (phiVO_sof p 0 (Lp p - 3) ltac:(lia) ltac:(lia) ltac:(lia)) as E2.
-  unfold sof in E1, E2. cbn [Nat.eqb] in E1, E2. replace (Lp p - 3 + Lp p + 1) with (2 * Lp p - 2) in E1, E2 by lia.
-  split; [exact E1|]. split; [exact E2|].
+  destruct (fresh_codes p Hp) as [A B]. split;[exact A|]. split;[exact B|].
   destruct (okG_blk _ Hok) as (Hf & _ & _). pose proof (idx3 _ Hf) as E3. rewrite Ew_Ev, HL in E3.
   rewrite <- blkN_eq in E3 at 1. rewrite idx_blkN in E3 by exact HN. rewrite p4_Lp. lia.
 Qed.
-Lemma level_cost_T T q s c : T = tE \/ T = t1 -> 2 <= q -> s <= 2 * Lp q ->
-  roundT (enc (phiO (q - 1) (2 * Lp (q - 1) - 1))) T = Some (enc (phiO (q - 1) (2 * Lp (q - 1) - 2)), T, c) ->
-  usedF (FO q T) s s + usedEnd (FO q T) + c + clO q s = 3 * s + 12 + clO (q - 1) (2 * Lp (q - 1) - 2).
+(* Removing the head always adds 5*4^q to the represented value.
+   The single gap below is what remains after writing the fresh word. *)
+Definition bk q := (5*p4 q - Ew (W0 (q-1)))%Z.
+Lemma back_cost q : 2<=q ->
+  bk q=(p4 (S q)+2*Z.of_nat q+8+Z.of_N (cellsW (W0 (q-1))))%Z.
 Proof.
-  intros HT Hq Hs HR.
-  assert (HF : famOK (FO q T)) by exact HT.
-  pose proof (usedF_eq (FO q T) s s HF ltac:(cbn [maxS]; lia) (le_n _)) as U.
-  rewrite Nat.sub_diag in U. unfold cellsF, encF in U. cbn [phiF fst snd] in U.
-  pose proof (roundT_cells _ _ _ _ _ (shedO q T)) as C2.
-  assert (UE : usedEnd (FO q T) = 0).
-  { unfold usedEnd, cdiff. cbn [phiF endF fst snd]. lia. }
-  pose proof (roundT_cells _ _ _ _ _ HR) as C1.
-  destruct (shed_out_split (q - 1)) as (Y & HY1 & HY2). replace (S (q - 1)) with q in HY1 by lia.
-  rewrite HY1 in C2. rewrite <- HY2 in C1. cbn [rl rtl] in C1, C2.
-  unfold clO. rewrite UE. lia.
+  intro H. destruct (W0_facts (q-1) ltac:(lia)) as (_ & _ & _ & _ & _ & E).
+  replace (S (q-1)) with q in E by lia. unfold bk. rewrite !p4_eq, p4S. rewrite p4_eq in E. lia.
 Qed.
-Definition offh (q h : nat) : Z := if h =? 0 then Z.of_nat (Lp q) + 1 else 1.
-Definition bk (q h : nat) : Z := 3 * offh q h - Z.of_nat h + 2 * Z.of_nat q + 6 + Z.of_N (cellsW (W0 (q - 1))).
-Lemma sof_off q h rho : Z.of_nat (sof q h rho) = (Z.of_nat rho + offh q h)%Z.
-Proof. unfold sof, offh. destruct (h =? 0); lia. Qed.
-Lemma offh3 q h : h <= 1 -> (3 * offh q h - Z.of_nat h = (1 - Z.of_nat h) * p4 (S q) + 2)%Z.
-Proof. intro Hh. rewrite p4_Lp. unfold offh. destruct h as [|[|h]]; [| |lia]; cbn [Nat.eqb]; lia. Qed.
+Lemma head_price q h rho : h<=1 ->
+  (3*Z.of_nat (sof q h rho) + Z.of_nat h*p4 (S q) =
+   3*Z.of_nat rho + p4 (S q) + 2 + Z.of_nat h)%Z.
+Proof. intro H. rewrite p4_Lp. unfold sof. destruct h as [|[|h]];[| |lia];cbn [Nat.eqb];lia. Qed.
 Lemma kT_ok k : kT k = tE \/ kT k = t1.
 Proof. destruct k; cbn; auto. Qed.
 Lemma cfgK_P k Hd W l n r : k <> KV -> cfgK k Hd W l n r = cfgR l n (regP Hd W) (tc (kT k) *> r).
 Proof. intro Hk. destruct k; [reflexivity|reflexivity|congruence]. Qed.
 Lemma cl_P k Hd W : k <> KV -> hok Hd = true -> cl k Hd W = 6 * length W + N.to_nat (cellsW W) + 8 + hc Hd + tlen (kT k).
 Proof. intros Hk HH. unfold cl. destruct k; [| |congruence]; cbn [isV kT rin tin]; rewrite (rl_regP Hd W HH); reflexivity. Qed.
-Theorem backoff k h q Iv W G : k <> KV -> 2 <= q -> Rep (k, [h], q, Iv) W G ->
-  (12 * Z.of_nat q <= Iv + Z.of_N G + Z.of_nat h * p4 (S q))%Z -> 12 * q <= N.to_nat G ->
-  (Iv + Z.of_nat h * p4 (S q) + bk q h <= 0)%Z ->
-  let G' := Z.to_nat (- (Iv + Z.of_nat h * p4 (S q) + bk q h)) in
-  Rep (k, [0], q - 1, (Iv + 5 * p4 q)%Z) (W0 (q - 1)) (N.of_nat G') /\
+Definition tofs (k : kd) : Z := match k with KE => (-3)%Z | K1 => (-4)%Z | KV => 1%Z end.
+(* The offset is the only part of the length depending on the carrier. *)
+Lemma cl_offset k Hd W : hok Hd=true -> W<>[] ->
+  (Z.of_nat (cl k Hd W) + tofs k =
+   6*Z.of_nat (length W) + Z.of_N (cellsW W) + 5 + Z.of_nat (hc Hd))%Z.
+Proof.
+  intros A N. destruct k;cbn [tofs].
+  - rewrite cl_P by (discriminate || assumption). cbn [tlen tc kT length]. lia.
+  - rewrite cl_P by (discriminate || assumption). cbn [tlen tc kT length]. lia.
+  - unfold cl. cbn [isV rin tin]. rewrite (rl_regV Hd W A N). lia.
+Qed.
+
+(* The normalized digit count is needed only through its block index.
+   Its cell count cancels against the counter paid in normalization. *)
+Lemma canon_gap k Hd q Iv W G : Rep (k,Hd,q,Iv) W G ->
+  (12*Z.of_nat q<=Iv+Z.of_N G+hv Hd*p4 (S q))%Z ->
+  (Iv+hv Hd*p4 (S q)<=0)%Z ->
+  forall l n r, exists rho j g, 1<=rho<Lp q /\
+    cfgK k Hd W l n ([S0]^^(N.to_nat G) *> r) -[tm]->*
+      cfgK k Hd (blk q rho) l j ([S0]^^g *> r) /\
+    j+cl k Hd (blk q rho)+g=n+cl k Hd W+N.to_nat G /\
+    (Z.of_nat (j+3*rho+5+hc Hd)=Z.of_nat (n+cl k Hd W)+Iv+Z.of_N G+
+     hv Hd*p4 (S q)-4*Z.of_nat q+tofs k)%Z.
+Proof.
+  intros (NE & L & H & E) Low Paid l n r. unfold Eh in E. rewrite L,<-p4_eq in E.
+  destruct (norm_run (isV k) (kT k) Hd W H (inOK_k k W NE) NE ltac:(rewrite L;lia))
+    as (Y & t & c & OK & Pos & LY & EY & C & T & Cost & Run).
+  destruct (okG_blk Y OK) as (F & Limit & Code). rewrite LY,L in Limit,Code. rewrite LpN_eq in Limit.
+  pose proof (idx3 Y F) as Index. rewrite Ew_Ev in Index.
+  pose proof (cl_offset k Hd W H NE).
+  pose proof (cl_offset k Hd Y H ltac:(intro Z;subst Y;destruct W;[contradiction|discriminate])).
+  exists (N.to_nat (idx Y)),(3*t+n),(N.to_nat G-c). split;[lia|].
+  rewrite <-blkN_eq,N2Nat.id,Code. split;[|split;lia].
+  replace (N.to_nat G) with (c+(N.to_nat G-c)) at 1 by lia.
+  rewrite zeros_add. exact (Run l n _).
+Qed.
+
+Definition carrier k := ladder (isV k) (kT k).
+Definition freshR k p := encF (carrier k p) (2*Lp p-2).
+
+Lemma fresh_code k p : 1<=p ->
+  freshR k p=(rin (isV k) [0] (W0 p),tin (isV k) (kT k) (W0 p)).
+Proof.
+  intro H. destruct (W0_facts p H) as (_ & _ & _ & A & B & _).
+  unfold freshR,carrier,ladder,encF. destruct (isV k);cbn [phiF];rewrite ?A,?B;reflexivity.
+Qed.
+
+(* The length balance specifies the outgoing gap for both encodings. *)
+Lemma drop_word k h p rho l n G g r :
+  1<=p -> h<=1 -> 1<=rho<Lp (S p) ->
+  let Z:=blk (S p) rho in let s:=sof (S p) h rho in
+  G+cl k [h] Z=3*s+12+cl k [0] (W0 p)+g ->
+  cfgK k [h] Z l n ([S0]^^G *> r) -[tm]->*
+  cfgK k [0] (W0 p) (ls l [2;6+3*s+n]) 2 ([S0]^^g *> r).
+Proof.
+  intros Hp Hh [Lo Hi] Z s E. set (F:=carrier k (S p)).
+  assert (A:encF F s=(rin (isV k) [h] Z,tin (isV k) (kT k) Z)).
+  { destruct (codes_sof (S p) h rho Hh Lo Hi) as [O V].
+    unfold F,carrier,ladder,encF,s. destruct (isV k);cbn [phiF];rewrite ?O,?V;reflexivity. }
+  pose proof (fresh_code k p Hp) as B. unfold freshR in B.
+  pose proof (drop_level (isV k) (kT k) p s n G g l r (kT_ok k) Hp
+    (sof_le _ _ _ Hi)) as D.
+  cbv zeta in D. unfold on_level,cellsF,entry in D. fold (carrier k p) (carrier k (S p)) F in D.
+  rewrite A,B in D. apply D. exact E.
+Qed.
+Theorem backoff k h q Iv W G : 2 <= q -> Rep (k, [h], q, Iv) W G ->
+  (12 * Z.of_nat q <= Iv + Z.of_N G + Z.of_nat h * p4 (S q))%Z ->
+  (Iv + bk q <= 0)%Z ->
+  let G' := Z.to_nat (- (Iv + bk q)) in
   forall l n r, exists X,
     cfgK k [h] W l n ([S0]^^(N.to_nat G) *> r) -[tm]->* cfgK k [0] (W0 (q - 1)) (ls l [2; X]) 2 ([S0]^^G' *> r) /\
-    (Z.of_nat X = Z.of_nat (n + cl k [h] W) + Iv + Z.of_N G + (1 - Z.of_nat h) * p4 (S q) + Z.of_nat h * p4 (S q) - 4 * Z.of_nat q - 3 - Z.of_nat (tlen (kT k)))%Z /\
+    (Z.of_nat X = Z.of_nat (n + cl k [h] W) + Iv + Z.of_N G + p4 (S q) - 4 * Z.of_nat q + tofs k)%Z /\
     (X + 4) + 2 + cl k [0] (W0 (q - 1)) + G' = n + cl k [h] W + N.to_nat G.
 Proof.
-  intros Hk Hq HR HL HG HB G'.
-  destruct (canon_gap k [h] q Iv W G HR ltac:(cbn [hv]; exact HL) HG) as (Z & c & A & B & C & D & E & R).
-  cbn [hv] in D.
-  destruct (can_blk Z q A C B) as (rho & EZ & H1 & H2 & E3).
-  destruct HR as (Hne & LW & HH & HE). pose proof HH as Hh. cbn [hok] in Hh. apply Nat.leb_le in Hh.
-  pose proof (kT_ok k) as HT. set (T := kT k) in *.
-  set (s := sof q h rho). pose proof (sof_le q h rho H2) as Hs. fold s in Hs.
-  pose proof (Lp_ge5 (q - 1) ltac:(clear - Hq;lia)) as H5.
-  destruct (conjO (q - 1) (2 * Lp (q - 1) - 1) T HT ltac:(lia)) as [c1 Hc1].
-  replace (2 * Lp (q - 1) - 1 - 1) with (2 * Lp (q - 1) - 2) in Hc1 by lia.
-  pose proof (level_cost_T T q s c1 HT Hq Hs Hc1) as LC.
-  destruct (W0_facts (q - 1) ltac:(lia)) as (Hok0 & HL0 & Hne0 & EP0 & _ & EV0).
-  assert (EPs : enc (phiO q s) = regP [h] Z) by (unfold s; rewrite (phiO_sof q h rho Hh H1 H2), EZ; reflexivity).
-  assert (EP0' : enc (phiO (q - 1) (2 * Lp (q - 1) - 2)) = regP [0] (W0 (q - 1))) by (rewrite EP0; reflexivity).
-  unfold clO in LC. rewrite EPs, EP0' in LC. rewrite (rl_regP [h] Z HH), (rl_regP [0] (W0 (q - 1)) eq_refl), C, HL0 in LC. cbn [hc] in LC.
-  pose proof (sof_off q h rho) as ES. fold s in ES. pose proof (offh3 q h Hh) as EO.
-  replace (S (q - 1)) with q in EV0 by lia.
-  set (b := usedF (FO q T) s s + usedEnd (FO q T) + c1) in *.
-  assert (Eb : (Z.of_nat b = Ew Z + bk q h)%Z) by (unfold bk; clear - Hq E3 LC ES;lia).
-  split.
-  - split; [exact Hne0|]. split; [exact HL0|]. split; [reflexivity|].
-    assert (EP4 : (p4 (S q) = 4 * p4 q)%Z) by (rewrite !p4_eq, Nat2Z.inj_succ, Z.pow_succ_r; lia).
-    unfold Eh. cbn [hv]. rewrite HL0. unfold G', bk. clear - E3 EO EP4 ES EV0 Eb HB Hq LC b s;lia.
-  - intros l n r. destruct (R l n r) as (n' & Rn & Qn).
-    destruct (fstep q T s n' (N.to_nat G - c) l r _ _ c1 HT Hq Hs Hc1 ltac:(fold b; lia)) as (_ & _ & Run). fold b in Run.
-    exists (6 + 3 * s + n'). split; [|split].
-    + eapply evstep_trans; [exact Rn|]. rewrite !cfgK_P by exact Hk. fold T. rewrite <- EPs, <- EP0'.
-      replace G' with (N.to_nat G - c - b) by (unfold G'; (clear - D Eb Hq b;lia)). exact Run.
-    + rewrite (cl_P k [h] Z Hk HH) in Qn. cbn [hc] in Qn. fold T in Qn. fold T. lia.
-    + rewrite (cl_P k [h] Z Hk HH) in Qn. rewrite (cl_P k [0] (W0 (q - 1)) Hk eq_refl). cbn [hc] in *. fold T in Qn. fold T. unfold G'. lia.
+  intros Hq HR HL HB G' l n r.
+  pose proof HR as (_ & _ & Hh & _). cbn [hok] in Hh. apply Nat.leb_le in Hh.
+  unfold G'. rewrite (back_cost q Hq) in HB |- *.
+  assert (Paid:(Iv+hv [h]*p4 (S q)<=0)%Z).
+  { pose proof (p4_Lp q). cbn [hv]. destruct h as [|[|h]];lia. }
+  destruct (canon_gap k [h] q Iv W G HR HL Paid l n r) as (rho & j & g & Lim & R & C & Price).
+  set (p:=q-1) in *. assert (Hp:1<=p) by (unfold p;lia). assert (Eq:S p=q) by (unfold p;lia).
+  destruct (W0_facts p Hp) as (_ & L & N & _).
+  pose proof (cl_offset k [0] (W0 p) eq_refl N) as Fresh. rewrite L in Fresh.
+  cbn [hc hv] in Price,Fresh. pose proof (head_price q h rho Hh).
+  exists (6+3*sof q h rho+j). split;[|split;lia].
+  eapply evstep_trans;[exact R|]. rewrite <- Eq in Lim |- *.
+  apply drop_word;[exact Hp|exact Hh|exact Lim|]. rewrite Eq. lia.
 Qed.
 Definition gdead (q : nat) (Iv : Z) : Z := (- Iv - p4 (S q) - 8 * Z.of_nat (Lp (q - 1)) - 8)%Z.
 Lemma cw0_le p : 1 <= p -> (Z.of_N (cellsW (W0 p)) <= 3 * Z.of_nat p)%Z.
 Proof. intro Hp. destruct (W0_facts p Hp) as (_ & HL & _). pose proof (lin3e88_pure.cellsW_le (W0 p)) as H. rewrite HL in H. lia. Qed.
-Lemma gdead_bk h q Iv : 2 <= q -> h <= 1 -> (0 <= gdead q Iv)%Z ->
-  (Iv + Z.of_nat h * p4 (S q) + bk q h <= 0)%Z /\
-  (- (Iv + Z.of_nat h * p4 (S q) + bk q h) = gdead q Iv + 8 * Z.of_nat (Lp (q - 1)) - 2 * Z.of_nat (q - 1) - 2 - Z.of_N (cellsW (W0 (q - 1))))%Z.
-Proof.
-  intros Hq Hh Hg. pose proof (offh3 q h Hh) as EO. pose proof (cw0_le (q - 1) ltac:(lia)) as HC. pose proof (Lp_ge (q - 1)) as HLp.
-  unfold gdead, bk in *. split; (clear - EO HC HLp Hg Hq;lia).
-Qed.
-Theorem death_E h q Iv W G : 2 <= q -> Rep (KE, [h], q, Iv) W G ->
-  (12 * Z.of_nat q <= Iv + Z.of_N G + Z.of_nat h * p4 (S q))%Z -> 12 * q <= N.to_nat G -> (0 <= gdead q Iv)%Z ->
-  forall l n r, exists X,
-    cfgK KE [h] W l n ([S0]^^(N.to_nat G) *> r) -[tm]->*
-    ls l [2; X] {{C}}> [S1; S0] *> [S0] *> [S0]^^(6 * Lp (q - 1)) *> trainR (dts (q - 1)) (Db *> [S0]^^(Z.to_nat (gdead q Iv)) *> r) /\
-    (Z.of_nat X = Z.of_nat (n + cl KE [h] W) + Iv + Z.of_N G + p4 (S q) - 4 * Z.of_nat q - 3)%Z.
-Proof.
-  intros Hq HR HL HG Hg l n r.
-  pose proof HR as (_ & _ & HH & _). cbn [hok] in HH. apply Nat.leb_le in HH.
-  destruct (gdead_bk h q Iv Hq HH Hg) as (HB & EG).
-  destruct (backoff KE h q Iv W G ltac:(discriminate) Hq HR HL HG HB) as (_ & F).
-  destruct (F l n r) as (X & R1 & EX & _). cbn [kT tlen tc length] in EX.
-  exists X. split; [|lia].
-  eapply evstep_trans; [exact R1|].
-  set (p := q - 1) in *. assert (Hp : 1 <= p) by (unfold p; lia).
-  destruct (W0_facts p Hp) as (_ & HL0 & _ & EP0 & _).
-  rewrite cfgK_P by discriminate. cbn [kT].
-  assert (EP0' : regP [0] (W0 p) = enc (phiO p (2 * Lp p - 2))) by (rewrite EP0; reflexivity).
-  rewrite EP0'.
-  set (D := 8 * Lp p + 4 * p + 9 - clO p (2 * Lp p - 2)).
-  assert (Ecl : clO p (2 * Lp p - 2) = 6 * p + N.to_nat (cellsW (W0 p)) + 11).
-  { unfold clO. rewrite <- EP0', (rl_regP [0] (W0 p) eq_refl), HL0. cbn [hc]. lia. }
-  pose proof (cw0_le p Hp) as HC. pose proof (Lp_ge p) as HLp.
-  set (g := Z.to_nat (gdead q Iv)).
-  replace (Z.to_nat (- (Iv + Z.of_nat h * p4 (S q) + bk q h))) with (D + g) by (unfold D, g; lia).
-  eapply evstep_trans; [exact (Bdesc p Hp (ls l [2; X]) D g r ltac:(unfold D; lia))|].
-  eapply evstep_trans; [exact (walk_soundr _ _ _ (ls l [2; X]) _ (walk_dstk p) (ex_intro _ [] (or_introl eq_refl)))|].
-  unfold CHr. cbn [ls rs rc]. rewrite rs_wtl. apply evstep_refl.
-Qed.
-End lin3e136_gap.
-
-Module lin3e136_d1.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3c3_marker lin3d25_comp lin3d25_train lin3d26_walk lin3d27_death lin3d40_hp
- lin3m1_shed lin3d44_partial lin3s7_blk lin3e9_inv lin3e12_place lin3e82_word lin3e93_sweep lin3e107_cfold lin3e136_gap.
 Lemma UKg_W0 p : 1 <= p -> (lin3e108_end.UKg p = 8 * Z.of_nat (Lp p) - 2 * Z.of_nat p - 2 - Z.of_N (cellsW (W0 p)))%Z.
 Proof.
   intro Hp. rewrite (lin3e108_end.UKg_gen p Hp). unfold lin3e9_inv.kap, W0. rewrite LpN_eq.
   replace (N.of_nat (Lp p) - 3)%N with (N.of_nat (Lp p - 3)) by lia. rewrite blkN_eq. lia.
 Qed.
-Theorem death_1 h q Iv W G : 2 <= q -> Rep (K1, [h], q, Iv) W G ->
-  (12 * Z.of_nat q <= Iv + Z.of_N G + Z.of_nat h * p4 (S q))%Z -> 12 * q <= N.to_nat G -> (0 <= gdead q Iv)%Z ->
-  forall l n r, exists X,
-    cfgK K1 [h] W l n ([S0]^^(N.to_nat G) *> r) -[tm]->+
-    ls l [2; X] {{C}}> [S1] *> [S0]^^(6 * Lp (q - 1) + 2) *>
-      trainR (dtr (q - 1)) (mk6 *> [S0]^^6 *> Ddeath *> [S0]^^(Z.to_nat (gdead q Iv)) *> r) /\
-    (Z.of_nat X = Z.of_nat (n + cl K1 [h] W) + Iv + Z.of_N G + p4 (S q) - 4 * Z.of_nat q - 4)%Z.
+
+Lemma closing_gap p : 1<=p ->
+  DV p=Bgap p /\ Z.of_nat (Bgap p)=lin3e108_end.UKg p.
 Proof.
-  intros Hq HR HL HG Hg l n r.
-  pose proof HR as (_ & _ & HH & _). cbn [hok] in HH. apply Nat.leb_le in HH.
-  destruct (gdead_bk h q Iv Hq HH Hg) as (HB & EG).
-  destruct (backoff K1 h q Iv W G ltac:(discriminate) Hq HR HL HG HB) as (_ & F).
-  destruct (F l n r) as (X & R1 & EX & _). cbn [kT tlen tc length] in EX.
-  exists X. split; [|lia].
-  eapply evstep_progress_trans; [exact R1|].
-  set (P := q - 1) in *. assert (HP : 1 <= P) by (unfold P; lia).
-  destruct (W0_facts P HP) as (_ & HL0 & _ & EP0 & _).
-  rewrite cfgK_P by discriminate. cbn [kT].
-  assert (EP0' : regP [0] (W0 P) = enc (phiO P (2 * Lp P - 2))) by (rewrite EP0; reflexivity).
-  rewrite EP0'.
-  pose proof (UKg_W0 P HP) as EU. unfold lin3e108_end.UKg in EU.
-  set (G' := Z.to_nat (- (Iv + Z.of_nat h * p4 (S q) + bk q h))) in *.
-  set (lb := ls l [2; X]).
+  intro H. split;[destruct p;[lia|reflexivity]|].
+  destruct (W0_facts p H) as (_ & L & _ & A & _).
+  pose proof (Bgap_eq p) as E. unfold clO in E. rewrite A in E.
+  change (Bgap p + rl (regP [0] (W0 p)) = 8*Lp p+4*p+9) in E.
+  rewrite rl_regP, L in E by reflexivity.
+  rewrite (UKg_W0 p H). cbn [hc] in E. lia.
+Qed.
+
+Lemma at_closing k h q Iv W G : 2<=q -> Rep (k,[h],q,Iv) W G ->
+  (12*Z.of_nat q<=Iv+Z.of_N G+Z.of_nat h*p4 (S q))%Z -> (0<=gdead q Iv)%Z ->
+  forall l n r, exists X,
+    cfgK k [h] W l n ([S0]^^(N.to_nat G) *> r) -[tm]->*
+    cfgR (ls l [2;X]) 2 (fst (freshR k (q-1)))
+      (tc (snd (freshR k (q-1))) *> [S0]^^(Bgap (q-1)+Z.to_nat (gdead q Iv)) *> r) /\
+    (Z.of_nat X=Z.of_nat (n+cl k [h] W)+Iv+Z.of_N G+p4 (S q)-4*Z.of_nat q+tofs k)%Z.
+Proof.
+  intros Q R L D l n r.
+  pose proof (back_cost q Q) as E. pose proof (proj2 (closing_gap (q-1) ltac:(lia))) as B.
+  rewrite UKg_W0 in B by lia.
+  assert (F:(-(Iv+bk q)=Z.of_nat (Bgap (q-1))+gdead q Iv)%Z)
+    by (unfold gdead;lia).
+  destruct (backoff k h q Iv W G Q R L ltac:(lia) l n r) as (X & Run & P & _).
+  exists X. split;[|exact P]. rewrite F in Run. rewrite Z2Nat.inj_add, Nat2Z.id in Run by lia.
+  rewrite fresh_code by lia. exact Run.
+Qed.
+Import lin3c3_marker lin3d25_comp lin3d26_walk lin3d27_death lin3d40_hp lin3m1_shed lin3d44_partial lin3e12_place.
+
+(* After closing, every carrier has the same two counters and prefix.
+   Only the train behind the prefix depends on the carrier. *)
+Definition last_train k P r :=
+  match k with
+  | KE => trainR (dts P) (Db *> r)
+  | K1 => trainR (dtr P) (mk6 *> [S0]^^6 *> Ddeath *> r)
+  | KV => trainR (dts P) (Dv *> r)
+  end.
+
+Lemma close_one P g lb r : 1<=P ->
+  cfgR lb 2 (fst (freshR K1 P)) (tc (snd (freshR K1 P)) *> [S0]^^(Bgap P+g) *> r) -[tm]->*
+  lb {{C}}> [S1;S0] *> [S0]^^(S (6*Lp P)) *> last_train K1 P ([S0]^^g *> r).
+Proof.
+  intro HP.
+  pose proof (proj2 (closing_gap P HP)) as EU. unfold lin3e108_end.UKg in EU.
+  set (G' := lin3e51_blife.Bgap P + g).
   pose proof (train_free_x P (Z.of_nat G' - Uout P) G' lb [] [] 2 r HP (Forall_nil _) ltac:(lia) ltac:(unfold G'; lia)) as T.
   change (fresh P) with (2 * Lp P - 2) in T. cbn [app] in T.
   change (ls lb []) with lb in T.
@@ -231,160 +201,47 @@ Proof.
   rewrite !rs_rep in T. fold (dtr P) in T.
   pose proof (Lp_pos P) as HLp.
   replace (S (6 * Lp P - 1)) with (6 * Lp P) in T by lia.
-  replace (Z.to_nat (Z.of_nat G' - Uout P - Kd P)) with (Z.to_nat (gdead q Iv)) in T by (unfold G'; lia).
-  replace ([S1; S0] *> [S0] ^^ (6 * Lp P) *> [S0] *> trainR (dtr P)
-             (mk6 *> [S0] ^^ 6 *> Ddeath *> [S0] ^^ Z.to_nat (gdead q Iv) *> r))
-    with ([S1] *> [S0] ^^ (6 * Lp P + 2) *> trainR (dtr P)
-             (mk6 *> [S0] ^^ 6 *> Ddeath *> [S0] ^^ Z.to_nat (gdead q Iv) *> r)) in T.
-  { exact T. }
-  rewrite zeros_r. replace (6 * Lp P + 2) with (S (S (6 * Lp P))) by lia. reflexivity.
+  replace (Z.to_nat (Z.of_nat G' - Uout P - Kd P)) with (g) in T by (unfold G'; lia).
+  rewrite zeros_r in T. exact (progress_evstep _ _ _ T).
 Qed.
-End lin3e136_d1.
 
-Module lin3e201_wake.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3c3_marker lin3d25_comp lin3d25_train lin3d26_walk lin3d27_death lin3d40_hp
- lin3m1_shed lin3s7_blk lin3e12_place lin3e82_word lin3e136_gap lin3d14_kappa lin3d18_frame lin3e101_hand lin3e51_vb lin3d26_debris.
-Lemma spent P Y N g l r :
- 2<=P -> Tp::T1::Y=enc (phiO P (2*Lp P-2)) ->
- N+rl (Tp::T1::Y)=8*Lp P+4*P+9 ->
- CBr (base l 2) [3] Y (tc t1 *> [S0]^^(N+g) *> r) -[tm]->*
- cfgR l (6*Lp P-7) (enc (phiO P 0)) (tc t1 *> [S0]^^(Z.to_nat (Kd P)+g) *> r).
+Theorem death k h q Iv W G : 2<=q -> Rep (k,[h],q,Iv) W G ->
+  (12*Z.of_nat q<=Iv+Z.of_N G+Z.of_nat h*p4 (S q))%Z -> (0<=gdead q Iv)%Z ->
+  forall l n r, exists X,
+    cfgK k [h] W l n ([S0]^^(N.to_nat G) *> r) -[tm]->+
+    ls l [2;X] {{C}}> [S1;S0] *> [S0]^^(S (6*Lp (q-1))) *>
+      last_train k (q-1) ([S0]^^(Z.to_nat (gdead q Iv)) *> r) /\
+    (Z.of_nat X=Z.of_nat (n+cl k [h] W)+Iv+Z.of_N G+p4 (S q)-4*Z.of_nat q+tofs k)%Z.
 Proof.
- intros HP EY HN. pose proof (lin3c1_entry.Lp_ge5 P ltac:(lia)) as HL.
- destruct (UO_step P t1 (2*Lp P-2) (or_intror eq_refl) ltac:(lia)) as (c & E & _ & C).
- rewrite <- EY in C.
- destruct (W0_facts P ltac:(lia)) as (_ & HL0 & _ & EP0 & _).
- assert (Ecl : rl (enc (phiO P (2 * Lp P - 2))) = 6 * P + N.to_nat (cellsW (W0 P)) + 11).
- { assert (EP0' : regP [0] (W0 P) = enc (phiO P (2 * Lp P - 2))) by (rewrite EP0; reflexivity).
-   rewrite <- EP0', (rl_regP [0] (W0 P) eq_refl), HL0. cbn [hc]. lia. }
- rewrite EY,Ecl in HN.
- pose proof (lin3e136_d1.UKg_W0 P ltac:(lia)) as K. unfold lin3e108_end.UKg,Uout in K.
- destruct (jump_UO P (2*Lp P-2-1) 0 (Z.to_nat (Kd P)+g) l 2 r ltac:(lia) ltac:(lia))
-    as (D & F & R).
- rewrite UO_zero in F. pose proof (Kd_nonneg P).
- replace (N+g) with (c+(D+(Z.to_nat (Kd P)+g))) by lia. rewrite zeros_add.
- eapply evstep_trans;[exact (lin3c1_entry.after_gadget (base l 2) Y t1 _ t1 c _ C)|].
- replace (6*Lp P-7) with (3*(2*Lp P-2-1-0)+2) by lia. exact R.
+  intros Q R L D l n r.
+  destruct (at_closing k h q Iv W G Q R L D l n r) as (X & Run & E).
+  exists X. split;[|exact E].
+  (* The incoming base ends with two zeros. The outgoing counter ends with one. *)
+  apply evstep_progress;[|unfold cfgK,cfgR,CHr,base;discriminate].
+  eapply evstep_trans;[exact Run|].
+  set (p:=q-1) in *. assert (H:1<=p) by (unfold p;lia).
+  set (g:=Z.to_nat (gdead q Iv)). destruct k.
+  - eapply evstep_trans;[exact (Bdesc p H (ls l [2;X]) _ g r (Bgap_eq p))|].
+    exact (result_run _ _ _ _ (ls l [2;X]) (result_B p ([S0]^^g *> r))).
+  - apply close_one. exact H.
+  - rewrite <- (proj1 (closing_gap p H)).
+    eapply evstep_trans;[exact (Vdesc p H (ls l [2;X]) g r)|].
+    exact (result_run _ _ _ _ (ls l [2;X]) (result_V p ([S0]^^g *> r) H)).
 Qed.
-Lemma shed_short p l n g r : 1<=p ->
- cfgR l n (enc (phiO (S p) 0)) (tc t1 *> [S0]^^(Z.to_nat (Kd (S p))+g) *> r) -[tm]->+
- lin3w_wipe.CHr l (dstk ((3+n)::Mdeath p 2)) (repeat Tp 7) (Ddeath *> [S0]^^g *> r).
-Proof.
- intro H. pose proof (Kd_nonneg p).
- assert (HK:(Kd (S p)=Kturn p+Kd p)%Z) by (destruct p;[lia|reflexivity]).
- pose proof (UO_nonneg p t1 (2*Lp p-2) (or_intror eq_refl) ltac:(lia)) as O. fold (Uout p) in O.
- set (G:=Z.to_nat (Uout p+Kd p)+g).
- destruct (shed_margin p t1 G l n r (or_intror eq_refl) H) as (c & J & C).
- assert (E:(Z.of_nat c=Kturn p-Uout p)%Z) by (unfold Uout,UO,Kturn,muZ in *;lia).
- replace (Z.to_nat (Kd (S p))+g) with (c+G) by (unfold G;lia).
- destruct (death_casc_exact p H (lin3s_shed.shed_base l (3+n)) 2 G r ltac:(unfold G;lia))
-  as (b & F & R). replace b with g in R by (unfold G in F;lia).
- rewrite shed_base_ls, CHr_ls in R.
- exact (progress_trans _ _ _ _ J R).
-Qed.
-Lemma fw_back D m : D<>[] ->
- fw (stk D) (repeat Tp (S m)) = enc (inc_head D) ++ repeat Tp m.
-Proof.
- intros A. unfold fw. apply lin3d0_closure.fw_walk.
- rewrite walk_stk by (try exact A;reflexivity). reflexivity.
-Qed.
-Definition back1 p g r := trainR (dtr p) (mk6 *> [S0]^^6 *> Ddeath *> [S0]^^g *> r).
-Lemma stack1 P Y N g D l m r :
- 2<=P -> Tp::T1::Y=enc (phiO P (2*Lp P-2)) ->
- N+rl (Tp::T1::Y)=8*Lp P+4*P+9 -> D<>[] ->
- CBr (base l m) (stk (D++[0])) [] ([S1] *> rs (T1::Y) ([S1] *> [S0]^^(N+g) *> r)) -[tm]->*
- cfgR l m (enc (inc_head D)) ([S0]^^(6*Lp P-3) *> back1 P g r).
-Proof.
- intros HP EY HN HD. rewrite stk_snoc. change (0+2) with 2.
- eapply evstep_trans;[apply wake1_r|].
- eapply evstep_trans;[exact (spent P Y N g _ r HP EY HN)|].
- destruct P as [|p]; [lia|].
- eapply evstep_trans;[apply progress_evstep;apply shed_short;lia|].
- rewrite CHr_ls. rewrite <- (app_nil_r (stk D)).
- assert (K:Forall (le 2) (stk D)).
- { unfold stk. apply Forall_rev,Forall_forall. intros x Hx. apply in_map_iff in Hx.
-   destruct Hx as (y & <- & _). lia. }
- eapply evstep_trans;[exact (walk_top_dstk_x [] _ _ _ [] _ _ _ (Forall_nil _) K startsPO_7)|].
- rewrite (fw_back _ _ HD). change (tl0 (fw [] (repeat Tp 7))) with (repeat Tp 6).
- rewrite rs_app, !rs_rep, zeros_r.
- pose proof (lin3c1_entry.Lp_ge5 (S p) ltac:(lia)).
- replace (S (3+(6*Lp (S p)-7))) with (6*Lp (S p)-3) by lia.
- unfold back1,dtr. destruct p; [lia|]. apply evstep_refl.
-Qed.
-End lin3e201_wake.
-
-Module lin3e203_train.
-Import lin3r_rules lin3t_round lin3d25_train lin3d28_dd lin3e17_any lin3e48_abse lin3e82_word lin3e86_obj lin3e88_pure lin3e51_wake lin3e90_inv
- lin3e93_sweep lin3e98_train lin3e201_wake lin3e12_place lin3e17_val.
-Lemma train_id p g r : 1<=p ->
- back1 p g r = trainR (map N.to_nat (dtsN p)) (Dd *> [S0]^^g *> r).
-Proof.
- unfold back1. rewrite dts_dtsN. induction p;intro H;[lia|].
- destruct p;[reflexivity|]. rewrite dtr_S. cbn [dts trainR]. rewrite IHp by lia. reflexivity.
-Qed.
-Definition active q w V := length w=q /\ (Ew w=V)%Z.
-Definition outval w G p := (64*absI (Ew w-Z.of_nat G) (dtsN p)+80)%Z.
-Lemma raw_finish Y b : Y<>[] -> (b mod 4<=2)%N -> (1<=Ew Y-Z.of_N b)%Z ->
- exists W j, active (length Y+3) W (64*(Ew Y-Z.of_N b)+80)%Z /\
- forall l n rr, cfgR l n (regP [0] Y) (tc tE *> [S0]^^(N.to_nat b) *> Dd *> rr) -[tm]->*
- cfgK KV [0] W l (3*j+n) rr.
-Proof.
- intros H M P.
- destruct (jumpS [0] ltac:(repeat constructor) tE (or_introl eq_refl) Y b H ltac:(lia))
-  as (X & j & L & E & _ & _ & _ & J).
- set (d:=N.to_nat (b mod 4)).
- assert (D:(Ew X=Ew Y-Z.of_N b+Z.of_nat d)%Z) by (unfold d;lia).
- assert (A: d<3) by (unfold d;lia).
- assert (B: exists S, pureO ODd d=Some (S,true) /\ length S=3 /\
-  (Eh [0%nat] (X++S)=64*(Ew Y-Z.of_N b)+80)%Z).
- { destruct d as [|[|[|d]]]; [| | |(clear - A;lia)]; eexists; (split;[reflexivity|]);(split;[reflexivity|]);
-   rewrite Eh_app3;unfold Eh;cbn [edg hv];(clear - A D E;lia). }
- destruct B as (S & O & LS & V).
- exists (X++S),j. split.
- - split;[rewrite length_app,L,LS;reflexivity|]. unfold Eh in V. cbn [hv] in V. lia.
- - intros l n rr. pose proof (J l n (Dd *> rr)) as R. fold d in R.
-   unfold regU in R. exact (eq_rect _ (fun c => _ -[tm]->* c) R _ (pure_end [0] X d ODd S true l (3*j+n) rr O)).
-Qed.
-Definition ok_train w G p :=
- w<>[] /\ 1<=p /\ G mod 4<=2 /\
- (4^Z.of_nat p+12*Z.of_nat (length w+p+3)<=Ew w-Z.of_nat G)%Z.
-Theorem across_train w G p : ok_train w G p ->
- exists W j, active (length w+p+3) W (outval w G p) /\
- (12*Z.of_nat (length w+p+3)<=outval w G p)%Z /\
- forall l n g r, cfgR l n (regP [0] w) (tc tE *> [S0]^^G *> back1 p g r) -[tm]->*
- cfgK KV [0] W l (3*j+n) ([S0]^^g *> r).
-Proof.
- intros (H & P & M & V).
- destruct (AnyE_dts2 p (Ew w-Z.of_N (N.of_nat G)) (N.of_nat G) (12*Z.of_nat (length w+p+3))
-  ltac:(change (N.of_nat G mod N.of_nat 4<=2)%N;rewrite <- Nat2N.inj_mod;lia) ltac:(lia) ltac:(lia)) as (A & B & C).
- destruct (abs_anyC [0] ltac:(repeat constructor) (dtsN p) _ _ H A) as (Y & a & L & E & _ & R).
- rewrite dtsN_length in L.
- destruct (raw_finish Y _ ltac:(intro J;rewrite J in L;cbn [length] in L;lia) C ltac:(lia))
-   as (W & b & [LW EW] & T).
- rewrite Nat2N.id in R. rewrite nat_N_Z in E,B.
- exists W,(b+a). split;[split;unfold outval;lia|]. split; [unfold outval;(clear - B L;lia)|].
- intros l n g r. rewrite train_id by lia.
- eapply evstep_trans;[apply R|].
- replace (3*(b+a)+n) with (3*b+(3*a+n)) by (clear;lia). apply T.
-Qed.
-End lin3e203_train.
+End lin3e136_gap.
 
 Module lin3e203_ret.
-Import lin3k_phi lin3d25_train lin3e17_any lin3e51_wake lin3e93_sweep lin3e136_gap lin3e203_train lin3e126_dv.
+Import lin3k_phi lin3d25_train lin3e51_wake lin3e136_gap lin3e126_dv lin3e93_sweep.
 Definition power q := (4^Z.of_nat (q+3))%Z.
-Lemma covers q W V g : 2<=q -> active q W V -> (power q<=Z.of_nat g)%Z ->
- 12*q<=g /\ (0<=gdead q (V-Z.of_nat g))%Z.
+Definition exitCost q V := (V+p4 (S q)+8*Z.of_nat (Lp (q-1))+8)%Z.
+Definition remains q V g := Z.to_nat (Z.of_nat g-exitCost q V).
+Lemma price_bound q V : 2<=q -> (0<=V<=p4 (S q))%Z ->
+ (V<=exitCost q V<=16*p4 q /\ power q=64*p4 q)%Z.
 Proof.
- intros H (L & E) A.
- pose proof (Ew_ub W) as B. rewrite L,E in B.
- pose proof (lin3k_phi.Lp_Z (q-1)) as K. replace (S (q-1)) with q in K by lia.
- assert (D:(1+3*Z.of_nat q<=4^Z.of_nat q)%Z).
- { clear. induction q;[cbn;lia|]. rewrite p4S,Nat2Z.inj_succ. lia. }
- unfold power in A. rewrite Nat2Z.inj_add,Z.pow_add_r in A by lia.
- change (4^Z.of_nat 3)%Z with 64%Z in A.
- unfold gdead. rewrite p4_eq. rewrite p4S in B |- *. lia.
+ intros Q V0. pose proof (p4_Lp (q-1)) as L. replace (S (q-1)) with q in L by lia.
+ unfold exitCost,power. rewrite <-p4_eq. replace (q+3) with (S (S (S q))) by lia.
+ rewrite !p4_eq in V0,L. rewrite !p4_eq,!lin3e17_any.p4S. rewrite lin3e17_any.p4S in V0. lia.
 Qed.
-Definition remains q V g := Z.to_nat (gdead q (V-Z.of_nat g)).
 Definition end_train q h r :=
  [S0]^^(6*Lp (q-1)) *> trainR (dts (q-1)) (Dv *> [S0]^^h *> r).
 End lin3e203_ret.
@@ -392,81 +249,8 @@ End lin3e203_ret.
 Module lin3e136_dv.
 Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3d25_train lin3s7_blk lin3e82_word lin3c1_entry lin3e51_wake lin3e93_sweep lin3e107_cfold
  lin3s3_vdesc lin3s5_vdesc lin3e133_vlife lin3e126_dv lin3e136_gap.
-Lemma cfgK_V Hd W l n r : cfgK KV Hd W l n r = cfgR l n (regV Hd W) (tc (vtail W) *> r).
-Proof. reflexivity. Qed.
 Lemma cl_V Hd W : hok Hd = true -> W <> [] -> cl KV Hd W = 6 * length W + N.to_nat (cellsW W) + 4 + hc Hd.
 Proof. intros HH Hne. unfold cl. cbn [isV kT rin tin]. exact (rl_regV Hd W HH Hne). Qed.
-Theorem backoffV h q Iv W G : 2 <= q -> Rep (KV, [h], q, Iv) W G ->
-  (12 * Z.of_nat q <= Iv + Z.of_N G + Z.of_nat h * p4 (S q))%Z -> 12 * q <= N.to_nat G ->
-  (Iv + Z.of_nat h * p4 (S q) + bk q h <= 0)%Z ->
-  let G' := Z.to_nat (- (Iv + Z.of_nat h * p4 (S q) + bk q h)) in
-  Rep (KV, [0], q - 1, (Iv + 5 * p4 q)%Z) (W0 (q - 1)) (N.of_nat G') /\
-  forall l n r, exists X,
-    cfgK KV [h] W l n ([S0]^^(N.to_nat G) *> r) -[tm]->* cfgK KV [0] (W0 (q - 1)) (ls l [2; X]) 2 ([S0]^^G' *> r) /\
-    (Z.of_nat X = Z.of_nat (n + cl KV [h] W) + Iv + Z.of_N G + p4 (S q) - 4 * Z.of_nat q + 1)%Z /\
-    (X + 4) + 2 + cl KV [0] (W0 (q - 1)) + G' = n + cl KV [h] W + N.to_nat G.
-Proof.
-  intros Hq HR HL HG HB G'.
-  destruct (canon_gap KV [h] q Iv W G HR ltac:(cbn [hv]; exact HL) HG) as (Z & c & A & B & C & D & E & R).
-  cbn [hv] in D.
-  destruct (can_blk Z q A C B) as (rho & EZ & H1 & H2 & E3).
-  destruct HR as (Hne & LW & HH & HE). pose proof HH as Hh. cbn [hok] in Hh. apply Nat.leb_le in Hh.
-  set (s := sof q h rho). pose proof (sof_le q h rho H2) as Hs. fold s in Hs.
-  set (p := q - 1). assert (Eq : q = S p) by (unfold p; lia). assert (Hp : 1 <= p) by lia.
-  assert (HZne : Z <> []) by (intro E0; rewrite E0 in C; cbn in C; lia).
-  pose proof (level_costV_s p s Hp ltac:(rewrite <- Eq; exact Hs)) as LC. rewrite <- Eq in LC.
-  destruct (W0_facts p Hp) as (Hok0 & HL0 & Hne0 & _ & EP0 & EV0).
-  assert (EXs : XV q s = regV [h] Z /\ TV q s = vtail Z).
-  { unfold XV, TV, s. rewrite (phiVO_sof q h rho Hh H1 H2), EZ. split; reflexivity. }
-  assert (EX0 : XV p (2 * Lp p - 2) = regV [0] (W0 p) /\ TV p (2 * Lp p - 2) = vtail (W0 p)).
-  { unfold XV, TV. rewrite EP0. split; reflexivity. }
-  destruct EXs as [EXa EXb]. destruct EX0 as [EX0a EX0b].
-  unfold clV in LC. rewrite EXa, EXb, EX0a, EX0b in LC.
-  rewrite (rl_regV [h] Z HH HZne), (rl_regV [0] (W0 p) eq_refl Hne0), C, HL0 in LC. cbn [hc] in LC.
-  pose proof (sof_off q h rho) as ES. fold s in ES. pose proof (offh3 q h Hh) as EO.
-  fold p in HB, G'. unfold bk in HB, G'. fold p in HB, G'.
-  assert (EP4 : (p4 (S q) = 4 * p4 q)%Z) by (rewrite !p4_eq, Nat2Z.inj_succ, Z.pow_succ_r; lia).
-  rewrite <- Eq in EV0.
-  set (b := usedF (FVO q) s s + usedEnd (FVO q) + cV p) in *.
-  split.
-  - split; [exact Hne0|]. split; [exact HL0|]. split; [reflexivity|].
-    unfold Eh. cbn [hv]. rewrite HL0. unfold G'. lia.
-  - intros l n r. destruct (R l n r) as (n' & Rn & Qn).
-    pose proof (fstepV p s n' (N.to_nat G - c) l r _ _ (cV p) Hp ltac:(rewrite <- Eq; exact Hs) (cV_eq p Hp) ltac:(rewrite <- Eq; fold b; lia)) as Run.
-    rewrite <- Eq in Run. fold b in Run.
-    exists (6 + 3 * s + n'). split; [|split].
-    + eapply evstep_trans; [exact Rn|]. rewrite !cfgK_V. rewrite <- EXa, <- EXb, <- EX0a, <- EX0b.
-      replace G' with (N.to_nat G - c - b) by (unfold G'; (clear - D E E3 ES HG Hq LC b p s;lia)). exact Run.
-    + rewrite (cl_V [h] Z HH HZne) in Qn. cbn [hc] in Qn. clear - C D E3 EO ES Hq Qn s;lia.
-    + rewrite (cl_V [h] Z HH HZne) in Qn. rewrite (cl_V [0] (W0 p) eq_refl Hne0). cbn [hc] in *. unfold G'. clear - C D E3 ES HB HL0 Hq Qn p s;lia.
-Qed.
-Theorem death_V h q Iv W G : 2 <= q -> Rep (KV, [h], q, Iv) W G ->
-  (12 * Z.of_nat q <= Iv + Z.of_N G + Z.of_nat h * p4 (S q))%Z -> 12 * q <= N.to_nat G -> (0 <= gdead q Iv)%Z ->
-  forall l n r, exists X,
-    cfgK KV [h] W l n ([S0]^^(N.to_nat G) *> r) -[tm]->*
-    ls l [2; X] {{C}}> [S1; S0] *> [S0] *> [S0]^^(6 * Lp (q - 1)) *> trainR (dts (q - 1)) (Dv *> [S0]^^(Z.to_nat (gdead q Iv)) *> r) /\
-    (Z.of_nat X = Z.of_nat (n + cl KV [h] W) + Iv + Z.of_N G + p4 (S q) - 4 * Z.of_nat q + 1)%Z.
-Proof.
-  intros Hq HR HL HG Hg l n r.
-  pose proof HR as (_ & _ & HH & _). cbn [hok] in HH. apply Nat.leb_le in HH.
-  destruct (gdead_bk h q Iv Hq HH Hg) as (HB & EG).
-  destruct (backoffV h q Iv W G Hq HR HL HG HB) as (_ & F).
-  destruct (F l n r) as (X & R1 & EX & _).
-  exists X. split; [|exact EX].
-  eapply evstep_trans; [exact R1|].
-  set (p := q - 1) in *. assert (Hp : 1 <= p) by (unfold p; lia).
-  destruct (W0_facts p Hp) as (_ & HL0 & Hne0 & _ & EP0 & _).
-  rewrite cfgK_V.
-  assert (EX0 : regV [0] (W0 p) = XV p (2 * Lp p - 2) /\ vtail (W0 p) = TV p (2 * Lp p - 2)).
-  { unfold XV, TV. rewrite EP0. split; reflexivity. }
-  destruct EX0 as [EX0a EX0b]. rewrite EX0a, EX0b.
-  pose proof (DV_closed p Hp) as ED. unfold clV in ED. rewrite <- EX0a, <- EX0b, (rl_regV [0] (W0 p) eq_refl Hne0), HL0 in ED. cbn [hc] in ED.
-  set (g := Z.to_nat (gdead q Iv)).
-  replace (Z.to_nat (- (Iv + Z.of_nat h * p4 (S q) + bk q h))) with (DV p + g) by (unfold g; lia).
-  eapply evstep_trans; [exact (Vdesc p Hp (ls l [2; X]) g r)|].
-  eapply evstep_trans; [exact (walk_soundr _ _ _ (ls l [2; X]) _ (walk_dstkV p Hp) sPO_WdV)|].
-  unfold CHr. cbn [ls rs rc]. rewrite (rs_wtlV p _ Hp). apply evstep_refl.
-Qed.
 End lin3e136_dv.
 
 Module lin3e136_frz.
@@ -474,87 +258,57 @@ Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3s7_blk lin3
  lin3e136_gap lin3e136_dv.
 Definition cwx (q : nat) : Z := Z.of_N (cellsW (blk q (Lp q - 1))).
 Definition gfrz (q : nat) (Iv : Z) : Z := (- Iv - 2 * Z.of_nat q - 4 - cwx q)%Z.
-Theorem freeze_P k q Iv W G : k <> KV -> 2 <= q -> Rep (k, [], q, Iv) W G ->
-  (12 * Z.of_nat q <= Iv + Z.of_N G)%Z -> 12 * q <= N.to_nat G -> (0 <= gfrz q Iv)%Z ->
-  forall l K n r, exists Zc,
+Definition freeze_tape k q r :=
+  if isV k then fzV q r else fzB (q-1) (tc (kT k) *> r).
+Definition freeze_count k (x:Z) :=
+  if isV k then x else (x-4-Z.of_nat (tlen (kT k)))%Z.
+(* Overflow changes the first digit of the last word from two to three,
+   adding exactly one cell. The rest of the register is left untouched. *)
+Theorem freeze k q Iv W G : (if isV k then 1 else 2)<=q -> Rep (k,[],q,Iv) W G ->
+  (12*Z.of_nat q<=Iv+Z.of_N G)%Z -> (0<=gfrz q Iv)%Z ->
+  forall l K n r, exists X,
     cfgK k [] W (ls l K) n ([S0]^^(N.to_nat G) *> r) -[tm]->+
-    lin3w_wipe.CHr l K (repeat Tp Zc) (fzB (q - 1) (tc (kT k) *> [S0]^^(Z.to_nat (gfrz q Iv)) *> r)) /\
-    (Z.of_nat Zc = Z.of_nat (n + cl k [] W) + Iv + Z.of_N G - 4 * Z.of_nat q - 4 - Z.of_nat (tlen (kT k)))%Z.
+    lin3w_wipe.CHr l K (repeat Tp X) (freeze_tape k q ([S0]^^(Z.to_nat (gfrz q Iv)) *> r)) /\
+    (Z.of_nat X=Z.of_nat (n+cl k [] W)+Iv+Z.of_N G-4*Z.of_nat q+tofs k-1)%Z.
 Proof.
-  intros Hk Hq HR HL HG Hg l K n r.
-  destruct (canon_gap k [] q Iv W G HR ltac:(cbn [hv]; lia) HG) as (Z & c & A & B & C & D & E & R).
-  cbn [hv] in D.
-  destruct (can_blk Z q A C B) as (rho & EZ & H1 & H2 & E3).
-  pose proof (kT_ok k) as HT. set (T := kT k) in *.
-  set (F := FE q T). assert (HF : famOK F) by exact HT.
-  assert (Hs : rho <= maxS F) by (cbn [maxS F]; lia).
-  pose proof (usedF_eq F rho rho HF Hs (le_n _)) as U. rewrite Nat.sub_diag in U.
-  destruct (phiF_end F HF) as [c0 Hc0]. pose proof (roundT_c _ _ _ _ _ Hc0) as UE. fold (usedEnd F) in UE.
-  pose proof (roundT_cells _ _ _ _ _ Hc0) as C2.
-  unfold cellsF, encF in U. cbn [F phiF endF fst snd] in U, C2.
-  assert (EPs : enc (phiE q rho) = regP [] Z) by (rewrite EZ; reflexivity).
-  rewrite EPs, (rl_regP [] Z eq_refl), C in U. cbn [hc] in U.
-  set (wx := blk q (Lp q - 1)) in *.
-  assert (Ex : rl (enc (3 :: dg wx ++ [0])) = 6 * q + N.to_nat (cellsW wx) + 9).
-  { pose proof (rl_regP [] wx eq_refl) as RX. unfold regP in RX. cbn [app hc] in RX. assert (BL : length wx = q) by apply blk_len. rewrite BL in RX.
-    rewrite !rl_enc in *. cbn [dsum length] in *. lia. }
-  rewrite Ex in C2.
-  destruct (R (ls l K) n r) as (n' & Rn & Qn).
-  rewrite (cl_P k [] Z Hk eq_refl), C in Qn. cbn [hc] in Qn. fold T in Qn.
-  assert (Hneed : usedF F rho rho + usedEnd F <= N.to_nat G - c) by (unfold gfrz, cwx in Hg; fold wx in Hg; lia).
-  pose proof (lin3c4_gap.gap_ovf_debris q T rho (N.to_nat G - c) l K n' r HT ltac:(lia) Hneed) as RO.
-  exists (S (3 * S rho + n')). split.
-  - eapply evstep_progress_trans; [exact Rn|]. rewrite cfgK_P by exact Hk. fold T. rewrite <- EPs.
-    replace (Z.to_nat (gfrz q Iv)) with (N.to_nat G - c - usedF (FE q T) rho rho - usedEnd (FE q T))
-      by (fold F; unfold gfrz, cwx; fold wx; (clear - C2 D E E3 F HL Hneed T U UE wx;lia)).
-    replace q with (S (q - 1)) at 5 by lia.
-    rewrite <- (lin3e58_eb.wov_fzB (q - 1) _ ltac:(lia)). replace (S (q - 1)) with q by lia. exact RO.
-  - fold T. lia.
-Qed.
-Theorem freeze_V q Iv W G : 1 <= q -> Rep (KV, [], q, Iv) W G ->
-  (12 * Z.of_nat q <= Iv + Z.of_N G)%Z -> 12 * q <= N.to_nat G -> (0 <= gfrz q Iv)%Z ->
-  forall l K n r, exists Zc,
-    cfgK KV [] W (ls l K) n ([S0]^^(N.to_nat G) *> r) -[tm]->+
-    lin3w_wipe.CHr l K (repeat Tp Zc) (lin3e52_even.fzV q ([S0]^^(Z.to_nat (gfrz q Iv)) *> r)) /\
-    (Z.of_nat Zc = Z.of_nat (n + cl KV [] W) + Iv + Z.of_N G - 4 * Z.of_nat q)%Z.
-Proof.
-  intros Hq HR HL HG Hg l K n r.
-  destruct (canon_gap KV [] q Iv W G HR ltac:(cbn [hv]; lia) HG) as (Z & c & A & B & C & D & E & R).
-  cbn [hv] in D.
-  destruct (can_blk Z q A C B) as (rho & EZ & H1 & H2 & E3).
-  assert (HZne : Z <> []) by (intro E0; rewrite E0 in C; cbn in C; lia).
-  set (F := FVE q). assert (HF : famOK F) by exact Hq.
-  assert (Hs : rho <= maxS F) by (cbn [maxS F]; lia).
-  pose proof (usedF_eq F rho rho HF Hs (le_n _)) as U. rewrite Nat.sub_diag in U.
-  destruct (phiF_end F HF) as [c0 Hc0]. pose proof (roundT_c _ _ _ _ _ Hc0) as UE. fold (usedEnd F) in UE.
-  pose proof (roundT_cells _ _ _ _ _ Hc0) as C2.
-  unfold cellsF, encF in U. cbn [F phiF endF fst snd] in U, C2. unfold phiVE in U, C2. cbn [fst snd] in U, C2.
-  assert (EPs : enc (vbody [] (blk q rho)) = regV [] Z /\ vtail (blk q rho) = vtail Z) by (rewrite EZ; split; reflexivity).
-  destruct EPs as [EPa EPb].
-  rewrite EPa, EPb, (rl_regV [] Z eq_refl HZne), C in U. cbn [hc] in U.
-  set (wx := blk q (Lp q - 1)) in *.
-  assert (Hwx : wx <> []) by (intro E0; pose proof (blk_len q (Lp q - 1)) as BL; fold wx in BL; rewrite E0 in BL; cbn in BL; lia).
-  assert (Ex : rl (enc (vbodyc true [] wx)) + tlen (vtail wx) = 6 * q + N.to_nat (cellsW wx) + 5).
-  { pose proof (rl_regV [] wx eq_refl Hwx) as RX. unfold regV, vbody in RX. cbn [app hc] in RX. assert (BL : length wx = q) by apply blk_len. rewrite BL in RX.
-    unfold vbodyc. change (addLast true [2]) with [3]. cbn [app]. rewrite !rl_enc in *. cbn [dsum length] in *. lia. }
-  destruct (R (ls l K) n r) as (n' & Rn & Qn).
-  rewrite (cl_V [] Z eq_refl HZne), C in Qn. cbn [hc] in Qn.
-  assert (Hneed : usedF F rho rho + usedEnd F <= N.to_nat G - c) by (unfold gfrz, cwx in Hg; fold wx in Hg; lia).
-  destruct (lin3c4_gap.gap_end F rho (N.to_nat G - c) (ls l K) n' r HF Hs Hneed) as (t & _ & RE).
-  apply without_counter in RE. unfold lin3c4_gap.phiX, lin3c4_gap.phiT in RE. cbn [F phiF endF fst snd] in RE. unfold phiVE in RE. cbn [fst snd] in RE.
-  exists (S (3 * S rho + n')). split.
-  - eapply evstep_progress_trans; [exact Rn|]. rewrite cfgK_V. rewrite <- EPa, <- EPb.
-    eapply evstep_progress_trans; [exact RE|].
-    replace (Z.to_nat (gfrz q Iv)) with (N.to_nat G - c - usedF (FVE q) rho rho - usedEnd (FVE q))
-      by (fold F; unfold gfrz, cwx; fold wx; (clear - C2 D E E3 Ex F HL Hneed U UE wx;lia)).
-    exact (lin3c4_gap.ovf_pp_wipe' l K (3 * S rho + n') _ _).
-  - lia.
+  intros Bound HR HL Hg l K n r.
+  assert (Hq:1<=q) by (destruct (isV k);lia).
+  destruct (canon_gap k [] q Iv W G HR ltac:(cbn [hv];lia)
+    ltac:(cbn [hv];unfold gfrz,cwx in Hg;lia) (ls l K) n r)
+    as (rho & j & b & Lim & Run & Len & Price).
+  cbn [hv hc] in Price. set (Z:=blk q rho) in *.
+  set (F:=if isV k then FVE q else FE q (kT k)).
+  assert (HF:famOK F) by (unfold F;destruct (isV k);[exact Hq|exact (kT_ok k)]).
+  assert (Hs:rho<=maxS F) by (unfold F;destruct (isV k);cbn [maxS];lia).
+  set (V:=blk q (Lp q-1)). pose proof (blk_len q (Lp q-1)) as L. fold V in L.
+  pose proof (cl_offset k [] V eq_refl ltac:(intro J;rewrite J in L;cbn in L;lia)) as CV.
+  rewrite L in CV. cbn [hc] in CV.
+  assert (Cost:usedF F rho rho+usedEnd F+cl k [] Z=3*S rho+S (cl k [] V)).
+  { pose proof (usedF_eq F rho rho HF Hs (le_n _)) as U. rewrite Nat.sub_diag in U.
+    destruct (phiF_end F HF) as [e He]. pose proof (roundT_c _ _ _ _ _ He) as J. fold (usedEnd F) in J.
+    pose proof (roundT_cells _ _ _ _ _ He) as T.
+    assert (H:cellsF F rho=cl k [] Z) by (destruct k;reflexivity).
+    assert (M:rl (enc (fst (endF F)))+tlen (snd (endF F))=S (cl k [] V)) by (destruct k;reflexivity).
+    rewrite H in U. unfold cellsF,encF in U. cbn [fst snd] in U. lia. }
+  set (g:=Z.to_nat (gfrz q Iv)).
+  assert (P:usedF F rho rho+usedEnd F+g=b).
+  { unfold g,gfrz,cwx in *. fold V in Hg |- *. lia. }
+  exists (S (3*S rho+j)). split;[|lia]. eapply evstep_progress_trans;[exact Run|].
+  destruct (phi_life_end F rho g (ls l K) j r HF Hs) as (t & _ & T). rewrite P in T.
+  assert (J:cfgK k [] Z (ls l K) j ([S0]^^b *> r) =
+    cfgR (ls l K) j (enc (fst (phiF F rho))) (tc (snd (phiF F rho)) *> [S0]^^b *> r))
+    by (destruct k;reflexivity).
+  rewrite J. eapply evstep_progress_trans;[exact (without_counter _ _ _ _ T)|].
+  unfold freeze_tape,F. destruct (isV k) eqn:E0.
+  - apply lin3w_episodes.ovf_pp_wipe.
+  - rewrite <- (lin3e58_eb.wov_fzB (q-1) _ ltac:(lia)).
+    replace (S (q-1)) with q by lia. apply lin3w_episodes.ovf_pp_wipe.
 Qed.
 End lin3e136_frz.
 
 Module lin3e136_ev.
 Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3c3_marker lin3d25_train lin3e50_btrain lin3e51_wake lin3e51_wakef lin3e93_sweep
- lin3e107_cfold lin3e52_even lin3e126_dv lin3e136_gap lin3e136_dv lin3e136_frz.
+ lin3e107_cfold lin3e52_even lin3e126_dv lin3e136_gap lin3e136_dv lin3e136_frz lin3e203_ret.
 Lemma after_step s obj len k Hd q F0 (g2 : nat) : StepOKC s obj len (k, Hd, q, F0) ->
   forall W G, Rep s W G -> forall l n r, exists W' G' n',
     Rep (k, Hd, q, (F0 - Z.of_nat g2)%Z) W' G' /\ g2 <= N.to_nat G' /\
@@ -568,86 +322,76 @@ Proof.
   split; [lia|]. split; [|lia].
   replace (N.to_nat (G1 + N.of_nat g2)) with (N.to_nat G1 + g2) by lia. rewrite zeros_add. exact R1.
 Qed.
-Section After.
-Variables (s : sst) (obj : side -> side) (len : nat) (q : nat) (F0 : Z) (g2 : nat).
-Hypothesis Hq : 2 <= q.
-Hypothesis Hg2 : 12 * q <= g2.
-Theorem death_E_after h : StepOKC s obj len (KE, [h], q, F0) ->
-  (12 * Z.of_nat q <= F0 + Z.of_nat h * p4 (S q))%Z -> (0 <= gdead q (F0 - Z.of_nat g2))%Z ->
-  forall W G, Rep s W G -> forall l n r, exists X,
-    cfgS s W l n ([S0]^^(N.to_nat G) *> obj ([S0]^^g2 *> r)) -[tm]->*
-    ls l [2; X] {{C}}> [S1; S0] *> [S0] *> [S0]^^(6 * Lp (q - 1)) *> trainR (dts (q - 1)) (Db *> [S0]^^(Z.to_nat (gdead q (F0 - Z.of_nat g2))) *> r) /\
-    (Z.of_nat X = Z.of_nat (n + clS s W + N.to_nat G + len) + F0 + p4 (S q) - 4 * Z.of_nat q - 3)%Z.
+(* Appending g blanks to a register subtracts g from its reading.
+   Its contribution to the left counter is unchanged. *)
+Theorem settle k q V W G g : 2<=q -> Rep (k,[0],q,V) W G ->
+ (12*Z.of_nat q<=V)%Z -> (exitCost q V<=Z.of_nat g)%Z ->
+ forall l n r, exists y,
+ (Z.of_nat y=Z.of_nat (n+cl k [0%nat] W+N.to_nat G)+V+p4 (S q)-4*Z.of_nat q+tofs k)%Z /\
+ (p4 (S q)+2<=Z.of_nat y)%Z /\
+ cfgK k [0] W l n ([S0]^^(N.to_nat G) *> [S0]^^g *> r) -[tm]->+
+ lin3w_wipe.CHr l [2;y] [Tp] ([S0]^^(6*Lp (q-1)) *>
+   last_train k (q-1) ([S0]^^(remains q V g) *> r)).
 Proof.
-  intros HS HL Hg W G HR l n r.
-  destruct (after_step s obj len KE [h] q F0 g2 HS W G HR l n r) as (W' & G' & n' & HR' & HG' & R1 & Q1).
-  destruct (death_E h q _ W' G' Hq HR' ltac:(lia) ltac:(lia) Hg l n' r) as (X & R2 & EX).
-  exists X. split; [eapply evstep_trans; [exact R1|exact R2]|lia].
+ intros Q (NE & L & H & A) Low Paid l n r.
+ assert (U:Rep (k,[0],q,(V-Z.of_nat g)%Z) W (G+N.of_nat g)).
+ { split;[exact NE|]. split;[exact L|]. split;[exact H|]. lia. }
+ assert (E:gdead q (V-Z.of_nat g)=(Z.of_nat g-exitCost q V)%Z) by (unfold gdead,exitCost;ring).
+ destruct (death k 0 q _ _ _ Q U ltac:(lia) ltac:(lia) l n r) as (y & Run & Price).
+ exists y. split;[lia|]. split;[destruct k;cbn [tofs] in Price;lia|].
+ rewrite E,N2Nat.inj_add,Nat2N.id,zeros_add in Run. exact Run.
 Qed.
-Theorem death_1_after h : StepOKC s obj len (K1, [h], q, F0) ->
-  (12 * Z.of_nat q <= F0 + Z.of_nat h * p4 (S q))%Z -> (0 <= gdead q (F0 - Z.of_nat g2))%Z ->
-  forall W G, Rep s W G -> forall l n r, exists X,
-    cfgS s W l n ([S0]^^(N.to_nat G) *> obj ([S0]^^g2 *> r)) -[tm]->+
-    ls l [2; X] {{C}}> [S1] *> [S0]^^(6 * Lp (q - 1) + 2) *>
-      trainR (lin3e12_place.dtr (q - 1)) (mk6 *> [S0]^^6 *> lin3d27_death.Ddeath *> [S0]^^(Z.to_nat (gdead q (F0 - Z.of_nat g2))) *> r) /\
-    (Z.of_nat X = Z.of_nat (n + clS s W + N.to_nat G + len) + F0 + p4 (S q) - 4 * Z.of_nat q - 4)%Z.
+(* A register read spends b of the g blanks. The charged counter and
+   signed value change by opposite amounts, so b drops out of both
+   the returned counter and the price of the final train. *)
+Theorem close_after s word len k q V b g W G :
+ 2<=q -> (12*Z.of_nat q<=V-Z.of_nat b)%Z ->
+ (exitCost q V<=Z.of_nat g)%Z ->
+ StepOKC s (fun r=>word ([S0]^^b *> r)) (len+b) (k,[0],q,(V-Z.of_nat b)%Z) ->
+ Rep s W G ->
+ forall l n r, exists y,
+ (Z.of_nat y=Z.of_nat (n+clS s W+N.to_nat G+len)+V+p4 (S q)-4*Z.of_nat q+tofs k)%Z /\
+ (p4 (S q)+2<=Z.of_nat y)%Z /\
+ cfgS s W l n ([S0]^^(N.to_nat G) *> word ([S0]^^g *> r)) -[tm]->*
+ lin3w_wipe.CHr l [2;y] [Tp] ([S0]^^(6*Lp (q-1)) *>
+   last_train k (q-1) ([S0]^^(remains q V g) *> r)).
 Proof.
-  intros HS HL Hg W G HR l n r.
-  destruct (after_step s obj len K1 [h] q F0 g2 HS W G HR l n r) as (W' & G' & n' & HR' & HG' & R1 & Q1).
-  destruct (lin3e136_d1.death_1 h q _ W' G' Hq HR' ltac:(lia) ltac:(lia) Hg l n' r) as (X & R2 & EX).
-  exists X. split; [eapply evstep_progress_trans; [exact R1|exact R2]|lia].
+ intros Q Low Paid Step H l n r.
+ assert (B:b<=g) by (pose proof (p4_Lp q);unfold exitCost in Paid;lia).
+ destruct (Step W G H l n ([S0]^^(g-b) *> r)) as (X & U & j & Xrep & Run & Cost).
+ destruct (settle k q _ _ _ (g-b) Q Xrep Low ltac:(unfold exitCost in *;lia) l j r)
+   as (y & Price & Bound & Down).
+ cbn [clS] in Cost. exists y. split;[lia|]. split;[exact Bound|].
+ replace (remains q (V-Z.of_nat b) (g-b)) with (remains q V g) in Down by
+   (unfold remains,exitCost;f_equal;lia).
+ replace g with (b+(g-b)) at 1 by lia. rewrite zeros_add.
+ exact (evstep_trans _ _ _ _ Run (progress_evstep _ _ _ Down)).
 Qed.
-Theorem death_V_after h : StepOKC s obj len (KV, [h], q, F0) ->
-  (12 * Z.of_nat q <= F0 + Z.of_nat h * p4 (S q))%Z -> (0 <= gdead q (F0 - Z.of_nat g2))%Z ->
-  forall W G, Rep s W G -> forall l n r, exists X,
-    cfgS s W l n ([S0]^^(N.to_nat G) *> obj ([S0]^^g2 *> r)) -[tm]->*
-    ls l [2; X] {{C}}> [S1; S0] *> [S0] *> [S0]^^(6 * Lp (q - 1)) *> trainR (dts (q - 1)) (Dv *> [S0]^^(Z.to_nat (gdead q (F0 - Z.of_nat g2))) *> r) /\
-    (Z.of_nat X = Z.of_nat (n + clS s W + N.to_nat G + len) + F0 + p4 (S q) - 4 * Z.of_nat q + 1)%Z.
+(* Leave the excess blanks outside the marker until after reading it.
+   The same step applies at the first descent and at the final return. *)
+Lemma plain_marker h q I W G g : Rep (KE,[h],q,I) W G ->
+ (16*Z.of_nat q+24<=I+Z.of_nat h*p4 (S q))%Z -> 16*q+24<=g ->
+ let F:=(4*I+4-Z.of_nat g)%Z in
+ forall l n r, exists Y B j, Rep (KE,[h],S q,F) Y B /\
+   (12*Z.of_nat (S q)<=F+Z.of_N B+Z.of_nat h*p4 (S (S q)))%Z /\
+   cfgK KE [h] W l n ([S0]^^(N.to_nat G) *> mk6 *> [S0]^^g *> r) -[tm]->*
+    cfgK KE [h] Y l j ([S0]^^(N.to_nat B) *> r) /\
+   j+cl KE [h] Y+N.to_nat B=n+cl KE [h] W+N.to_nat G+6+g.
 Proof.
-  intros HS HL Hg W G HR l n r.
-  destruct (after_step s obj len KV [h] q F0 g2 HS W G HR l n r) as (W' & G' & n' & HR' & HG' & R1 & Q1).
-  destruct (death_V h q _ W' G' Hq HR' ltac:(lia) ltac:(lia) Hg l n' r) as (X & R2 & EX).
-  exists X. split; [eapply evstep_trans; [exact R1|exact R2]|lia].
+ intros H L A F l n r. set (a:=16*q+24) in *. set (b:=g-a).
+ assert (M:vmk (KE,[h],q,I) (N.of_nat a)=Some (KE,[h],S q,(4*I+4-Z.of_nat a)%Z)).
+ { unfold vmk,lval,a. rewrite nat_N_Z. cbn [lin3e82_word.hv].
+   destruct (bres I) as [|[|[|[|u]]]];
+     repeat match goal with |- context[(?x<=? ?y)%Z] => rewrite (proj2 (Z.leb_le x y) ltac:(lia)) end; reflexivity. }
+ pose proof (StepOKC_mk _ _ _ M) as Step. rewrite Nat2N.id in Step.
+ destruct (after_step _ _ _ _ _ _ _ b Step W G H l n r) as (Y & B & j & R & Size & Run & C).
+ replace (4*I+4-Z.of_nat a-Z.of_nat b)%Z with F in R by (unfold F,b;lia).
+ exists Y,B,j. split;[exact R|]. split.
+ - unfold F,b,a in *. rewrite !p4_eq in L |- *. rewrite (lin3e17_any.p4S (S q)).
+   replace (Z.of_nat h*(4*4^Z.of_nat (S q)))%Z with (4*(Z.of_nat h*4^Z.of_nat (S q)))%Z by ring. lia.
+ - split;[|cbn [clS] in C;unfold b in *;lia].
+   replace g with (a+b) by (unfold b;lia). rewrite zeros_add. exact Run.
 Qed.
-Theorem freeze_P_after k : k <> KV -> StepOKC s obj len (k, [], q, F0) ->
-  (12 * Z.of_nat q <= F0)%Z -> (0 <= gfrz q (F0 - Z.of_nat g2))%Z ->
-  forall W G, Rep s W G -> forall l K n r, exists Zc,
-    cfgS s W (ls l K) n ([S0]^^(N.to_nat G) *> obj ([S0]^^g2 *> r)) -[tm]->+
-    lin3w_wipe.CHr l K (repeat Tp Zc) (fzB (q - 1) (tc (kT k) *> [S0]^^(Z.to_nat (gfrz q (F0 - Z.of_nat g2))) *> r)) /\
-    (Z.of_nat Zc = Z.of_nat (n + clS s W + N.to_nat G + len) + F0 - 4 * Z.of_nat q - 4 - Z.of_nat (tlen (kT k)))%Z.
-Proof.
-  intros Hk HS HL Hg W G HR l K n r.
-  destruct (after_step s obj len k [] q F0 g2 HS W G HR (ls l K) n r) as (W' & G' & n' & HR' & HG' & R1 & Q1).
-  destruct (freeze_P k q _ W' G' Hk Hq HR' ltac:(lia) ltac:(lia) Hg l K n' r) as (Zc & R2 & EX).
-  exists Zc. split; [eapply evstep_progress_trans; [exact R1|exact R2]|lia].
-Qed.
-Theorem freeze_V_after : StepOKC s obj len (KV, [], q, F0) ->
-  (12 * Z.of_nat q <= F0)%Z -> (0 <= gfrz q (F0 - Z.of_nat g2))%Z ->
-  forall W G, Rep s W G -> forall l K n r, exists Zc,
-    cfgS s W (ls l K) n ([S0]^^(N.to_nat G) *> obj ([S0]^^g2 *> r)) -[tm]->+
-    lin3w_wipe.CHr l K (repeat Tp Zc) (lin3e52_even.fzV q ([S0]^^(Z.to_nat (gfrz q (F0 - Z.of_nat g2))) *> r)) /\
-    (Z.of_nat Zc = Z.of_nat (n + clS s W + N.to_nat G + len) + F0 - 4 * Z.of_nat q)%Z.
-Proof.
-  intros HS HL Hg W G HR l K n r.
-  destruct (after_step s obj len KV [] q F0 g2 HS W G HR (ls l K) n r) as (W' & G' & n' & HR' & HG' & R1 & Q1).
-  destruct (freeze_V q _ W' G' ltac:(lia) HR' ltac:(lia) ltac:(lia) Hg l K n' r) as (Zc & R2 & EX).
-  exists Zc. split; [eapply evstep_progress_trans; [exact R1|exact R2]|lia].
-Qed.
-Definition gback (h : nat) : nat := Z.to_nat (- (F0 - Z.of_nat g2 + Z.of_nat h * p4 (S q) + bk q h)).
-Theorem backoff_after k h : k <> KV -> StepOKC s obj len (k, [h], q, F0) ->
-  (12 * Z.of_nat q <= F0 + Z.of_nat h * p4 (S q))%Z -> (F0 - Z.of_nat g2 + Z.of_nat h * p4 (S q) + bk q h <= 0)%Z ->
-  forall W G, Rep s W G -> forall l n r, exists X,
-    cfgS s W l n ([S0]^^(N.to_nat G) *> obj ([S0]^^g2 *> r)) -[tm]->* cfgK k [0] (W0 (q - 1)) (ls l [2; X]) 2 ([S0]^^(gback h) *> r) /\
-    (Z.of_nat X = Z.of_nat (n + clS s W + N.to_nat G + len) + F0 + p4 (S q) - 4 * Z.of_nat q - 3 - Z.of_nat (tlen (kT k)))%Z /\
-    (X + 4) + 2 + cl k [0] (W0 (q - 1)) + gback h = n + clS s W + N.to_nat G + len + g2.
-Proof.
-  intros Hk HS HL HB W G HR l n r.
-  destruct (after_step s obj len k [h] q F0 g2 HS W G HR l n r) as (W' & G' & n' & HR' & HG' & R1 & Q1).
-  destruct (backoff k h q _ W' G' Hk Hq HR' ltac:(lia) ltac:(lia) HB) as (_ & F).
-  destruct (F l n' r) as (X & R2 & EX & QX).
-  exists X. split; [eapply evstep_trans; [exact R1|exact R2]|]. split; [lia|]. unfold gback. lia.
-Qed.
-End After.
 End lin3e136_ev.
 
 Module lin3e197_turn.
@@ -709,19 +453,14 @@ Proof.
     destruct t; [lia|eapply multistep_progress; exact R].
 Qed.
 Definition gap1 p := 6 * Lp (p-1).
-Definition shrink p G := Z.to_nat
-  (Z.of_nat (gap1 p) - 4*surplus p G - 4 - bk (S p) 1).
+Definition afterI p G := (p4 (S p) - Z.of_nat (gap1 p) + 4*surplus p G + 4)%Z.
+Definition shrink p G := Z.to_nat (Ew (W0 p) - afterI p G).
 Lemma base_scale p : p4 (S (S p)) = (4 * p4 (S p))%Z.
 Proof. rewrite !p4_eq, p4S. reflexivity. Qed.
-Lemma small_bk p : 1<=p -> (bk (S p) 1 + Ew (W0 p) = p4 (S p))%Z.
-Proof.
-  intro P. destruct (W0_facts p P) as (_ & _ & _ & _ & _ & E).
-  unfold bk,offh. replace (S p - 1) with p by lia. cbn [Nat.eqb]. lia.
-Qed.
 Definition permit p G :=
   2<=p /\ 4*Lp p <= G /\
   (16*Z.of_nat p + 24 <= surplus p G /\
-   4*surplus p G + 4 + bk (S p) 1 <= Z.of_nat (gap1 p))%Z.
+   afterI p G <= Ew (W0 p))%Z.
 Theorem one_descent p G : permit p G -> forall l r, exists X,
   launch p l G (mk6 *> [S0]^^(gap1 p) *> r) -[tm]->+
   launch p (ls l [2;X]) (shrink p G) r /\
@@ -730,63 +469,24 @@ Theorem one_descent p G : permit p G -> forall l r, exists X,
 Proof.
   intros (P & B & L & U) l r.
   destruct (cross p G ltac:(lia) B) as (HR & R).
-  set (a := 16*p+24). set (b := gap1 p - a).
-  assert (H : 12*S p <= b /\ a + b = gap1 p).
-  { unfold b,a. pose proof (small_bk p ltac:(lia)) as K.
-    destruct (W0_facts p ltac:(lia)) as (_&_&_&_&_&E). lia. }
-  set (I := (surplus p G - p4 (S p))%Z).
-  set (F := (4*I+4-Z.of_nat a)%Z).
-  set (s := (KE,[1],p,I)).
-  assert (M : vmk s (N.of_nat a) = Some (KE,[1],S p,F)).
-  { unfold vmk,s. cbv zeta. unfold F. rewrite nat_N_Z.
-    assert (J : (16*Z.of_nat p+24 <= lval [1%nat] p I)%Z).
-    { unfold lval,I. cbn [hv]. lia. }
-    destruct (bres I) as [|[|[|[|j]]]]; repeat rewrite Z.leb_le;
-      repeat match goal with |- context [Z.leb ?x ?y] =>
-        rewrite (proj2 (Z.leb_le x y) ltac:(unfold a; (clear - I J P;lia))) end; reflexivity. }
-  pose proof (StepOKC_mk _ _ _ M) as Y. rewrite Nat2N.id in Y.
-  pose proof (base_scale p) as Sc.
-  destruct (backoff_after s _ _ (S p) F b ltac:(lia) (proj1 H) KE 1 ltac:(discriminate) Y
-    ltac:(unfold F,I; lia) ltac:(unfold F,I; lia)
-    _ _ HR l (3*(Lp p-2)+2) r) as (X & T & _ & C).
-  assert (E : gback (S p) F b 1 = shrink p G).
-  { unfold gback,shrink,F,I. f_equal. clear - H P Sc a b;lia. }
-  rewrite Nat2N.id, E in T,C.
-  replace (S p-1) with p in T,C by lia.
-  exists X. split; [|unfold s in C; cbn [clS] in C; lia].
-  eapply progress_evstep_trans; [apply R|].
-  unfold launch. rewrite (proj1 (proj2 (proj2 (proj2 (W0_facts p ltac:(clear - P;lia)))))).
-  rewrite <- (proj2 H), (zeros_split a b). exact T.
+  set (I:=(surplus p G-p4 (S p))%Z).
+  set (F:=(4*I+4-Z.of_nat (gap1 p))%Z).
+  destruct (W0_facts p ltac:(lia)) as (_ & _ & _ & Code & _ & E).
+  unfold afterI in U. pose proof (base_scale p).
+  destruct (plain_marker 1 p I _ _ (gap1 p) HR ltac:(unfold I;lia) ltac:(lia)
+    l (3*(Lp p-2)+2) r) as (W & g & n & M & A & T & C).
+  assert (Price:(-(F+bk (S p))=Ew (W0 p)-afterI p G)%Z).
+  { unfold bk,F,I,afterI. replace (S p-1) with p by lia. lia. }
+  destruct (backoff KE 1 (S p) F W g ltac:(lia) M A ltac:(unfold afterI in Price;lia) l n r)
+    as (X & Run & _ & Cost).
+  rewrite Price in Run,Cost. replace (S p-1) with p in Run,Cost by lia.
+  exists X. split;[|unfold shrink;lia]. eapply progress_evstep_trans;[apply R|].
+  unfold launch. rewrite Code. rewrite Nat2N.id in T. exact (evstep_trans _ _ _ _ T Run).
 Qed.
 End lin3e197_turn.
 
-Module lin3e201_absorb.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3e15_psi lin3e17_any lin3e82_word lin3e90_dig lin3e107_frzv lin3e126_frz2 lin3e201_wake.
-Section Frz2.
-Variables (p' : nat) (Y : list rt).
-Hypothesis Hp : 2 <= p'.
-Hypothesis EY : Tp :: T1 :: Y = enc (phiO p' (2 * Lp p' - 2)).
-Variables N g : nat.
-Hypothesis HN : N + rl (Tp :: T1 :: Y) = 8 * Lp p' + 4 * p' + 9.
-Lemma wake_touch1 D K3 l n r : sweepE [3] (enc D) = End (stkL (0 :: K3)) ->
-  cfgR l n (enc (2 :: D)) (tc t1 *> rs (T1 :: Y) ([S1] *> [S0]^^(N + g) *> r)) -[tm]->+
-  cfgR l (3 + n) (enc (2 :: rev K3)) ([S0]^^(6 * Lp p' - 3) *> back1 p' g r).
-Proof. intro HS. apply (touch_walk _ _ _ _ _ _ HS). rewrite stkL_stk. exact (stack1 p' Y N g (1 :: rev K3) l (3 + n) r Hp EY HN ltac:(discriminate)). Qed.
-Theorem absorb1 h X : h <= 1 -> X <> [] -> (0 <= Ew X)%Z ->
-  (4 * (Z.of_nat (mk2 (2 * length X + 1) (length X)) + 1) + 32 * Z.of_nat (length X) + 46 <= 4 * Ew X + 16 * 4 ^ Z.of_nat (length X) * (1 - Z.of_nat h))%Z ->
-  4 * (mk2 (2 * length X + 1) (length X) + 1) + 32 * length X + 43 <= 6 * Lp p' ->
-  exists h' Z k c, h' <= 1 /\ okG Z /\ (1 <= idx Z)%N /\ length Z = S (length X) /\
-    (Eh [h'] Z + Z.of_nat c = 4 * (Eh [h] X - 2) + 2)%Z /\ c <= 4 * (mk2 (2 * length X + 1) (length X) + 1) + 32 * length X + 40 /\
-    forall l n r, cfgR l n (regP [h] X) (tc t1 *> [S0]^^2 *> fzV Y ([S1] *> [S0]^^(N + g) *> r)) -[tm]->*
-                  cfgR l (3 * k + n) (regP [h'] Z) (tc tE *> [S0]^^(6 * Lp p' - 3 - c) *> back1 p' g r).
-Proof.
- exact (frozen_t1_law_hdN 1 (le_n 1) (6 * Lp p') Y (fun r => [S1] *> [S0]^^(N + g) *> r) (fun r => back1 p' g r) (wake_touch1) h X).
-Qed.
-End Frz2.
-End lin3e201_absorb.
-
 Module lin3e608_balance.
-Import Individual62 lin3e105_tw lin3e107_cfold lin3e136_dv lin3e82_word lin3e15_psi lin3e17_any lin3e93_sweep.
+Import lin3s7_blk Individual62 lin3e105_tw lin3e107_cfold lin3e136_dv lin3e82_word lin3e15_psi lin3e17_any lin3e93_sweep.
 Local Open Scope nat_scope. Local Open Scope Z_scope.
 Lemma cancel_head h W P :
  okG W -> length W=P -> (h<=1)%nat -> (2<=P)%nat ->

@@ -2,9 +2,9 @@
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From L3 Require Import b2_to_s3_walk d0_to_e18_cycle d18_to_d26_hand d25_to_e24_law_p1 e0_to_e0_fastphi e107_to_e472_return e108_to_xv8_fall
- e111_conv_to_int e111_to_e111_item e134_to_i06_rear e15_to_e17_bval e17_to_e54_endl e33_to_e108_tow e35_to_e702_origin e37_to_e127_toti
+ e111_conv_to_int e134_to_i06_rear e15_to_e17_bval e17_to_e54_endl e33_to_e108_tow e35_to_e702_origin e37_to_e127_toti
  e83_to_e105_model e89_to_e493_accept e89_to_e701_range.
-From L3 Require lin3e123_chk lin3e707_cost.
+From L3 Require lin3e707_cost.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 
@@ -46,34 +46,9 @@ Qed.
 End lin3e707_token.
 
 Module lin3e707_train.
-Import lin3e105_skel lin3e123_tg lin3e0_fastphi lin3e35_kap lin3e35_hcr lin3e707_guard lin3e707_cost lin3e707_token lin3e93_sweep.
+Import lin3e105_skel lin3e123_tg lin3e0_fastphi lin3e35_kap lin3e35_hcr lin3e707_cost lin3e707_token lin3e93_sweep.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
 Definition ceiling k := (4*P0K k+16)^2.
-Definition snug k := safeFold (p4 (PK k)).
-Lemma broad_read k j h q b s g :
- 3<=k -> 64<=q<=ceiling k -> j<>KV -> snug k j h q b s ->
- broad k g -> exists d,vmk s g=Some d /\ snug k j h (S q) (rN g) d.
-Proof.
- intros K (Q & U) J F (L & H).
- destruct (large_scale k K) as (A & B & C).
- apply safe_marker with (b:=b);try assumption;try lia.
- pose proof (small_cost (P0K k) q ltac:(lia) U).
- unfold mkGc. destruct j,b as [|[|[|[|[|b]]]]];lia.
-Qed.
-Theorem broad_train k j h gs g :
- 3<=k -> j<>KV -> Forall (broad k) gs -> broad k g ->
- forall q b s,64<=q -> q+length gs+1<=ceiling k ->
- snug k j h q b s ->
- exists d,vtrain s (gs++[g])=Some d /\ snug k j h (q+length gs+1) (rN g) d.
-Proof.
- intros K J L G. induction L as [|x xs X L IH];intros q b s Q U F;cbn [length] in *.
- - destruct (broad_read k j h q b s _ K ltac:(lia) J F G) as (d & E & D).
-   exists d. cbn [app vtrain]. rewrite E. replace (q+0+1) with (S q) by lia. auto.
- - destruct (broad_read k j h q b s _ K ltac:(lia) J F X) as (d & E & D).
-   cbn [app vtrain]. rewrite E.
-   replace (q+S (length xs)+1) with (S q+length xs+1) by lia.
-   exact (IH (S q) _ _ ltac:(lia) ltac:(lia) D).
-Qed.
 Lemma six_bound p P : p<=P ->
  (4<=Z.of_N (6*LpF p)<=64*p4 P)%Z.
 Proof.
@@ -86,30 +61,17 @@ Qed.
 End lin3e707_train.
 
 Module lin3e331_unit.
-Import lin3b1_jump lin3b2_rle lin3d25_train lin3e20_zone lin3e0_fastphi lin3e108_l1 lin3e24_law lin3e51_vseg lin3e51_sweepv lin3e111_item lin3e123_chk
+Import lin3b1_jump lin3b2_rle lin3d25_train lin3e20_zone lin3e0_fastphi lin3e108_l1 lin3e24_law lin3e51_sweepv
  lin3e17_val lin3e12_ret lin3d31_child lin3e9_inv.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
 Lemma markers gs r : trailR gs r = trainR (map N.to_nat gs) r.
 Proof. induction gs; [reflexivity|]. cbn [trailR map trainR]. rewrite IHgs. reflexivity. Qed.
-Definition unit_segs p := [SD 1 (p-1); SD 0 1].
-Lemma unit_expand p : 1<=p -> expand (unit_segs p)=dtsN p.
-Proof.
- intros H. rewrite dtsN_dseg. destruct p as [|p]; [lia|].
- unfold unit_segs. replace (S p-1) with p by lia. cbn [expand exps]. rewrite app_nil_r.
- clear H. induction p as [|p IH]; [reflexivity|].
- cbn [dsegN app] in IH |- *. rewrite IH. reflexivity.
-Qed.
-Lemma explicit_gaps gs : expand (map SG gs) = gs.
-Proof. induction gs; [reflexivity|]. cbn [map expand exps app]. now rewrite IHgs. Qed.
-Lemma combined a b : expand (a++b)=expand a++expand b.
-Proof. induction a; [reflexivity|]. cbn [app expand]. now rewrite IHa,app_assoc. Qed.
-Definition packA gs p g := KA (map SG gs ++ unit_segs p) g.
 Lemma packed_unit gs p g R : 1<=p ->
  trailR gs (den (runsA p (Some g) R) 0inf) =
- itemsV [XO (toS (packA gs p g))] (den R 0inf).
+ objsV [OA (gs++dtsN p) g] (den R 0inf).
 Proof.
- intro H. unfold packA,runsA. cbn [itemsV toS objsV].
- rewrite markers,trRuns_den,endRuns_den,combined,explicit_gaps,unit_expand by exact H.
+ intro H. unfold runsA. cbn [objsV].
+ rewrite markers,trRuns_den,endRuns_den by exact H.
  rewrite map_app,lin3d31_child.trainR_app. now rewrite dts_train by exact H.
 Qed.
 Definition fast_lean (k j:nat) (t:N) :=
@@ -242,7 +204,7 @@ Proof.
  assert (D:15*Yq k (i+2) j<4*2^pK k).
  { destruct (Z_le_gt_dec (4*2^pK k) (15*Yq k (i+2) j));[|lia].
    pose proof (proj2 (full_Y k K (i+2) j J ltac:(unfold expZ,expOK in *;lia)) l). lia. }
- rewrite (Yq_i2 k K i j E) in D.
+ rewrite (lin3e105_model.Yq_shift k i j E) in D.
  pose proof (A_big k K) as (P & _).
  pose proof (proj2 (band_Y k K i j J E) ltac:(lia)) as Y.
  pose proof (proj2 (cross_Y k K i j J E) ltac:(lia)) as X.

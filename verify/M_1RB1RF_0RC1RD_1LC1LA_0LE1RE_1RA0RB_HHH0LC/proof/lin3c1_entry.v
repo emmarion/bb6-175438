@@ -47,13 +47,9 @@ Lemma rndc_V cin w : let '(w', c, e) := rndc cin w in
 Proof.
   induction w as [|x w IH].
   - cbn. destruct cin; reflexivity.
-  - assert (Hgen : x <> pBp -> rndc cin (x :: w) =
-                   ((if snd (fst (rndc cin w)) then pinc (pre x) else pre x) :: fst (fst (rndc cin w)),
-                    cy x, snd (rndc cin w)))
-      by (intro Hx; destruct x; try congruence; cbn [rndc]; destruct (rndc cin w) as [[? ?] ?]; reflexivity).
-    destruct (ps_eq_dec x pBp) as [->|Hx].
+  - destruct (ps_eq_dec x pBp) as [->|Hx].
     + cbn [rndc Vz length baseZ]. lia.
-    + rewrite (Hgen Hx). pose proof (rndc_len cin w) as HL.
+    + rewrite rndc_cons by exact Hx. pose proof (rndc_len cin w) as HL.
       destruct (rndc cin w) as [[w' c] e]. cbn [fst snd] in *.
       cbn [Vz length]. rewrite HL, IH, Lp_S_Z.
       destruct x; try congruence; destruct c; cbn [pre pinc cy baseZ]; lia.
@@ -220,11 +216,13 @@ Proof.
   intro Hn. destruct (entry_after w n Hn) as (rho & Hr & HE). exists rho. split; [exact Hr|]. split; [exact HE|].
   rewrite <- (Vz_blk _ _ Hr), <- HE. apply iterw_V.
 Qed.
-Lemma no_carry_iff w : (Z.of_nat (length w) <= Vz w)%Z -> ccount (length w) w = 0.
+Lemma entry_no_carry w n : length w <= n -> (Z.of_nat n <= Vz w)%Z ->
+  ccount n w = 0 /\ iterw n w = blk (length w) (Z.to_nat (Vz w - Z.of_nat n)).
 Proof.
-  intro HV. destruct (entry_exact w (length w) (le_n _)) as (rho & Hr & _ & HZ).
-  destruct (ccount (length w) w) as [|c] eqn:Ec; [reflexivity|].
-  exfalso. rewrite Nat2Z.inj_succ in HZ. nia.
+  intros Hn HV. destruct (entry_exact w n Hn) as (rho & Hr & HE & HZ).
+  destruct (ccount n w) as [|c].
+  - split; [reflexivity|]. rewrite HE. f_equal. lia.
+  - rewrite Nat2Z.inj_succ in HZ. nia.
 Qed.
 Lemma round_plain H w T : Forall (fun x => x <= 1) H -> T = tE \/ T = t1 ->
   exists c, roundT (enc (2 :: H ++ dg w ++ [0])) T = Some (enc (addLast (cr w) (2 :: H) ++ dg (r1 w) ++ [0]), T, c).
@@ -233,11 +231,6 @@ Proof.
 Qed.
 Lemma addLast_1 c h : addLast c [2; h] = [2; (if c then 1 else 0) + h].
 Proof. destruct c; reflexivity. Qed.
-Lemma iterC_S k X T : iterC (S k) X T =
-  match roundT X T with
-  | Some (Y, T', c) => match iterC k Y T' with Some (Z, T'', u) => Some (Z, T'', c + u) | None => None end
-  | None => None end.
-Proof. reflexivity. Qed.
 Theorem iter_odd T : T = tE \/ T = t1 -> forall k w h, h + ccount k w <= 1 ->
   exists u, iterC k (enc (2 :: h :: dg w ++ [0])) T = Some (enc (2 :: (h + ccount k w) :: dg (iterw k w) ++ [0]), T, u).
 Proof.
@@ -261,17 +254,9 @@ Proof.
   destruct (round_plain [1] (iterw k w) T ltac:(repeat constructor) HT) as [c Hc].
   change (2 :: [1] ++ dg (iterw k w) ++ [0]) with (2 :: 1 :: dg (iterw k w) ++ [0]) in Hc.
   rewrite Hcr, addLast_1 in Hc. cbn [app] in Hc.
-  assert (Hsplit : forall k X T Z T' u Y T'' c, iterC k X T = Some (Z, T', u) -> roundT Z T' = Some (Y, T'', c) ->
-            iterC (S k) X T = Some (Y, T'', u + c)).
-  { clear. induction k as [|k IH]; intros X T Z T' u Y T'' c H1 H2.
-    - cbn in H1. inversion H1; subst. cbn [iterC]. rewrite H2. rewrite Nat.add_0_r. reflexivity.
-    - rewrite iterC_S in H1. rewrite (iterC_S (S k)). destruct (roundT X T) as [[[X1 T1'] c1]|]; [|discriminate].
-      destruct (iterC k X1 T1') as [[[Z1 T2] u1]|] eqn:E1; [|discriminate]. inversion H1; subst.
-      rewrite (IH _ _ _ _ _ _ _ _ E1 H2). f_equal. f_equal. lia. }
-  exists (u + c). apply (Hsplit _ _ _ _ _ _ _ _ _ Hu Hc).
+  exists (u + c). replace (S k) with (k + 1) at 1 by lia.
+  eapply iterC_add; [exact Hu|apply iterC_one; exact Hc].
 Qed.
-Lemma phiO_hw P s : phiO P s = 2 :: fst (phiVO_hw P s) ++ dg (snd (phiVO_hw P s)) ++ [0].
-Proof. unfold phiO, phiVO_hw. destruct (s =? 0); [|destruct (s <=? Lp P)]; reflexivity. Qed.
 Theorem odd_target w h : h <= 1 -> (h = 0 \/ (Z.of_nat (length w) <= Vz w)%Z) ->
   h + ccount (length w) w <= 1 /\
   exists s, 1 <= s <= 2 * Lp (length w) /\
@@ -284,34 +269,17 @@ Proof.
     - destruct (Nat.eq_dec P 0) as [E|E]; [rewrite E; cbn; lia|].
       pose proof (carries_le1 w ltac:(unfold P in *; lia)) as H1. fold P in H1.
       pose proof (ccount_mono P (P + 2) w ltac:(lia)). lia.
-    - pose proof (no_carry_iff w HV) as H1. fold P in H1. lia. }
+    - destruct (entry_no_carry w _ (le_n _) HV) as [H1 _]. fold P in H1. lia. }
   split; [exact Hcc|].
   destruct (entry_exact w P (le_n _)) as (rho & Hr & HE & HZ). fold P in Hr, HE, HZ.
-  destruct (Nat.eq_dec (h + ccount P w) 1) as [E1|E1].
-  - exists (S rho). split; [lia|]. split.
-    + rewrite Nat2Z.inj_succ, HZ. assert (Z.of_nat (ccount P w) = 1 - Z.of_nat h)%Z by lia. nia.
-    + unfold phiVO_hw. replace (S rho =? 0) with false by reflexivity.
-      replace (S rho <=? Lp P) with true by (symmetry; apply Nat.leb_le; lia). cbn [fst snd].
-      rewrite E1, HE. do 3 f_equal. lia.
-  - exists (S rho + Lp P). split; [lia|]. split.
-    + assert (h = 0 /\ ccount P w = 0) as [-> Ec0] by lia. rewrite Ec0 in HZ. lia.
-    + unfold phiVO_hw. replace (S rho + Lp P =? 0) with false by reflexivity.
-      replace (S rho + Lp P <=? Lp P) with false by (symmetry; apply Nat.leb_gt; lia). cbn [fst snd].
-      replace (h + ccount P w) with 0 by lia. rewrite HE. do 3 f_equal. lia.
+  exists (sof P (h + ccount P w) rho). rewrite HE, odd_codes by lia.
+  split; [unfold sof; destruct (_ =? 0); lia|]. split; [|reflexivity].
+  unfold sof. destruct (Nat.eqb_spec (h + ccount P w) 0); nia.
 Qed.
 Lemma after_gadget l W T Y T' c r : roundT (Tp :: T1 :: W) T = Some (Y, T', c) ->
   CBr l [3] W (tc T *> [S0]^^c *> r) -[tm]->* CHr l [] Y (tc T' *> r).
 Proof.
-  intro H. cbn [roundT] in H.
-  destruct (sweepE [3] W) as [K W' | K |] eqn:Hs; [| |discriminate].
-  - destruct (walk K W') as [Y'|] eqn:Hw; [|discriminate]. inversion H; subst.
-    destruct (sweepE_turn W [3] K W' l (tc T' *> [S0]^^0 *> r) Hs) as [H1 H2].
-    eapply evstep_trans; [exact H1|]. apply (walk_soundr _ _ _ _ _ Hw H2).
-  - destruct (endT K T) as [[[[K' W'] T''] c']|] eqn:He; [|discriminate].
-    destruct (walk K' W') as [Y'|] eqn:Hw; [|discriminate]. inversion H; subst.
-    eapply evstep_trans; [apply (sweepE_end W [3] K _ _ Hs)|].
-    destruct (endT_sound _ _ _ _ _ _ l r He) as [H1 H2].
-    eapply evstep_trans; [exact H1|]. apply (walk_soundr _ _ _ _ _ Hw H2).
+  intro H. exact (proj1 (rest_sound [3] W T Y T' c l r H)).
 Qed.
 Theorem shedT_sound l0 n Y Y' T T' c r : roundT (Tp :: T1 :: Y) T = Some (Y', T', c) ->
   cfgR l0 n (T1 :: T0 :: T1 :: Y) (tc T *> [S0]^^c *> r) -[tm]->+

@@ -1,60 +1,48 @@
-From L3 Require Import d0_to_e18_cycle e206_to_e482_bill e221_to_e308_gate e225_to_e226_exit e237_to_xx0_contact e27_to_e38_up e37_to_e127_toti
- e39_to_w48_pow e494_to_h10_route e495_to_e498_short e508_to_e510_size e89_to_e493_accept e9_to_e16_pi.
-From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require Import lin3e9_inv lin3e27_geo.
-From Coq Require Import List Arith Lia NArith ZArith Bool.
-From L3 Require lin3e93_sweep.
-Import lin3e92_crossz lin3e508_dist lin3e238_range lin3e39_inst lin3e516_order lin3e93_sweep.
-Local Open Scope nat_scope.
-From Coq Require Import Znumtheory Zpow_facts.
-Import ListNotations.
+From Coq Require Import Arith ZArith Lia Znumtheory Zpow_facts.
+From L3 Require Import e39_to_w48_pow lin3e9_inv lin3e27_geo lin3e35_kap e37_to_e127_toti.
+Import lin3e39_inst lin3e504_age lin3e38_k2.
 Local Open Scope Z_scope.
-Unset Lia Cache.
-Unset Nia Cache.
-Local Opaque lam3.
-Lemma factor_odd a : odd_at 0 (weight3*(10+(lam2-1)*lift3 a)).
+Unset Lia Cache. Unset Nia Cache.
+
+(* Measure x from the fixed residue cT.  The multiplier l-1 is odd,
+   so scaled mass and scaled distance give equivalent congruences. *)
+Lemma centered ka i h a x y : (3<=ka)%nat -> (2*S h<=PbK ka)%nat ->
+ let l:=lamT i in let k:=kapT ka i in
+ ((mZ h | a*vL l k x+(l-1)*y) <-> (mZ h | a*(x-cT ka i)+y)).
 Proof.
- apply odd_unit.
- - exists ((weight3-1)/2). reflexivity.
- - unfold lift3. set (z:=20406767589488497980346791654850573).
-   set (l:=lam2-1).
-   exists ((10+l*z-1)/2+l*weight3*(182732400497555046890463549491728778925113917440000*a^3-
-     20896530011330347792631814939585029120*a^2-4779283425571622499648064*a+546539307002)).
-   change ((10+l*z-1)/2) with 697068788529319010665602195669713459748306942. change (p4 0) with 1. unfold l,z,lam2,slope3. ring.
+ intros K H l k. set (c:=cT ka i).
+ assert (D:(mZ h | a*(k+(l-1)*c))).
+ { apply Z.divide_mul_r,Z.mod_divide;[pose proof (mZ_pos h);lia|exact (res_tower ka h i K H)]. }
+ replace (a*vL l k x+(l-1)*y) with (a*(k+(l-1)*c)+(l-1)*(a*(x-c)+y)) by (unfold vL;ring).
+ split.
+ - intro B. apply (Gauss _ (l-1));[exact (Z.divide_add_cancel_r _ _ _ D B)|].
+   apply rel_prime_sym,rel_prime_Zpower_r;[lia|].
+   destruct (lin3e579_speed.lam_four i) as [q E]. unfold l. rewrite E.
+   apply bezout_rel_prime. apply (Bezout_intro _ _ _ (-1) q). ring.
+ - intro B. apply Z.divide_add_r;[exact D|apply Z.divide_mul_r;exact B].
 Qed.
-Lemma odd_width n x w : odd_at n x -> ((p4 w | x) <-> (w<=n)%nat).
+Lemma tower_class ka i h x : (3<=ka)%nat -> (2*S h<=PbK ka)%nat ->
+ ((mZ h | vL (lamT i) (kapT ka i) x) <-> x mod mZ h=cT ka i mod mZ h).
 Proof.
- intros [z ->]. split.
- - intros [b E]. destruct (le_dec w n) as [W|W];[exact W|].
-   replace w with (S (n+(w-S n)))%nat in E by lia.
-   rewrite quad_step,quad_plus in E.
-   assert (1+2*z=b*4*p4 (w-S n)).
-   { apply (Z.mul_reg_l _ _ (p4 n));[pose proof (quad_pos n);lia|].
-     rewrite E. ring. }
-   lia.
- - intro H. replace n with (w+(n-w))%nat by lia.
-   rewrite quad_plus. exists (p4 (n-w)*(1+2*z)). ring.
+ intros K H. pose proof (centered ka i h 1 x 0 K H) as E. cbv zeta in E.
+ rewrite Z.mul_0_r,!Z.add_0_r,!Z.mul_1_l in E. rewrite E. split.
+ - intros [q Q]. replace x with (cT ka i+q*mZ h) by lia. apply Z_mod_plus_full.
+ - intro C. apply Z.mod_divide;[pose proof (mZ_pos h);lia|].
+   rewrite Zminus_mod,C,Z.sub_diag. apply Zmod_0_l.
 Qed.
-Lemma class_divides j l k c x :
- (k+(l-1)*c) mod mZ j=0 -> rel_prime 4 (15*(l-1)) ->
- (x mod mZ j=c mod mZ j <-> (mZ j | 15*vL l k x)).
+Lemma root_class ka x : (3<=ka)%nat ->
+ ((mZ (ka+5) | vL lam2 (kap2K ka) x) <-> x mod mZ (ka+5)=c2K ka).
 Proof.
- intros C O. pose proof (mZ_pos j) as M.
- apply Z.mod_divide in C;[|lia].
- assert (R:15*vL l k x=15*(k+(l-1)*c)+15*(l-1)*(x-c)) by (unfold vL;ring).
- rewrite R. split.
- - intro E. apply Z.divide_add_r;[apply Z.divide_mul_r;exact C|].
-   apply Z.divide_mul_r. exists (x/mZ j-c/mZ j).
-   pose proof (Z.div_mod x (mZ j) ltac:(lia)). pose proof (Z.div_mod c (mZ j) ltac:(lia)).
-   rewrite Z.mul_sub_distr_r. lia.
- - intro E.
-   apply div_mod_eq;[exact M| |apply Z.mod_mod;lia].
-   replace (x-c mod mZ j) with (x-c+c/mZ j*mZ j) by (pose proof (Z.div_mod c (mZ j) ltac:(lia));lia).
-   apply Z.divide_add_r;[|apply Z.divide_mul_r;apply Z.divide_refl].
-   apply (Gauss _ (15*(l-1))).
-   + replace (15*(l-1)*(x-c)) with (15*(k+(l-1)*c)+15*(l-1)*(x-c)-15*(k+(l-1)*c)) by ring.
-     apply Z.divide_sub_r;[exact E|apply Z.divide_mul_r;exact C].
-   + apply rel_prime_sym. unfold mZ. apply rel_prime_Zpower_r;[lia|apply rel_prime_sym;exact O].
+ intro K. apply (tower_class ka 0 _ _ K).
+ unfold PbK,P0K,lK. pose proof (lin3e35_kap.LpN_lin (ka-1)). lia.
 Qed.
-Lemma multiplier_coprime : rel_prime 4 (15*(lam3-1)).
-Proof. apply Zgcd_1_rel_prime. reflexivity. Qed.
+Lemma aged_class ka j x :
+ (3<=ka)%nat ->
+ (aged ka j x mod mZ (ka+5)=c2K ka <-> x mod mZ (ka+5)=c2K ka).
+Proof.
+ intro K. rewrite <-!root_class,aged_mass by exact K. split.
+ - intro D. apply (Gauss _ (muL lam2^Z.of_nat j));[exact D|].
+   apply rel_prime_Zpower_r;[lia|]. apply rel_prime_sym,rel_prime_Zpower_r;[lia|].
+   apply Zgcd_1_rel_prime. reflexivity.
+ - apply Z.divide_mul_r.
+Qed.

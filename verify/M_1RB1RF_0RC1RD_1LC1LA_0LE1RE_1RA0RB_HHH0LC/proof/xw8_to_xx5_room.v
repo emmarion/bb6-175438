@@ -13,12 +13,13 @@ Local Open Scope nat_scope.
 Module lin3xw8_fold.
 (* The two sides have the same tape after the first blank. On the top
    rung that blank is X itself. Lower down it is the first ordinary gap. *)
-Import lin3t_round lin3e82_tok lin3r_rules lin3b1_jump lin3e51_wakef lin3e107_cfold lin3e98_frz0 lin3e93_sweep lin3v07_zero lin3w58_life lin3w58_desc
+Import lin3t_round lin3r_rules lin3b1_jump lin3e51_wakef lin3e107_cfold lin3e98_frz0 lin3e93_sweep lin3v07_zero lin3w58_life lin3w58_desc
  lin3xt6_core lin3xs8_lad lin3xs8_ladfold lin3xw2_touch lin3xw2_tail lin3xw2_fold lin3xw2_room lin3e51_vbf lin3e126_foldz.
 Definition firstGap top w (e:N) : N :=
   if Nat.eqb w top then (3*e+20)%N else (6*LpN top)%N.
 Definition lastGap p w (e:N) : N := (6*LpN (p+1)-8*LpN w-2*e-20)%N.
-Definition firstB (b:bool) := if b then wakeK else vfst.
+Import lin3e131_frzt1 lin3e131_tgw.
+Definition firstB (b:bool) s z a := prepared (if b then FromEven else FromE) 0 (N.to_nat z) s a.
 
 (* The cost of the older word cancels, leaving the cells of the
    descent and the last marker. This estimate applies on both sides. *)
@@ -29,10 +30,7 @@ Lemma rung_cells p w i e g1 g ms :
   tailC ms w (bnE w+lastGap p w e) (p+1) g + 16*lfst w (N.to_nat e) i + 1000.
 Proof.
   intros W Hw (_ & B) F.
-  assert (C:forall u x, length (fzBL u x)=fzcl u+x+6).
-  { intros. unfold fzBL. rewrite !length_app,flat_len,!lpow_length,fzcl_eq.
-    cbn [length rl rtl]. lia. }
-  unfold tailC. rewrite (word_cells (p+1) _ ltac:(lia)), !C.
+  unfold tailC. rewrite (word_cells (p+1) _ ltac:(lia)), !frozen_cells.
   pose proof (frz_room0 w) as H. rewrite <- fzcl_eq in H.
   pose proof (grow_i w Hw i) as L. pose proof (lin3e51_blife.Lp_ge (w+i)) as T.
   unfold lastGap,bnE. rewrite !LpN_eq. unfold E in F.
@@ -43,7 +41,7 @@ Lemma rung_first b s p w g1 g2 a :
   let top := topB b p in let i:=top-w in
   let e := (g1+8*LpN w-needB b p)%N in let g:=(g2-bnE (p+1))%N in
   let ms := rung_marks w i (3*e+20) in let Y:=(bnE w+lastGap p w e)%N in
-  holdsB b p w g1 -> (bnE (p+1)<=g2)%N -> firstB b s (firstGap top w e)=Some a ->
+  holdsB b p w g1 -> (bnE (p+1)<=g2)%N -> firstB b s (firstGap top w e) a ->
   lin3f79_base.First s (ladO p g1 g2) (ladL p g1 g2)
     (tailO ms w Y (p+1) g) (tailC ms w Y (p+1) g) a.
 Proof.
@@ -67,16 +65,17 @@ Proof.
   assert (LO:ladL p g1 g2=length Mo) by (unfold ladL,Mo;rewrite length_app;reflexivity).
   assert (Cost:length Mo <= length Mb + 16*N.to_nat (firstGap top w e)+1000).
   { rewrite EX,LB. unfold Mo. rewrite length_app,G2. exact (rung_cells _ _ _ _ _ _ _ W Hw B F). }
-  rewrite LO, <-LB. destruct b.
+  rewrite LO, <-LB. refine (impact_first _ _ _ _ _ _ _ _ _ HV EO EM Cost _).
+  intros d _ J0. assert (d=0) by (unfold lin3e105_skel.bokP in J0;lia). subst d.
+  destruct b.
   - destruct (fzr_split p ltac:(lia)) as (A & EA & EF).
-    refine (wakeK_first s _ A (fun r=>[S0]^^(N.to_nat g1) *> fzB (p+1) ([S0]^^(N.to_nat g2) *> r))
-      _ _ Mo Mb a EO EM _ _ Cost HV).
+    exists A,(fun r=>[S0]^^(N.to_nat g1) *> fzB (p+1) ([S0]^^(N.to_nat g2) *> r)). split.
     + intro r. unfold ladO,fzB,lin3e107_frzv.fzV. rewrite EF. reflexivity.
     + intros D K l n r HS. rewrite EX, <-EB, G2.
       refine (touchK w (p+1) _ _ i A Hw B ltac:(lia) _ _ _ D K l n r HS).
       * rewrite T. exact EA.
       * rewrite fzcl_eq,EF in F. cbn [rl rtl] in F |- *. unfold top,topB in T. lia.
-  - refine (vfst_first s _ _ _ Mo Mb a EO EM _ Cost HV).
+  - apply touch_0.
     intros D K l n r HS. rewrite EX, <-EB. unfold ladO. rewrite G2.
     refine (touchL w (p+1) _ _ i (fzr p) Hw B ltac:(lia) _ _ _ D K l n r HS).
     + rewrite T. apply fzr_eq.
@@ -115,21 +114,7 @@ Proof.
   split; [|unfold R,lastGap,rN;lia].
   unfold R,lastGap. rewrite !LpN_eq in *. lia.
 Qed.
-(* With incoming residue zero the outgoing residue is just the
-   first gap modulo four. *)
-Lemma first_kR r X x q s room :
-  (1<=r)%Z -> (64<=X)%Z -> 64<=q -> (BQ q<=Z.of_N room)%Z ->
-  (Z.of_N room+40<=32*X)%Z -> margin r X KE x q 0 s ->
-  exists a,vfst s room=Some a /\ margin r X KE (1-x) (q+x) (rN room) a.
-Proof.
-  intros R A Q L U F.
-  assert (C:forall Iv, bokP 0 (bres Iv) -> bokP (rN room) (bres (-2*Iv-Z.of_N room))).
-  { intros Iv H. unfold bokP,bres,rN in *. lia. }
-  destruct (contact_margin r X x q 0 s room _ R A Q L U F C) as (a & E & M).
-  exists a. split; [|exact M]. destruct s as [[[k Hd] y] Iv].
-  destruct F as [(_ & _ & _ & J) _]. assert (B:bres Iv=0) by (unfold bokP in J;lia).
-  unfold vfst. rewrite B. exact E.
-Qed.
+Import lin3e131_frzt1 lin3e131_tgw lin3e734_hold.
 (* Reading the final marker consumes residue 1 or 2. Its own residue is
    irrelevant because the next frozen word accepts all four. *)
 Local Transparent vtrain.
@@ -162,7 +147,7 @@ Theorem tail_wordR r P w h q c a X0 i R Pw g :
   (BQ (q+i+h+w)<=Z.of_N R<=64*p4 P)%Z -> (rN R=0 \/ rN R=2) ->
   (BQ (q+i+h+w+2+Pw)<=Z.of_N g<=64*p4 P)%Z ->
   margin r (p4 P) KE h q c a ->
-  exists t,vtl a (rung_marks w i X0) w (bnE w+R) Pw g=Some t /\
+  exists t,lin3f79_base.StepOKL a (tailO (rung_marks w i X0) w (bnE w+R) Pw g) (tailC (rung_marks w i X0) w (bnE w+R) Pw g) t /\
     margin r (p4 P) KV (1-h) (q+i+h+w+Pw+5) (rN g) t.
 Proof.
   intros R0 L W WI PW Q C SX B1 S2 B3 R4 B5 H. pose proof (big_price _ L) as X.
@@ -181,7 +166,7 @@ Proof.
     ltac:(lia) ltac:(lia) ltac:(destruct R4 as [->| ->];cbn [mkGc];lia) Hu) as (v & Ev & Hv).
   destruct (end_false_k r _ (1-h) (q+i+h+w+2+Pw) v g R0 X ltac:(lia) B5 Hv) as (t & Et & Ht).
   exists t. split.
-  - unfold vtl. rewrite Eb,Eu,Ev. exact Et.
+  - exact (tail_read _ _ _ _ _ _ _ _ _ _ Eb Eu Ev Et).
   - replace (q+i+h+w+Pw+5) with (q+i+h+w+2+Pw+3) by lia. exact Ht.
 Qed.
 
@@ -192,17 +177,21 @@ Lemma enter_rung (b:bool) r X x q s top w e :
   (1<=r)%Z -> (64<=X)%Z -> 64<=q ->
   (BQ q<=Z.of_N z)%Z -> (Z.of_N z+40<=32*X)%Z ->
   (if b then margin r X K1 (1-x) q 0 s else margin r X KE x q 0 s) ->
-  exists a c, firstB b s z=Some a /\ (1<=top-w -> c=1 \/ c=2) /\
+  exists a c, firstB b s z a /\ (1<=top-w -> c=1 \/ c=2) /\
     margin r X KE (1-x) (q+(if b then 1 else x)) c a.
 Proof.
   intros z R A Q L U H.
   assert (D:1<=top-w -> z=(6*LpN top)%N).
   { intro W. unfold z,firstGap. rewrite (proj2 (Nat.eqb_neq w top) ltac:(lia)). reflexivity. }
   destruct b.
-  - destruct (wake_margin r X _ q 0 s z R A Q L U (or_introl eq_refl) H) as (a & E & M).
+  - destruct (contact_margin r X FromEven (1-x) q 0 s (N.to_nat z) (rN (z+3)) R A Q H
+      ltac:(lia) ltac:(cbn [sourceK isV];lia) ltac:(unfold contactResidue,bokP,bres,rN,contactValue;cbn [accepts];intuition lia))
+      as (a & E & M).
     exists a,(rN (z+3)). rewrite Nat.add_1_r. split;[exact E|]. split;[|exact M].
-    intro W. rewrite (D W). left. apply wake_six.
-  - destruct (first_kR r X x q s z R A Q L U H) as (a & E & M).
+    intro W. rewrite (D W). left. unfold rN. rewrite N.Div0.add_mod,N.Div0.mul_mod,LpN_m4. reflexivity.
+  - destruct (contact_margin r X FromE x q 0 s (N.to_nat z) (rN z) R A Q H
+      ltac:(lia) ltac:(cbn [sourceK isV];lia) ltac:(unfold contactResidue,bokP,bres,rN,contactValue;cbn [accepts];intuition lia))
+      as (a & E & M).
     exists a,(rN z). split;[exact E|]. split;[|exact M].
     intro W. rewrite (D W). right. unfold rN. rewrite N.Div0.mul_mod,LpN_m4. reflexivity.
 Qed.
@@ -245,7 +234,7 @@ Proof.
     as (t & Et & Mt).
   exists t. split.
   - exact (lin3f79_base.first_join _ _ _ _ _ _ _ (rung_first _ _ _ _ _ _ _ CB CG Ea)
-      (vtl_okL _ _ _ _ _ _ _ Et)).
+      Et).
   - rewrite J1 in Mt. replace (1-(1-x)) with x in Mt by lia.
     replace (q+p+(if b then 1-x else 1)+(p+1)+5) with (q+2*p+6+(if b then 1-x else 1)) in Mt by lia.
     exact Mt.
@@ -337,7 +326,7 @@ Lemma need_form ka b : 3<=ka -> let X:=(4^Z.of_nat (PK ka))%Z in let top:=topB b
 Proof.
  intros K X top. destruct (lin3e707_token.large_scale ka K) as (Big & B1 & B2).
  assert (Nd:(8*Z.of_N (LpN top)-5*Z.of_nat (2*PK ka+2)-12<=Z.of_N (needB b (2*PK ka+2))<=8*Z.of_N (LpN top)+1)%Z).
- { destruct (lin3w58_band.fzcl_m4 (2*PK ka+2) ltac:(lia)) as (z & Ez & Bz).
+ { pose proof (lin3xw2_room.frozen_width (2*PK ka+2) ltac:(lia)).
    pose proof (lin3xw2_room.need_cells b (2*PK ka+2) ltac:(lia)). unfold top. rewrite LpN_eq. lia. }
  exists (Z.of_N (needB b (2*PK ka+2))-8*Z.of_N (LpN top))%Z. split;[lia|]. split;[|lia].
  pose proof (lin3e17_law.LpN_Z top) as Lz. unfold top,topB,lin3xw2_room.unitB,X in *. destruct b.

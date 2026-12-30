@@ -25,14 +25,9 @@ Definition extraC (c f:bool) := if c then 0 else if f then 1 else 0.
 Definition endC (c:bool) mg P (tight:bool) y e := if tight then margin mg (p4 P) KV (if c then 1 else 0) (S y) 3 e else regC c mg P false y 3 e.
 Definition tightC (d:ldat) (r:Z) u m :=
  let h:=wideMarker d r u in if Z.leb (tollL (dP d)) (valueAt d r u h) then Nat.eqb h m else Nat.eqb (S h) m.
-(* A positive marker is paid for by the ordinary row estimate. At marker
-   zero the fee can instead be bounded directly at this date. *)
-Definition feeReady d r u :=
- let h:=wideMarker d r u in let P:=dP d in let x:=valueAt d r u h in
- 0<h \/ forall y,y<=limit P -> (tollL P<=x)%Z -> endBounds P y (Z.to_N (x-tollL P)).
 Definition rowGuards (d:ldat) (r:Z) u m t := forall a,a<t ->
  let v:=u+a in let z:=savedCount d r u m a in let h:=wideMarker d r v in
- feeReady d r v /\ canKeep d r v z /\ pricesFit d r v z /\
+ lin3f27_link.feeBound d r v /\ canKeep d r v z /\ pricesFit d r v z /\
  ((h+2<=z \/ (h<z /\ (tollL (dP d)<=valueAt d r v h)%Z)) \/ (a=0 /\ (h<z \/ (h=z /\ (tollL (dP d)<=valueAt d r v h)%Z)))).
 Lemma tight_no d r u m : let h:=wideMarker d r u in h+2<=m \/ (h<m /\ (tollL (dP d)<=valueAt d r u h)%Z) -> tightC d r u m=false.
 Proof. intros h H. unfold tightC. fold h. destruct (Z.leb_spec (tollL (dP d)) (valueAt d r u h));apply Nat.eqb_neq;lia. Qed.
@@ -111,7 +106,7 @@ Hypothesis Hmid:midR d r u0.
 Hypothesis Hend:endR d r u0.
 Theorem row_read f b u m q s :
  let h:=wideMarker d r u in let P:=dP d in
- u0<=u -> feeReady d r u -> canKeep d r u m -> pricesFit d r u m ->
+ u0<=u -> lin3f27_link.feeBound d r u -> canKeep d r u m -> pricesFit d r u m ->
  64<=q -> q+P+4+(m-h)<=limit P -> regC c mg P f q b s ->
  exists obj len e,Sweep s obj len e /\ endC c mg P (negb f && tightC d r u m) (q+P+3+(m-h)+extraC c f) e /\
   forall B,den (putRear d r u m B) 0inf=obj (den B 0inf).
@@ -119,7 +114,7 @@ Proof.
  intros h P U Fee (_ & Fit & F & X & _) G Q V A.
  refine (visit_read f b u m q s Hreg Fit G Q V _
    (fun _=>conj Hlined (conj F (conj X (conj (fun y K=>Hmid u y K U) (fun y=>Hend u y U))))) A).
- destruct Fee as [H|H];[apply (Hpaid u _ U H)|apply H];fold P;lia.
+ apply (Hpaid u _ U Fee);fold P;lia.
 Qed.
 Theorem row_rewind u m t : let P:=dP d in
  u0<=u -> rowGuards d r u m t -> forall f w b s,64<=w -> w+t*(P+3)+m+1+extraC c f<=limit P+savedCount d r u m t -> regC c mg P f w b s ->

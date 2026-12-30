@@ -22,6 +22,11 @@ Fixpoint sD (w : list ps) : N := match w with [] => 0 | x :: v => dlt x + sD v e
 Fixpoint cellsW (w : list ps) : N := match w with [] => 0 | x :: v => ccl x + cellsW v end.
 Fixpoint fzl (w : list ps) : bool := match w with [] => true | [_] => true | x :: v => nfz x && fzl v end.
 Definition NF (w : list ps) : Prop := Forall (fun x => nfz x = true) w.
+Lemma dg_le1 w : NF w -> Forall (fun d => (d <= 1)%nat) (dg w).
+Proof.
+  induction 1 as [|x w Hx Hw IH]; [constructor|]. cbn [dg]. apply Forall_app. split; [|exact IH].
+  destruct x; cbn in Hx; try discriminate; repeat constructor; lia.
+Qed.
 Lemma LpN_pos m : 1 <= LpN m.
 Proof. induction m; cbn [LpN]; lia. Qed.
 Lemma LpN_S m : LpN (S m) = 4 * LpN m + 1.
@@ -35,57 +40,181 @@ Ltac ncases := repeat match goal with
   | |- context [N.eqb ?a ?b] => destruct (N.eqb_spec a b); try lia
   | |- context [N.leb ?a ?b] => destruct (N.leb_spec a b); try lia
   end.
-Theorem okW_blk w : okW w -> valW w < LpN (length w) /\ blkN (length w) (valW w) = w.
-Proof.
-  induction w as [|x v IH]; cbn [okW valW length]; intro H.
-  - split; [cbn; lia | reflexivity].
-  - destruct H as [Hv Hx]. destruct (IH Hv) as [Hlt Hb].
-    set (m := length v) in *. rewrite LpN_S. pose proof (LpN_pos m).
-    destruct x; cbn [offp] in *.
-    + split; [lia|]. cbn [blkN]. fold m. ncases. f_equal.
-      transitivity (blkN m (valW v)); [f_equal; lia | exact Hb].
-    + split; [lia|]. cbn [blkN]. fold m. ncases. f_equal.
-      transitivity (blkN m (valW v)); [f_equal; lia | exact Hb].
-    + subst v. cbn [length valW] in *. subst m. cbn. split; [lia|reflexivity].
-    + split; [lia|]. cbn [blkN]. fold m. ncases. f_equal.
-      transitivity (blkN m (valW v)); [f_equal; lia | exact Hb].
-    + split; [lia|]. cbn [blkN]. fold m. ncases. f_equal.
-      transitivity (blkN m (valW v)); [f_equal; lia | exact Hb].
-    + subst v. cbn [length valW] in *. subst m. cbn. split; [lia|reflexivity].
-Qed.
 Lemma fzl_cons x v : nfz x = true -> fzl (x :: v) = fzl v.
 Proof. intro H. destruct v as [|y v]; [reflexivity|]. cbn [fzl]. rewrite H. reflexivity. Qed.
+
+(* In a decoded word a marked digit points to the last index of its
+   suffix. It contributes that index to valW, so subtract it once. *)
+Fixpoint fex (w : list ps) : N :=
+  match w with [] => 0 | x :: v => (if nfz x then 0 else LpN (length v) - 1) + fex v end.
+Definition idx (w : list ps) : N := valW w - fex w.
+Fixpoint okG (w : list ps) : Prop :=
+  match w with
+  | [] => True
+  | x :: v => okG v /\ match x with
+                       | pDp | pBp => idx v + 1 = LpN (length v)
+                       | pA => idx v + 2 <= LpN (length v)
+                       | _ => True
+                       end
+  end.
+
+Lemma decode_block P : forall rho, rho < LpN P ->
+  okG (blkN P rho) /\ valW (blkN P rho) = rho + fex (blkN P rho).
+Proof.
+  induction P as [|m IH]; intros rho Hr; [cbn in *; split; [exact I|lia]|].
+  rewrite LpN_S in Hr. pose proof (LpN_pos m).
+  rewrite blkN_x. cbv zeta. ncases.
+  all: match goal with |- okG (_ :: blkN _ ?r) /\ _ =>
+    destruct (IH r ltac:(lia)) as [G V] end.
+  all: cbn [okG valW fex offp nfz]; unfold idx; rewrite ?blkN_length;
+    split; [split; [exact G|first [exact I|lia]]|lia].
+Qed.
+Corollary blk_okG P rho : rho < LpN P -> okG (blkN P rho).
+Proof. intro H. exact (proj1 (decode_block P rho H)). Qed.
+Corollary valW_blkN P rho : rho < LpN P -> valW (blkN P rho) = rho + fex (blkN P rho).
+Proof. intro H. exact (proj2 (decode_block P rho H)). Qed.
+Corollary idx_blkN P rho : rho < LpN P -> idx (blkN P rho) = rho.
+Proof. intro H. unfold idx. rewrite (valW_blkN P rho H). lia. Qed.
+Theorem okG_blk w : okG w -> fex w <= valW w /\ idx w < LpN (length w) /\ blkN (length w) (idx w) = w.
+Proof.
+  induction w as [|x v IH]; cbn [okG]; intro H.
+  - cbn. split; [lia|]. split; [lia|reflexivity].
+  - destruct H as [Hv Hx]. destruct (IH Hv) as (Hf & Hlt & Hb).
+    set (m := length v) in *.
+    assert (Ei : idx (x :: v) = offp x (LpN m) + idx v - (if nfz x then 0 else LpN m - 1)).
+    { unfold idx in *. cbn [valW fex]. fold m. lia. }
+    assert (Ef : fex (x :: v) <= valW (x :: v)).
+    { cbn [valW fex]. fold m. unfold idx in *. destruct x; cbn [nfz offp]; lia. }
+    split; [exact Ef|]. cbn [length]. fold m. rewrite LpN_S.
+    pose proof (lin3e0_fastphi.blkN_x m (idx (x :: v))) as E. cbv zeta in E. rewrite E. clear E.
+    rewrite Ei. clear Ei Ef.
+    destruct x; cbn [offp nfz] in *; split; try lia.
+    all: ncases; f_equal; transitivity (blkN m (idx v)); [f_equal; lia|exact Hb].
+Qed.
+
+(* Ordinary words allow a mark only in the final position. *)
+Lemma fex_okW w : okW w -> fex w = 0.
+Proof.
+  induction w as [|x v IH]; [reflexivity|]. cbn [okW fex]. intros [Hv Hx]. rewrite (IH Hv).
+  destruct x; cbn [nfz]; try reflexivity; subst v; reflexivity.
+Qed.
+Lemma idx_okW w : okW w -> idx w = valW w.
+Proof. intro H. unfold idx. rewrite (fex_okW w H). lia. Qed.
+Theorem okW_okG w : okW w -> okG w.
+Proof.
+  induction w as [|x v IH]; [exact (fun _ => I)|]. cbn [okW okG]. intros [Hv Hx]. split; [exact (IH Hv)|].
+  rewrite (idx_okW v Hv). destruct x; try exact I; try exact Hx; subst v; reflexivity.
+Qed.
+Lemma okW_fzl w : okW w -> fzl w = true.
+Proof.
+  induction w as [|x v IH]; [reflexivity|]. intros [H D].
+  destruct x; try (rewrite fzl_cons by reflexivity; exact (IH H)); subst v; reflexivity.
+Qed.
+Lemma okG_fzl w : okG w -> fzl w = true -> okW w.
+Proof.
+  induction w as [|x v IH]; [intros; exact I|]. intros [G D] H.
+  assert (Hv : fzl v = true) by (destruct v; [reflexivity|apply andb_prop in H; tauto]).
+  specialize (IH G Hv). split; [exact IH|]. rewrite (idx_okW v IH) in D.
+  destruct x; try exact I; try exact D; destruct v; try reflexivity; discriminate.
+Qed.
+Theorem okW_blk w : okW w -> valW w < LpN (length w) /\ blkN (length w) (valW w) = w.
+Proof.
+  intro H. destruct (okG_blk w (okW_okG w H)) as (_ & B & E).
+  rewrite (idx_okW w H) in B, E. exact (conj B E).
+Qed.
 Theorem blk_okW P : forall rho, rho < LpN P -> fzl (blkN P rho) = true ->
   okW (blkN P rho) /\ valW (blkN P rho) = rho.
 Proof.
-  induction P as [|m IH]; intros rho Hr Hf.
-  - cbn in Hr. cbn. split; [exact I | lia].
-  - rewrite LpN_S in Hr.
-    cbn [blkN] in Hf |- *.
-    destruct (N.eqb_spec rho 0) as [E0|E0].
-    +  destruct m as [|m].
-      * cbn. subst. split; [split; [exact I | reflexivity] | reflexivity].
-      * exfalso. destruct (blkN (S m) (LpN (S m) - 1)) eqn:E;
-          [pose proof (blkN_length (S m) (LpN (S m) - 1)) as HL; rewrite E in HL; discriminate|].
-        cbn in Hf. discriminate.
-    + destruct (N.leb_spec rho (LpN m)).
-      * rewrite fzl_cons in Hf by reflexivity. destruct (IH (rho - 1) ltac:(lia) Hf) as [J1 J2].
-        cbn [okW valW offp]. try rewrite blkN_length; rewrite J2. split; [split; [exact J1 | exact I] | lia].
-      * destruct (N.leb_spec rho (2 * LpN m)).
-        -- rewrite fzl_cons in Hf by reflexivity. destruct (IH (rho - LpN m - 1) ltac:(lia) Hf) as [J1 J2].
-           cbn [okW valW offp]. try rewrite blkN_length; rewrite J2. split; [split; [exact J1 | exact I] | lia].
-        -- destruct (N.eqb_spec rho (2 * LpN m + 1)).
-           ++ destruct m as [|m].
-              ** cbn. subst. cbn. split; [split; [exact I | reflexivity] | reflexivity].
-              ** exfalso. destruct (blkN (S m) (LpN (S m) - 1)) eqn:E;
-                   [pose proof (blkN_length (S m) (LpN (S m) - 1)) as HL; rewrite E in HL; discriminate|].
-                 cbn in Hf. discriminate.
-           ++ destruct (N.leb_spec rho (3 * LpN m + 1)).
-              ** rewrite fzl_cons in Hf by reflexivity. destruct (IH (rho - 2 * LpN m - 2) ltac:(lia) Hf) as [J1 J2].
-                 cbn [okW valW offp]. try rewrite blkN_length; rewrite J2. split; [split; [exact J1 | exact I] | lia].
-              ** rewrite fzl_cons in Hf by reflexivity. destruct (IH (rho - 3 * LpN m - 2) ltac:(lia) Hf) as [J1 J2].
-                 cbn [okW valW offp]. try rewrite blkN_length; rewrite J2. split; [split; [exact J1 | lia] | lia].
+  intros rho H F. pose proof (okG_fzl _ (blk_okG P rho H) F) as W.
+  split; [exact W|]. rewrite <- (idx_okW _ W). exact (idx_blkN P rho H).
 Qed.
+
+(* The checker returns the scale and the slack below its last index.
+   A leading mark requires zero slack. Ordinary words use the very
+   same test with the extra restriction on the position of the mark. *)
+Lemma Some_pair (a b c d : N) : Some (a, b) = Some (c, d) -> c = a /\ d = b.
+Proof. intro H. injection H as E1 E2. split; symmetry; assumption. Qed.
+Definition okG1 (x : ps) (r : option (N * N)) : option (N * N) :=
+  match r with
+  | None => None
+  | Some (l, sl) =>
+    match x with
+    | pDp => if sl =? 0 then Some (4 * l + 1, 4 * l) else None
+    | pBp => if sl =? 0 then Some (4 * l + 1, 2 * l - 1) else None
+    | lin3k_phi.pA => if 1 <=? sl then Some (4 * l + 1, sl - 1) else None
+    | pD => Some (4 * l + 1, sl + 3 * l)
+    | pC => Some (4 * l + 1, sl + 2 * l)
+    | pB => Some (4 * l + 1, sl + l - 1)
+    end
+  end.
+Fixpoint okGS (w : list ps) : option (N * N) := match w with [] => Some (1, 0) | x :: v => okG1 x (okGS v) end.
+Lemma okGS_ok w : forall l sl, okGS w = Some (l, sl) ->
+  okG w /\ fex w <= valW w /\ l = LpN (length w) /\ idx w + sl + 1 = l.
+Proof.
+  induction w as [|x v IH]; intros l sl H.
+  - cbn in H. injection H as <- <-. cbn. repeat split; lia.
+  - cbn [okGS] in H. destruct (okGS v) as [[l0 s0]|]; [|discriminate].
+    destruct (IH l0 s0 eq_refl) as (Hv & Hf & El & Es). clear IH.
+    pose proof (LpN_pos (length v)) as Hp. rewrite <- El in Hp.
+    assert (EL : LpN (length (x :: v)) = 4 * l0 + 1) by (cbn [length]; rewrite LpN_S, <- El; reflexivity).
+    rewrite EL. unfold idx in *.
+    destruct x; cbn [okG1] in H.
+    all: try match type of H with
+      | context [1 <=? ?s] => destruct (N.leb_spec 1 s); [|discriminate]
+      | context [?s =? 0] => destruct (N.eqb_spec s 0); [|discriminate]
+      end.
+    all: apply Some_pair in H as [-> ->].
+    all: cbn [okG fex valW nfz offp]; try rewrite <- El; unfold idx;
+      repeat split; try assumption; lia.
+Qed.
+Lemma okGS_complete w : okG w -> exists l sl, okGS w = Some (l, sl).
+Proof.
+  induction w as [|x v IH]; intro H; [exists 1%N, 0%N; reflexivity|].
+  cbn [okG] in H. destruct H as [Hv Hx]. destruct (IH Hv) as (l0 & s0 & E).
+  destruct (okGS_ok v l0 s0 E) as (_ & _ & El & Es). cbn [okGS]. rewrite E. unfold okG1.
+  destruct x; try eauto.
+  - destruct (N.leb_spec 1 s0); [eauto|lia].
+  - destruct (N.eqb_spec s0 0); [eauto|lia].
+  - destruct (N.eqb_spec s0 0); [eauto|lia].
+Qed.
+(* Only A can reduce the slack of an ordinary prefix. Its count is
+   bounded by both the prefix length and one third of its digit cost. *)
+Fixpoint countA (w : list ps) : N :=
+  match w with [] => 0 | pA :: v => 1 + countA v | _ :: v => countA v end.
+Lemma countA_bounds u : countA u <= N.of_nat (length u) /\ 3 * countA u <= sD u.
+Proof. induction u as [|x u IH]; [split; reflexivity|]. destruct x; cbn [length countA sD dlt]; lia. Qed.
+Lemma okGS_ext u : NF u -> forall v l sl, okGS v = Some (l, sl) -> countA u <= sl ->
+  exists l' sl', okGS (u ++ v) = Some (l', sl') /\ sl <= sl' + countA u.
+Proof.
+  induction 1 as [|x u Hx Hu IH]; intros v l sl Hv H.
+  - exists l, sl. split; [exact Hv|]. cbn. lia.
+  - destruct (IH v l sl Hv ltac:(destruct x; cbn [countA] in H; lia)) as (m & s & E & S).
+    cbn [app okGS]. rewrite E. destruct x; try discriminate; cbn [okG1 countA] in *.
+    + destruct (N.leb_spec 1 s); [|lia]. eexists _, _. split; [reflexivity|lia].
+    + pose proof (okGS_ok _ _ _ E) as (_ & _ & _ & L). eexists _, _. split; [reflexivity|lia].
+    + eexists _, _. split; [reflexivity|lia].
+    + eexists _, _. split; [reflexivity|lia].
+Qed.
+Lemma okGS_ext_okG u v l sl : NF u -> okGS v = Some (l, sl) -> N.of_nat (length u) <= sl -> okG (u ++ v).
+Proof.
+  intros Hu Hv Hl. pose proof (countA_bounds u).
+  destruct (okGS_ext u Hu v l sl Hv ltac:(lia)) as (l' & sl' & E & _). exact (proj1 (okGS_ok _ _ _ E)).
+Qed.
+
+Lemma fzl_app_NF u v : NF u -> fzl (u ++ v) = fzl v.
+Proof. induction 1; [reflexivity|]. cbn [app]. rewrite fzl_cons by assumption. assumption. Qed.
+
+Lemma okGS_len w l s : okGS w = Some (l, s) -> l = LpN (length w).
+Proof. intro H. exact (proj1 (proj2 (proj2 (okGS_ok w l s H)))). Qed.
+Lemma okGS_A v l s : okGS v = Some (l, s) -> 1 <= s -> okGS (pA :: v) = Some (4 * l + 1, s - 1).
+Proof. intros H Hs. cbn [okGS]. rewrite H. cbn [okG1]. now rewrite (proj2 (N.leb_le _ _) Hs). Qed.
+Lemma okGS_D v l s : okGS v = Some (l, s) -> okGS (pD :: v) = Some (4 * l + 1, s + 3 * l).
+Proof. intro H. cbn [okGS]. rewrite H. reflexivity. Qed.
+Lemma fzl_NF w : NF w -> fzl w = true.
+Proof. intro F. rewrite <- (app_nil_r w). exact (fzl_app_NF w [] F). Qed.
+Lemma okGS_plain w l s : NF w -> okGS w = Some (l, s) -> okW w.
+Proof. intros F H. exact (okG_fzl w (proj1 (okGS_ok _ _ _ H)) (fzl_NF _ F)). Qed.
+
 Lemma off3 x m : 3 * offp x (LpN m) = tdg x * 4 ^ N.of_nat (S m) + dlt x.
 Proof. pose proof (LpN_q m). destruct x; cbn [offp tdg dlt]; lia. Qed.
 Theorem T_rel w : 3 * valW w = Tv w + sD w.
@@ -109,11 +238,33 @@ Proof.
   replace (N.of_nat (S (length u + length w))) with (N.of_nat (S (length u)) + N.of_nat (length w)) by lia.
   rewrite N.pow_add_r. ring.
 Qed.
+(* A run contributes its digit times the difference of its two place
+   values, divided by three.  Keep the equation free of subtraction. *)
+Lemma Tv_rep x k t :
+  3 * Tv (repeat x k ++ t) + tdg x * 4 ^ N.of_nat (S (length t)) =
+  tdg x * 4 ^ N.of_nat (S (k + length t)) + 3 * Tv t.
+Proof.
+  induction k as [|k IH]; [cbn [repeat app Nat.add]; lia|].
+  cbn [repeat app Tv Nat.add]. rewrite length_app, repeat_length.
+  rewrite (pow4_S (S (k + length t))). lia.
+Qed.
+Lemma Tv_runA k t :
+  Tv (repeat pA k ++ t) + 4 ^ N.of_nat (S (length t)) =
+  4 ^ N.of_nat (S (k + length t)) + Tv t.
+Proof. pose proof (Tv_rep pA k t) as H. cbn [tdg] in H. lia. Qed.
+Lemma Tv_runD k t : Tv (repeat pD k ++ t) = Tv t.
+Proof. induction k; [reflexivity|assumption]. Qed.
+Lemma NF_rep x k : nfz x = true -> NF (repeat x k).
+Proof. intro H. apply Forall_forall. intros y Hy. apply repeat_spec in Hy. now subst. Qed.
+Lemma NF_repA k : NF (repeat pA k).
+Proof. apply NF_rep. reflexivity. Qed.
 Lemma Tv_div4 w : exists k, Tv w = 4 * k.
 Proof.
   induction w as [|x v [k IH]]; [exists 0; reflexivity|]. cbn [Tv]. rewrite pow4_S, IH.
   exists (tdg x * 4 ^ N.of_nat (length v) + k). ring.
 Qed.
+Lemma Tv_mod4 w : Tv w mod 4 = 0.
+Proof. destruct (Tv_div4 w) as [k ->]. rewrite N.mul_comm. apply N.Div0.mod_mul. Qed.
 Theorem Tv_digit u x v : (Tv (u ++ x :: v) / 4 ^ N.of_nat (S (length v))) mod 4 = tdg x.
 Proof.
   rewrite Tv_app. cbn [Tv length].
@@ -174,17 +325,6 @@ Proof.
     rewrite length_app. cbn [length]. rewrite Nat.add_1_r.
     pose proof (offp_shift x (length w) Hx). lia.
 Qed.
-Theorem snoc_ok w y : okW w -> NF w -> (y = pDp \/ y = pD \/ y = pC) -> okW (w ++ [y]).
-Proof.
-  induction w as [|x w IH]; intros Hok Hn Hy.
-  - cbn. split; [exact I|]. destruct Hy as [->|[->| ->]]; [reflexivity|exact I|exact I].
-  - inversion Hn as [|? ? Hx Hw]; subst. destruct Hok as [Hok Hc].
-    cbn [app okW]. split; [exact (IH Hok Hw Hy)|].
-    destruct x; cbn in Hx; try discriminate; try exact I.
-    rewrite length_app. cbn [length]. rewrite Nat.add_1_r, LpN_S.
-    pose proof (val_snoc w y Hw).
-    assert (offp y 1 <= 2) by (destruct Hy as [->|[->| ->]]; cbn; lia). lia.
-Qed.
 Definition dec (x : ps) : ps := match x with pA => pC | pB => pD | y => y end.
 Definition inc (x : ps) : ps := match x with pDp => pD | pD => pC | y => y end.
 Lemma val_last v y y' : valW (v ++ [y']) + offp y 1 = valW (v ++ [y]) + offp y' 1.
@@ -204,26 +344,13 @@ Proof. destruct x; cbn; try lia. congruence. Qed.
 Theorem okW_crit2 u v : NF u -> okW v ->
   Tv v + sD (u ++ v) + 7 <= 4 ^ N.of_nat (S (length v)) -> okW (u ++ v).
 Proof.
-  intros Hn Hok.
-  induction u as [|y u IH]; intro Hs; [exact Hok|].
-  inversion Hn as [|? ? Hy Hn']; subst.
-  cbn [app okW]. split.
-  - apply IH; [exact Hn'|]. pose proof (sD_suffix [y] (u ++ v)). cbn [app] in *. lia.
-  - destruct y; try exact I; cbn in Hy; try discriminate.
-    pose proof (T_rel (u ++ v)) as ET.
-    rewrite Tv_app in ET.
-    rewrite pow4_S in Hs.
-    set (A := 4 ^ N.of_nat (length v)) in *.
-    set (B := 4 ^ N.of_nat (S (length u))).
-    pose proof (Tv_bnd u) as Hu. fold B in Hu.
-    pose proof (sD_suffix [pA] (u ++ v)) as Hs2. cbn [app sD dlt] in Hs, Hs2.
-    pose proof (LpN_q (length (u ++ v))) as HL.
-    rewrite length_app in HL.
-    replace (N.of_nat (S (length u + length v))) with (N.of_nat (S (length u)) + N.of_nat (length v)) in HL by lia.
-    rewrite N.pow_add_r in HL. fold A B in HL.
-    rewrite length_app.
-    assert (A * Tv u + 4 * A <= B * A) by nia.
-    lia.
+  intros F O B. rewrite sD_app in B.
+  destruct (okGS_complete _ (okW_okG _ O)) as (l & s & E).
+  destruct (okGS_ok _ _ _ E) as (_ & _ & L & S). rewrite (idx_okW _ O) in S.
+  pose proof (T_rel v). pose proof (LpN_q (length v)). pose proof (countA_bounds u).
+  destruct (okGS_ext u F v l s E ltac:(lia)) as (m & t & M & _).
+  apply okG_fzl; [exact (proj1 (okGS_ok _ _ _ M))|].
+  rewrite fzl_app_NF by exact F. exact (okW_fzl _ O).
 Qed.
 Theorem okW_crit u z r : NF u -> okW (z :: r) -> z <> pA ->
   sD (u ++ z :: r) + 7 <= 4 ^ N.of_nat (S (length r)) -> okW (u ++ z :: r).
@@ -310,3 +437,95 @@ Proof.
     - rewrite length_skipn. lia. }
   rewrite firstn_skipn in Ev. rewrite Ev. symmetry. apply firstn_skipn.
 Qed.
+
+Lemma okW_okb w : okW w -> okb w = true.
+Proof.
+  induction w as [|x v IH]; intro H; [reflexivity|]. destruct H as [H1 H2]. cbn [okb]. rewrite (IH H1).
+  destruct x; try reflexivity; try (subst v; reflexivity). apply N.leb_le. exact H2.
+Qed.
+
+(* In a run accepted by gdb, every A consumes one unit already
+   contributed by its neighbours on the right. Thus prepending the
+   run preserves the slack of any suffix, including a marked one. *)
+Definition fundsA (v : list ps) :=
+  match v with pD :: _ | pC :: _ | pB :: _ :: _ => true | _ => false end.
+Fixpoint gdb (w : list ps) : bool :=
+  match w with
+  | [] => true
+  | x :: v => gdb v && match x with
+                       | pD | pC | pB => true
+                       | pA => fundsA v
+                       | _ => false
+                       end
+  end.
+Lemma gdb_prefix u t l s : gdb u = true -> okGS t = Some (l, s) ->
+  exists m r, okGS (u ++ t) = Some (m, r) /\ s + (if fundsA u then 1 else 0) <= r.
+Proof.
+  intros G E. induction u as [|x u IH].
+  - exists l, s. split; [exact E|]. cbn [fundsA]. lia.
+  - apply andb_prop in G as [U X]. destruct (IH U) as (m & r & F & R).
+    pose proof (okGS_len _ _ _ F) as L. pose proof (LpN_pos (length (u ++ t))).
+    assert (B : s <= r) by (destruct (fundsA u); lia).
+    cbn [app okGS]. rewrite F. destruct x; try discriminate; cbn [okG1 fundsA].
+    + rewrite X in R. rewrite (proj2 (N.leb_le 1 r) ltac:(lia)). eexists _, _. split; [reflexivity|lia].
+    + eexists _, _. split; [reflexivity|]. destruct u; [lia|]. cbn [app length] in L. rewrite LpN_S in L. pose proof (LpN_pos (length (u ++ t))). lia.
+    + eexists _, _. split; [reflexivity|lia].
+    + eexists _, _. split; [reflexivity|lia].
+Qed.
+Lemma gdb_ok w : gdb w = true -> NF w /\ okW w /\ okb w = true.
+Proof.
+  intro G. assert (F : NF w).
+  { induction w as [|x w IH]; [constructor|]. apply andb_prop in G as [H X].
+    constructor; [destruct x; try discriminate; reflexivity|exact (IH H)]. }
+  destruct (gdb_prefix w [] 1 0 G eq_refl) as (m & s & E & _). rewrite app_nil_r in E.
+  pose proof (okGS_plain _ _ _ F E) as W. exact (conj F (conj W (okW_okb _ W))).
+Qed.
+Lemma gdb_cons x v : (x = pD \/ x = pC \/ x = pB) -> gdb v = true -> gdb (x :: v) = true.
+Proof. intros [->|[->| ->]] H; cbn [gdb]; rewrite H; reflexivity. Qed.
+Lemma gdb_repeat x n v : (x = pD \/ x = pC \/ x = pB) -> gdb v = true -> gdb (repeat x n ++ v) = true.
+Proof. intros X G. induction n as [|n IH]; [exact G|apply gdb_cons; assumption]. Qed.
+
+(* A suffix can be replaced if both its scale and its slack increase.
+   Each unmarked digit acts monotonically on that pair. A failed
+   suffix gives no obligation, since no prefix can repair it. *)
+Definition slack_le (o p : option (N * N)) :=
+  match o,p with
+  | None,_ => True
+  | Some (l,s),Some (m,t) => l <= m /\ s <= t
+  | _,_ => False
+  end.
+Lemma slack_digit x o p : nfz x = true -> slack_le o p ->
+  slack_le (okG1 x o) (okG1 x p).
+Proof.
+  intros X H. destruct o as [[l s]|], p as [[m t]|]; try exact I; try contradiction.
+  destruct H. destruct x; try discriminate; cbn [okG1 slack_le]; try (split; lia).
+  destruct (N.leb_spec 1 s), (N.leb_spec 1 t); cbn [slack_le]; auto; lia.
+Qed.
+Lemma slack_prefix u v w : NF u -> slack_le (okGS v) (okGS w) ->
+  slack_le (okGS (u ++ v)) (okGS (u ++ w)).
+Proof.
+  intros F M. induction F as [|x u X U IH]; [exact M|].
+  exact (slack_digit x _ _ X IH).
+Qed.
+Lemma okG_swap u v w : NF u -> okG (u ++ v) ->
+  slack_le (okGS v) (okGS w) -> okG (u ++ w).
+Proof.
+  intros F O M. destruct (okGS_complete _ O) as (l & s & E).
+  pose proof (slack_prefix _ _ _ F M) as H. rewrite E in H.
+  destruct (okGS (u ++ w)) as [[m t]|] eqn:B; [exact (proj1 (okGS_ok _ _ _ B))|contradiction].
+Qed.
+Lemma okW_swap u v w : NF u -> okW (u ++ v) ->
+  slack_le (okGS v) (okGS w) -> fzl w = true -> okW (u ++ w).
+Proof.
+  intros F O M W. apply okG_fzl; [exact (okG_swap _ _ _ F (okW_okG _ O) M)|].
+  rewrite fzl_app_NF by exact F. exact W.
+Qed.
+Theorem snoc_ok w y : okW w -> NF w -> (y = pDp \/ y = pD \/ y = pC) -> okW (w ++ [y]).
+Proof.
+  intros O F Y. apply (okW_swap w [] _ F); [rewrite app_nil_r; exact O| |reflexivity].
+  destruct Y as [->|[->| ->]]; split; try reflexivity; discriminate.
+Qed.
+Lemma fex_app u v : NF u -> fex (u ++ v) = fex v.
+Proof. induction 1 as [|x u Hx _ IH]; [reflexivity|]. cbn [app fex]. rewrite Hx, IH. lia. Qed.
+Lemma valW_app_ge u v : valW v <= valW (u ++ v).
+Proof. induction u as [|x u IH]; [cbn; lia|]. cbn [app valW]. lia. Qed.

@@ -8,11 +8,7 @@ Unset Lia Cache.
 Unset Nia Cache.
 Local Opaque P0K.
 
-(* Express both ends of the rear traversal in level coordinates. *)
-Lemma sweep_length n : lin3e456_mar.sweep_size (S n)=3*P0K (level n)+10.
-Proof.
- pose proof (next_qE n). unfold lin3e456_mar.sweep_size,lin3e196_train.shortP,lin3e196_num.sizeC. lia.
-Qed.
+(* Pay for the rear traversal in level coordinates. *)
 Lemma paid_rear m u : 2*P0K (level m)+28<=u -> paidEnd m u.
 Proof.
  intro L. refine (Z.le_trans _ _ _ (credit_limit m) _). apply compare_p4. lia.

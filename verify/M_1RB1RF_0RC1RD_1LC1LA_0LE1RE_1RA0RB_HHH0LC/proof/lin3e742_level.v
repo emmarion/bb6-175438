@@ -1,10 +1,10 @@
-From L3 Require Import d27_to_d36_late e112_to_e216_room e206_to_e618_low e25_to_e67_next e56_to_e84_odd e63_to_e72_lev e742_to_e742_ceiling
+From L3 Require Import d27_to_d36_late e112_to_e216_room e206_to_e618_low e25_to_e67_next e56_to_e84_odd e63_to_e72_lev
  e74_to_e96_ind.
 From L3 Require lin3e76_gap.
 From Coq Require Import Arith Lia ZArith NArith.
 From L3 Require lin3e221_loop lin3e35_kap lin3e93_sweep.
 Import lin3e56_memo lin3e72_ind lin3e84_seq lin3e72_join lin3e69_seq lin3e206_toll lin3e221_loop lin3e35_kap lin3e472_cost lin3e742_upper
- lin3e742_ceiling lin3e93_sweep.
+ lin3e93_sweep.
 Local Open Scope Z_scope.
 Unset Lia Cache.
 Unset Nia Cache.
@@ -19,6 +19,19 @@ Proof.
 Qed.
 Lemma next_qE n : lin3e112_cls.qE (S n)=(2*P0K (level n)+5)%nat.
 Proof. rewrite level_price,lp_S. lia. Qed.
+
+Local Lemma power_cap p q t a j :
+ 0<=p -> 0<=q -> 0<=t -> 0<=a<=j ->
+ 4*p+12<=j -> 2*q<=j -> 2*t+2<=j ->
+ 5*(4^(2*p+6))^2+16*4^q+178*a+53+20*4^t+7936*16^q+6*q+20+3*4^(2*t+2)<=4^(j+10).
+Proof.
+ intros. assert (V:forall z,z<=j -> 4^z<=4^j) by (intros;apply Z.pow_le_mono_r;lia).
+ assert (B:j<4^j) by (apply Z.pow_gt_lin_r;lia).
+ rewrite <-Z.pow_mul_r by lia. replace (16^q) with (4^(2*q)) by (rewrite Z.pow_mul_r by lia;reflexivity).
+ rewrite (Z.pow_add_r 4 j) by lia. change (4^10) with 1048576.
+ pose proof (V ((2*p+6)*2) ltac:(lia)). pose proof (V q ltac:(lia)). pose proof (V t ltac:(lia)).
+ pose proof (V (2*q) ltac:(lia)). pose proof (V (2*t+2) ltac:(lia)). lia.
+Qed.
 
 Lemma credit_limit m : credit m<=p4 (2*P0K (level m)+12).
 Proof.

@@ -1,4 +1,4 @@
-(* 10 former files, each a module of its old name. *)
+(* 9 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require BB62 Helper TM.
@@ -9,88 +9,25 @@ Unset Lia Cache. Unset Nia Cache.
 Local Open Scope nat_scope.
 
 Module lin3v07_zero.
-(* A KE contact flips the presence of a head digit and doubles zl.
-   The gap behind the touched object can be arbitrary. *)
-Import lin3b1_jump lin3e17_val lin3e82_word lin3e93_sweep lin3e98_frz0 lin3e105_skel lin3e107_cfold lin3e111_marg lin3e714_reserve lin3e714_step
- lin3e714_train.
+Import lin3b1_jump lin3e17_val lin3e93_sweep lin3e98_frz0 lin3e105_skel lin3e111_marg lin3e714_reserve lin3e714_step
+ lin3e714_train lin3e734_hold lin3e131_frzt1 lin3e131_tgw.
 Local Opaque p4.
 Definition bnE (p:nat) : N := N.of_nat (Nfz p).
-Definition contactE (s:sst) (room:N) :=
-  match s with
-  | (KE,Hd,q,Iv) => turnE Hd q Iv (Z.of_N room) 8 12 16
-  | _ => None
-  end.
-
-Lemma contact_mg Hd q Iv room m :
-  2<=q -> Mg (KE,Hd,q,Iv) m -> (BQ q<=m)%Z -> (BQ q<=Z.of_N room)%Z ->
-  exists a, contactE (KE,Hd,q,Iv) room = Some a /\
-    (Mg a (2*m-Z.of_N room-40) /\ 2*zl a=4*zl (KE,Hd,q,Iv))%Z.
-Proof.
-  intros Q M B L. unfold BQ in *. cbv zeta in *. polys q.
-  pose proof (p4S' q) as PS. pose proof (bres_lt Iv) as BL.
-  cbn [contactE]. unfold turnE,lval. cbv zeta.
-  destruct Hd as [|h [|d Hd]]; cbn [Mg] in M; [| |contradiction].
-  - cbn [hv]. destruct M as [M|M]; fin_mg2.
-  - destruct M as [Hh M]. cbn [hv]. destruct h as [|[|h]]; [| |lia]; fin_mg2.
-Qed.
-
-(* The incoming width contributes a multiple of four to the new value.
-   Its residue therefore depends only on -2I-room. *)
-Lemma contact_fit Hd q Iv room a c :
-  length Hd<=1 -> contactE (KE,Hd,q,Iv) room = Some a ->
-  bokP c (bres (-2*Iv-Z.of_N room)) ->
-  fits a (KE,1-length Hd,q+length Hd,c).
-Proof.
-  intros L E B. cbn [contactE] in E. unfold turnE in E. cbv zeta in E.
-  destruct Hd as [|h [|d Hd]]; cbn [length] in *; [| |lia];
-    ifs E; apply Some_inj in E; subst a; unfold fits; cbn [length];
-    repeat split; try reflexivity; try lia; unfold bokP,bres in *; lia.
-Qed.
-Local Opaque BQ.
-Lemma contact_margin r X h q b s room c :
-  (1<=r)%Z -> (64<=X)%Z -> 64<=q -> (BQ q<=Z.of_N room)%Z ->
-  (Z.of_N room+40<=32*X)%Z -> margin r X KE h q b s ->
-  (forall Iv, bokP b (bres Iv) -> bokP c (bres (-2*Iv-Z.of_N room))) ->
-  exists a, contactE s room = Some a /\ margin r X KE (1-h) (q+h) c a.
-Proof.
-  intros R A Q L U F C.
-  destruct (open_any _ _ _ _ _ _ _ R A (or_introl Q) F)
-    as (Hd & Iv & m & -> & <- & J & _ & M & B & D).
-  destruct (contact_mg Hd q Iv room m ltac:(lia) M B L) as (a & E & H & T).
-  exists a. split; [exact E|]. split.
-  - refine (contact_fit Hd q Iv room a _ _ E (C Iv J)).
-    destruct Hd as [|d [|t Hd]]; cbn [Mg length] in *; tauto || lia.
-  - shut H.
-Qed.
-
-(* In a frozen word room = 6*LpN p. The new residue must be even
-   and the following train accepts either even value. *)
-Definition frozenE (s:sst) p g :=
-  if (Nat.leb 1 p && (bnE p <=? g)%N)%bool then
-    match contactE s (6*LpN p) with
-    | Some u => match vtrain u (dtsN p) with
-                | Some v => vend v false (g-bnE p)
-                | None => None end
-    | None => None end
-  else None.
-
 Lemma frozen_margin r P h q b s p g :
   (1<=r)%Z -> 128<=P -> 1<=p<=S P -> 64<=q ->
   (BQ q<=Z.of_N (6*LpN p))%Z -> (Z.of_N (6*LpN p)+40<=32*p4 P)%Z ->
   (bnE p<=g)%N -> (BQ (q+h+p)<=Z.of_N (g-bnE p)<=64*p4 P)%Z ->
   margin r (p4 P) KE h q b s ->
-  exists a, frozenE s p g = Some a /\ margin r (p4 P) K1 (1-h) (q+h+p+2) (rN (g-bnE p)) a.
+  exists a, reads_word s p g a /\ margin r (p4 P) K1 (1-h) (q+h+p+2) (rN (g-bnE p)) a.
 Proof.
   intros R L J Q B U G D F. pose proof (big_price P L) as A.
-  assert (C:forall Iv, bokP b (bres Iv) -> bokP 4 (bres (-2*Iv-Z.of_N (6*LpN p)))).
-  { intros Iv _. unfold bokP,bres. rewrite N2Z.inj_mul. change (Z.of_N 6) with 6%Z. lia. }
-  destruct (contact_margin r _ h q b s _ 4 R A Q B U F C) as (u & Eu & Mu).
+  assert (Pay:charge p p (bnE p) g).
+  { unfold charge. rewrite lin3e51_wakef.fzcl_eq. unfold bnE in *. pose proof (frz_room0 p). lia. }
+  destruct (frozen_any r _ FromE h q b p s g _ R A Q F B U Pay (fun _ _ => I)) as (u & Eu & Mu).
   destruct (pay_train r P KE (1-h) (q+h) 4 u p R L ltac:(discriminate)
     J ltac:(lia) (N2Z.is_nonneg _) Mu) as (v & Ev & Mv).
   destruct (end_KE r _ (1-h) (q+h+p) v (g-bnE p)%N R A ltac:(lia) D Mv) as (a & Ea & Ma).
-  exists a. split; [|exact Ma]. unfold frozenE.
-  assert (H:Nat.leb 1 p=true) by (apply Nat.leb_le;lia).
-  apply N.leb_le in G. rewrite H,G,Eu,Ev. exact Ea.
+  exists a. exact (conj (finish_contact _ _ _ _ _ _ _ _ Eu Ev Ea) Ma).
 Qed.
 End lin3v07_zero.
 
@@ -117,62 +54,12 @@ Qed.
 Definition polyL (q : nat) : nat := 4 * (mf q + 1) + 12 * q + 12.
 End lin3w58_life.
 
-Module lin3xu4_word.
-(* A contact changes both the tape and the potential. The object may
-   be an ordinary frozen word or a collision leaving a shorter word. *)
-Import List Arith Lia NArith ZArith Bool Individual62 ES_v3 lin3r_rules lin3t_round lin3b1_jump lin3k_phi lin3e17_val lin3e51_wakef lin3e93_sweep lin3e98_frz0
- lin3e107_cfold lin3f79_pot lin3f79_base lin3v07_zero lin3w58_life ListNotations.
-Local Open Scope nat_scope.
-Lemma contact_first Hd q Iv room obj beh Mo Mb a :
-  (forall r, obj r=Mo *> r) -> (forall r, beh r=Mb *> r) ->
-  lin3zg_core.Touches tE tE (lin3zg_touch.aftE (bres Iv))
-    (fun r => [S0]^^(bres Iv) *> obj r) beh (N.to_nat room) ->
-  length Mo <= length Mb + 16*N.to_nat room + 1000 ->
-  contactE (KE,Hd,q,Iv) room = Some a ->
-  First (KE,Hd,q,Iv) obj (length Mo) beh (length Mb) a.
-Proof.
-  intros EO EB T B E W G HR. split.
-  - refine (land_step KE Hd q Iv KE (N.to_nat room) obj beh Mo Mb a EO EB _ W G HR).
-    cbn [contactE] in E. rewrite <- N_nat_Z in E.
-    refine (turn_lands Hd q Iv _ 8 12 16 _ _ _ _ _ _ T E).
-    all: destruct (bres Iv) as [|[|b]]; cbn [lin3zg_touch.oE]; lia.
-  - destruct (rep_up _ _ _ _ _ _ HR) as [HH UP].
-    pose proof (low_iv Hd q Iv HH) as LO.
-    cbn [contactE] in E. unfold turnE in E. cbv zeta in E.
-    destruct Hd as [|hd [|x Hd]]; [| |discriminate HH];
-      brk E; props; getS E a; fin2 HH q.
-Qed.
-
-Theorem frozen_ok s p g a : frozenE s p g=Some a ->
-  StepOKL s (fun r => fzB p ([S0]^^(N.to_nat g) *> r)) (length (fzBL p (N.to_nat g))) a.
-Proof.
-  unfold frozenE. destruct (Nat.leb 1 p && (bnE p <=? g)%N)%bool eqn:H; [|discriminate].
-  apply andb_true_iff in H as [P G]. apply Nat.leb_le in P. apply N.leb_le in G.
-  destruct (contactE s (6*LpN p)) as [u|] eqn:C; [|discriminate].
-  destruct (vtrain u (dtsN p)) as [v|] eqn:V; [|discriminate]. intro E.
-  pose proof (fbL_okL p (g-bnE p)%N _ _ _ V E) as S.
-  rewrite dts_dtsN in S. set (t:=N.to_nat (g-bnE p)) in *.
-  replace (N.to_nat g) with (Nfz p + t) by (unfold t,bnE in *;lia).
-  refine (first_join _ _ _ _ _ _ _ _ S).
-  destruct s as [[[k Hd] q] Iv]. destruct k; try discriminate C.
-  refine (contact_first Hd q Iv (6*LpN p) _ _ _ _ _
-    (fun r => fzB_L p _ r) (fun r => fbehind_L p t r) _ _ C).
-  - replace (N.to_nat (6*LpN p)) with (6*Lp p) by (rewrite LpN_eq;lia).
-    exact (lin3zg_touch.touch_wakes (bres Iv) _ _ _ _ ltac:(destruct (bres_spec Iv);lia)
-      (lin3zg_touch.frozen_wakes p (Nfz p) t P (frz_room0 p))).
-  - rewrite word_cells by exact P. rewrite <- !Nat.add_assoc.
-    apply Nat.add_le_mono_l. rewrite LpN_eq. lia.
-Qed.
-End lin3xu4_word.
-
 Module lin3w58_desc.
 Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3c3_marker lin3d14_kappa lin3s7_blk lin3e82_word lin3c1_entry lin3e51_blife lin3e51_wakef
  lin3e93_frz lin3e93_sweep lin3e136_gap lin3e136_frz lin3e98_frz0 lin3w58_life lin3e107_cons lin3e107_cfold.
 Definition gapYn (q P1 e : nat) : Z := (Z.of_nat (6 * Lp P1) - 2 * Z.of_nat e - 18 - 2 * Z.of_nat q - cwx (S q))%Z.
 Definition tbeh (q P1 e g : nat) (r : side) : side :=
   mk6 *> [S0]^^(3 * e + 20) *> fzB q ([S0]^^(Z.to_nat (gapYn q P1 e)) *> fbehind P1 g r).
-Lemma Lp_mod4 q : 1 <= q -> exists a, Lp q = 4 * a + 1.
-Proof. destruct q as [|q]; intro H; [lia|]. exists (Lp q). reflexivity. Qed.
 Lemma cellsW_ub w : (N.to_nat (cellsW w) <= 3 * length w).
 Proof.
   pose proof (rl_regP [] w eq_refl) as R. unfold regP in R. rewrite rl_enc in R. cbn [app length dsum hc] in R.
@@ -209,16 +96,16 @@ Proof.
   assert (HR1 : Rep (KE, [], S q, I1) Z (N.of_nat (6 * Lp P1 - c))).
   { split; [intro E0; subst Z; cbn [length] in A3; lia|]. split; [lia|]. split; [reflexivity|]. unfold I1, F in *. rewrite ?p4_eq in *. lia. }
   destruct (R (ls l K) n (fzB P1 ([S0]^^(Nfz P1 + g) *> r))) as (n' & R' & Q').
-  destruct (freeze_P KE (S q) I1 Z (N.of_nat (6 * Lp P1 - c)) ltac:(discriminate) ltac:(clear - Hq;lia) HR1
-              ltac:(unfold I1; (clear - A5 F HF HM Hq M;lia)) ltac:(clear - A5 HM Hq M;lia) HY l K (3 * kk + n') (fbehind P1 g r)) as (Zc & RF & QF).
+  destruct (freeze KE (S q) I1 Z (N.of_nat (6 * Lp P1 - c)) ltac:(cbn [isV];clear - Hq;lia) HR1
+              ltac:(unfold I1; (clear - A5 F HF HM Hq M;lia)) HY l K (3 * kk + n') (fbehind P1 g r)) as (Zc & RF & QF).
   assert (RC : forall l0 r0, cfgK KE [h] X l0 n' (([S0]^^(bres Iv) ++ fzBL P1 (Nfz P1 + g)) *> r0) -[tm]->*
                              cfgK KE [] Z l0 (3 * kk + n') (([S0]^^(6 * Lp P1 - c) ++ fbL P1 g) *> r0)).
   { intros l0 r0. rewrite !Str_app_assoc, <- fzB_L, <- fbehind_L. apply RL. }
   apply conserve_K in RC. rewrite !length_app, !len_p1, (word_cells P1 g HP) in RC.
   exists Zc. split.
   - eapply evstep_trans; [exact R'|]. eapply evstep_trans; [apply RL|].
-    rewrite Nat2N.id in RF. replace (S q - 1) with q in RF by lia. apply progress_evstep. exact RF.
-  - rewrite QF. cbn [kT tlen tc length]. unfold I1. cbn [tlen tc length kT] in *. change Sym with sym in *. clear - A5 F HM Hq Q' RC M;lia.
+    rewrite Nat2N.id in RF. cbn [freeze_tape isV] in RF. replace (S q - 1) with q in RF by lia. apply progress_evstep. exact RF.
+  - rewrite QF. cbn [tofs kT tlen tc length]. unfold I1. cbn [tlen tc length kT] in *. change Sym with sym in *. clear - A5 F HM Hq Q' RC M;lia.
 Qed.
 Theorem small_life d q P1 e r1 g : d <= 4 -> 2 <= q -> q + 1 <= P1 -> bandR q e ->
   r1 + clO q (2 * Lp q - d) = e + 4 * q + (15 - 3 * d) ->
@@ -323,21 +210,15 @@ Proof.
     replace (3 * e + (27 - 3 * (2 + d))) with (S (3 * e + 20 - 3 * d)) in R by lia. exact R.
   - set (Q := q + i) in *. replace (q + S i) with (S Q) in * by (unfold Q; lia).
     pose proof (Lp_ge5 (S Q) ltac:(lia)) as HL. pose proof (Lp_ge5 Q ltac:(unfold Q; lia)) as HL1.
-    destruct (conjO Q (2 * Lp Q - 1) tE (or_introl eq_refl) ltac:(lia)) as [c1 Hc1].
-    replace (2 * Lp Q - 1 - 1) with (2 * Lp Q - 2) in Hc1 by lia.
-    assert (Hc1' : roundT (enc (phiO (S Q - 1) (2 * Lp (S Q - 1) - 1))) tE = Some (enc (phiO (S Q - 1) (2 * Lp (S Q - 1) - 2)), tE, c1))
-      by (replace (S Q - 1) with Q by lia; exact Hc1).
-    pose proof (level_cost_s (S Q) (2 * Lp (S Q) - (2 + d)) c1 ltac:(unfold Q; lia) ltac:(lia) Hc1') as LC. replace (S Q - 1) with Q in LC by lia.
     pose proof (clO_le Q (2 * Lp Q - 2)) as BD. pose proof (room_e i) as RE. fold Q in RE.
     assert (EE : E (S i) = E i + 6 * Lp (S Q) + 2).
     { unfold E. replace (q + S i) with (S Q) by (unfold Q; lia). fold Q. pose proof (grow_i i) as G1. fold Q in G1. cbn [Lp]. lia. }
-    set (b := usedF (FO (S Q) tE) (2 * Lp (S Q) - (2 + d)) (2 * Lp (S Q) - (2 + d)) + usedEnd (FO (S Q) tE) + c1) in *.
-    assert (Hb : b <= r1) by lia.
-    destruct (fstep (S Q) tE (2 * Lp (S Q) - (2 + d)) 2 r1 (ls l K) (fzB P1 ([S0]^^(Nfz P1 + g) *> r)) _ _ c1
-              (or_introl eq_refl) ltac:(unfold Q; lia) ltac:(lia) Hc1' ltac:(fold b; exact Hb)) as (_ & _ & R1).
-    fold b in R1. replace (S Q - 1) with Q in R1 by lia.
-    eapply evstep_trans; [exact R1|].
-    eapply evstep_trans; [exact (IH 0 (r1 - b) ltac:(lia) HP ltac:(change (2 + 0) with 2; lia) (ls l K) _ r)|].
+    set (gap:=E i+4*Q+9-clO Q (2*Lp Q-2)).
+    eapply evstep_trans.
+    { apply (drop_O tE (S Q) _ _ _ gap);[left;reflexivity|unfold Q;lia|lia|].
+      replace (S Q-1) with Q by lia. unfold gap. lia. }
+    replace (S Q-1) with Q by lia.
+    eapply evstep_trans;[exact (IH 0 gap ltac:(lia) HP ltac:(change (2+0) with 2;unfold gap;lia) (ls l K) _ r)|].
     replace (6 + 3 * (2 * Lp (S Q) - (2 + d)) + 2) with (S (S (S (6 * Lp (S Q) - 1 - 3 * d)))) by lia.
     eapply evstep_trans; [exact (walk_soundr _ _ _ (ls l K) _ (walk2 _ _) (ex_intro _ _ (or_intror eq_refl)))|].
     replace (repeat Tp (S (6 * Lp (S Q) - 1 - 3 * d)) ++ T1 :: T0 :: lwt i 0) with (Tp :: lwt (S i) d).
@@ -436,26 +317,21 @@ Module lin3xw2_tail.
 (* After the first blank both ladders have the same three parts,
    markers, one frozen word at any residue, and the older train. *)
 Import Individual62 lin3r_rules lin3d25_train lin3e17_val lin3e51_wakef lin3e93_frz lin3e93_sweep lin3e107_cfold lin3f79_base lin3v07_zero.
-Definition vtl (a : sst) (ms : list N) w Y P g : option sst :=
-  match vtrain a ms with None => None | Some b =>
-  match frozenE b w Y with None => None | Some u =>
-  match vtrain u (dtsN P) with None => None | Some v => vend v false g end end end.
-
 Definition tailO (ms : list N) (w : nat) (Y : N) (P : nat) (g : N) (r : side) : side :=
   trainR (List.map N.to_nat ms) (fzB w ([S0]^^(N.to_nat Y) *> fbehind P (N.to_nat g) r)).
 Definition tailC (ms : list N) (w : nat) (Y : N) (P : nat) (g : N) : nat :=
   tlenN ms + length (fzBL w (N.to_nat Y)) + length (fbL P (N.to_nat g)).
 
-Theorem vtl_okL a ms w Y P g t : vtl a ms w Y P g = Some t -> StepOKL a (tailO ms w Y P g) (tailC ms w Y P g) t.
+Theorem tail_read a ms w Y P g b u v t :
+  vtrain a ms=Some b -> lin3e734_hold.reads_word b w Y u ->
+  vtrain u (dtsN P)=Some v -> vend v false g=Some t ->
+  StepOKL a (tailO ms w Y P g) (tailC ms w Y P g) t.
 Proof.
-  unfold vtl. intro H.
-  destruct (vtrain a ms) as [b|] eqn:E1; [|discriminate].
-  destruct (frozenE b w Y) as [u|] eqn:E2; [|discriminate].
-  destruct (vtrain u (dtsN P)) as [v|] eqn:E3; [|discriminate].
+  intros E1 E2 E3 H.
   pose proof (fbL_okL P g u v t E3 H) as S. rewrite dts_dtsN in S.
   unfold tailC. rewrite <- Nat.add_assoc.
   exact (StepOKL_trans _ _ _ _ _ _ _ (vtrainC_okL ms a b E1)
-    (StepOKL_trans _ _ _ _ _ _ _ (lin3xu4_word.frozen_ok b w Y u E2) S)).
+    (StepOKL_trans _ _ _ _ _ _ _ E2 S)).
 Qed.
 End lin3xw2_tail.
 

@@ -1,9 +1,9 @@
-(* 7 former files, each a module of its old name. *)
+(* 5 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From Coq Require Znumtheory Zpow_facts.
-From L3 Require Import d0_to_e18_cycle e108_to_xv8_fall e15_to_e17_bval e221_to_e308_gate e237_to_xx0_contact e270_to_e615_leaf e27_to_e38_up
- e311_to_e525_entry e318_to_i23_rows e39_to_w48_pow e494_to_h10_route e516_to_e581_gate e678_to_e695_band e9_to_e16_pi.
+From L3 Require Import b2_to_s3_walk d0_to_e18_cycle e108_to_xv8_fall e15_to_e17_bval e221_to_e308_gate e237_to_xx0_contact e270_to_e615_leaf e27_to_e38_up
+ e311_to_e525_entry e318_to_i23_rows e33_to_e108_tow e35_to_e702_origin e37_to_e127_toti e39_to_w48_pow e494_to_h10_route e495_to_e498_short e516_to_e581_gate e678_to_e695_band e9_to_e16_pi.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 Local Open Scope nat_scope.
@@ -19,7 +19,7 @@ Definition linedUp d :=
 Lemma digit_bound d :
  wide d -> (Z.of_N (ub (dcl d))<=3)%Z.
 Proof.
- intros (_ & _ & _ & W).
+ intros (_ & _ & W).
  unfold WokG in W. cbv zeta in W.
  do 3 (apply andb_prop in W as [W _]).
  apply andb_prop in W as [_ W]. apply Z.eqb_eq in W.
@@ -32,7 +32,7 @@ Lemma lined_residue d x :
  clearDigit cl P h x /\ (AP P+uD cl+Z.of_N (ub cl)<x)%Z.
 Proof.
  intros P cl h (W & B & T & q & (S0 & Z0 & L & U) & E) X G.
- pose proof (digit_bound d W) as F. destruct W as [R [_ [A _]]].
+ pose proof (digit_bound d W) as F. destruct W as [R [A _]].
  pose proof (proj1 R) as N. fold P cl h in S0,Z0,L,U,E,F,A,N.
  pose proof (mZ_4 h) as M. unfold powZ in Z0,U.
  set (c:=(q-x/mZ h)%Z).
@@ -54,7 +54,7 @@ Proof.
  destruct L as [W [H [T [q [[J _] _]]]]].
  unfold tollL in B. rewrite <-UKg_C in B. fold P in C,Q,J.
  destruct (clear_landing (dcl d) P (dh d) x ltac:(lia)
-    (proj1 (proj1 (proj2 (proj2 W)))) C (conj Q B)) as [U E].
+    (proj1 (proj1 (proj2 W))) C (conj Q B)) as [U E].
  fold K in U,E. split;[exact U|]. apply wide_drop;[exact W|].
  split;[fold P;lia|]. split;[lia|]. split;[exact X|].
  unfold tollL. rewrite <-!UKg_C. fold P.
@@ -62,125 +62,40 @@ Proof.
 Qed.
 End lin3e695_drop.
 
-Module lin3e110_c0.
-Import Znumtheory Zpow_facts.
-Local Open Scope Z_scope.
-Lemma odd_cancel (q x : Z) (k : nat) : Z.odd q = true -> (q * x) mod 4 ^ Z.of_nat k = 0 -> x mod 4 ^ Z.of_nat k = 0.
-Proof.
-  intros Hq H.
-  apply Z.mod_divide in H; [|lia]. apply Z.mod_divide; [lia|].
-  apply (Znumtheory.Gauss _ q); [exact H|].
-  replace 4 with (2 ^ 2) by reflexivity. rewrite <- Z.pow_mul_r by lia.
-  apply Znumtheory.rel_prime_sym. apply Zpow_facts.rel_prime_Zpower_r; [lia|].
-  apply Znumtheory.rel_prime_sym. apply Znumtheory.prime_rel_prime; [exact Znumtheory.prime_2|].
-  intros [t Et]. rewrite Et in Hq. rewrite Z.odd_mul in Hq. cbn in Hq. rewrite andb_false_r in Hq. discriminate.
-Qed.
-End lin3e110_c0.
-
-Module lin3e579_class.
-Import lin3e9_inv lin3e27_geo lin3e41_tow lin3e110_c0 lin3e495_odd lin3e555_order lin3e573_order.
-Local Open Scope Z_scope.
-Definition compatible d :=
- Z.Even (dlam d) /\ (0<=dc d<mZ (dh d)) /\ capital d (dc d) mod mZ (dh d)=0.
-Lemma congruent_mark d x :
- compatible d -> (x mod mZ (dh d)=dc d <-> capital d x mod mZ (dh d)=0).
-Proof.
- intros [[b B] [R H]]. set (m:=mZ (dh d)) in *.
- assert (U:0<m) by (unfold m,mZ;apply Z.pow_pos_nonneg;lia).
- replace (capital d x) with ((dlam d-1)*(x-dc d)+capital d (dc d)) by (unfold capital,vL;ring).
- rewrite Z.add_mod,H,Z.add_0_r,Z.mod_mod by lia.
- split.
- - intro A. rewrite Z.mul_mod,(Zminus_mod x (dc d) m),A,(Z.mod_small _ _ R),Z.sub_diag,Zmod_0_l,Z.mul_0_r,Zmod_0_l by lia. reflexivity.
- - intro A. assert (J:Z.odd (dlam d-1)=true) by
-     (apply Z.odd_spec;exists (b-1);lia).
-   pose proof (odd_cancel _ _ (S (dh d)) J A) as V. change ((x-dc d) mod m=0) in V.
-   replace x with (x-dc d+dc d) by ring.
-   rewrite Z.add_mod,V,Z.add_0_l,Z.mod_mod,Z.mod_small by lia. reflexivity.
-Qed.
-Lemma age_iff d r u j :
- LvD d -> compatible d -> (j<=u)%nat ->
- (valueAt d r u j mod mZ (dh d)=dc d <->
-  (dlam d^Z.of_nat (u-j)*capital d r) mod mZ (dh d)=0).
-Proof.
- intros D C J. rewrite congruent_mark by exact C. rewrite mass_mark by assumption.
- unfold gainAt. rewrite <-Z.mul_assoc.
- split.
- - apply odd_cancel. apply Z.odd_spec,odd_power. exists (2*dlam d-2). unfold muL. ring.
- - intro B. rewrite Z.mul_mod,B,Z.mul_0_r,Zmod_0_l by (pose proof (mZ_pos (dh d));lia).
-   reflexivity.
-Qed.
-End lin3e579_class.
-
-Module lin3e579_age.
-Import lin3e9_inv lin3e41_tow lin3e573_order lin3e579_class.
-Local Open Scope Z_scope. Local Open Scope nat_scope.
-Definition enoughAge d r t :=
- ((dlam d^Z.of_nat t*capital d r) mod mZ (dh d)=0)%Z.
-Definition alignedScan d r u :=
- forall j,j<=u/2 -> (valueAt d r u j mod mZ (dh d)=dc d)%Z.
-Lemma age_grows d r t u :
- t<=u -> enoughAge d r t -> enoughAge d r u.
-Proof.
- intros H T. unfold enoughAge in *.
- replace u with (u-t+t) by lia.
- rewrite Nat2Z.inj_add,Z.pow_add_r,<-Z.mul_assoc by lia.
- rewrite Z.mul_mod,T,Z.mul_0_r,Zmod_0_l by (pose proof (mZ_pos (dh d));lia). reflexivity.
-Qed.
-Theorem youngest d r u :
- LvD d -> compatible d ->
- (alignedScan d r u <-> enoughAge d r (u-u/2)).
-Proof.
- intros D C. pose proof (Nat.Div0.mul_div_le u 2).
- split.
- - intro A. exact (proj1 (age_iff d r u (u/2) D C ltac:(lia)) (A _ (le_n _))).
- - intros F j J. apply (proj2 (age_iff d r u j D C ltac:(lia))).
-   exact (age_grows d r (u-u/2) (u-j) ltac:(lia) F).
-Qed.
-End lin3e579_age.
-
 Module lin3e695_turn.
-Import List Arith Lia ZArith NArith Individual62 ES_v3 lin3e227_upper lin3e9_inv lin3e41_tow lin3e695_drop lin3e39_inst lin3e573_order lin3e579_age
- lin3e659_bound lin3e663_drift lin3e664_prefix lin3e665_align lin3e675_turn ListNotations.
+Import List Arith Lia ZArith NArith Individual62 ES_v3 lin3e227_upper lin3e9_inv lin3e41_tow lin3e695_drop lin3e39_inst lin3e573_order lin3e579_speed lin3e555_order
+ lin3e659_bound lin3e663_drift lin3e664_prefix lin3e665_align ListNotations.
 Local Open Scope nat_scope.
 Local Opaque mZ valueAt linedUp.
 Definition markedFrom d r u :=
  forall v j,u<=v -> j<=u/2 -> (valueAt d r v j mod mZ (dh d)=dc d)%Z.
-Lemma marked_later d r u :
- LvD d -> ((dkap d+(dlam d-1)*dc d) mod mZ (dh d)=0)%Z ->
- alignedScan d r u -> markedFrom d r u.
+Definition compatible d :=
+ forall x,(mZ (dh d) | capital d x)%Z -> (x mod mZ (dh d)=dc d)%Z.
+(* A retained marker j at a later visit v has at least u-u/2 plain
+   steps. Their power of the row multiplier alone fills the window. *)
+Lemma marked_age d r u i : LvD d -> compatible d -> dlam d=lamT i ->
+ S (dh d)<=speed i*(u-u/2) -> markedFrom d r u.
 Proof.
- intros D R Init v i H I. induction H as [|v H IH];[exact (Init _ I)|].
- rewrite aged_mark by (exact D || (pose proof (Nat.Div0.mul_div_le u 2);lia)).
- exact (next_digit _ _ _ _ _ (mZ_pos _) R IH).
+ intros D C L A v j U J. pose proof (Nat.Div0.mul_div_le u 2).
+ apply C. rewrite mass_mark by (assumption || lia). unfold gainAt. rewrite L.
+ apply Z.divide_mul_l,Z.divide_mul_r,scale_age.
+ eapply Nat.le_trans;[exact A|apply Nat.mul_le_mono_l;lia].
 Qed.
 Theorem durable_marked d r u : LvD d -> lin3e316_wide.wide d -> markedFrom d r u -> durable d r u.
 Proof.
  intros D Wd M v i Hv Hi B. destruct (lin3e316_wide.wide_properties d D Wd) as (_ & L & _).
  exact (L _ (M v i Hv Hi) B).
 Qed.
-Theorem automatic_turns d r i u :
- viable d r -> dlam d=lamT i -> linedUp d -> markedFrom d r u ->
- forced d r u -> forall v,u<=v -> canTurn d r v.
-Proof.
- intros V L A I F v J.
- destruct (drift _ _ _ _ (v-u) (proj1 V) (proj1 (proj2 (proj2 V))) L F) as [B C].
- replace (u+(v-u)) with v in B,C by lia.
- pose proof (proj1 (usable d r u V)) as M.
- destruct (Z_le_gt_dec (tollL (dP d)) (valueAt d r v (wideMarker d r v))) as [P|P].
- - left. exact P.
- - right. split;[exact B|]. split;[lia|].
-   eexists. exact (proj2 (aligned_drop d _ A (I v (wideMarker d r v) J ltac:(lia)) (conj B (Z.gt_lt _ _ P)))).
-Qed.
 End lin3e695_turn.
 
 Module lin3e695_edge.
 Import Individual62 lin3e227_upper lin3e9_unit lin3e41_tow lin3e672_budget lin3e573_order lin3e318_three lin3e653_find lin3e659_bound lin3e663_drift
- lin3e664_head lin3e664_prefix lin3e665_align lin3e675_turn lin3e675_zero lin3e652_bound lin3e570_row.
+ lin3e664_head lin3e664_prefix lin3e665_align lin3e675_zero lin3e652_bound lin3e570_row.
 Local Opaque AP valueAt.
 Lemma forced_fit d r u :
  rapid d -> fitsRow d r u (u/2) -> forced d r u.
 Proof.
- intros A [J|[_ P]];[|exact (turn_forces _ _ _ A (or_introl P))].
+ intros (_ & _ & _ & _ & T & _) [J|[_ P]];[|exact (Z.lt_le_trans _ _ _ T P)].
  unfold forced.
  destruct (boundary_spec (fun i=>(valueAt d r u i<=?AP (dP d))%Z) (u/2))
    as (_ & [E|E] & _);fold (wideMarker d r u) in E;[lia|apply Z.leb_gt;exact E].
@@ -193,6 +108,18 @@ Proof.
  pose proof (aged_mark d r (u-1) j V ltac:(lia)) as E.
  replace (S (u-1)) with u in E by lia.
  destruct (two_landings _ R). nia.
+Qed.
+(* If an earlier price exceeded AP, its successor would already
+   pay the toll. This works for every marker on every viable row. *)
+Lemma before_toll d r u h :
+ viable d r -> rapid d -> h<=u -> (valueAt d r u h<tollL (dP d))%Z ->
+ forall i,i<h -> (dlo d<=valueAt d r u i<=AP (dP d))%Z.
+Proof.
+ intros V A H X i I. split;[exact (floor_at d r u i V ltac:(lia))|].
+ apply Z.nlt_ge. intro Past.
+ pose proof (neighbor_pays d r u i V A ltac:(lia) Past) as N.
+ pose proof (mark_order d r u (S i) u h (proj1 V) (proj1 (proj2 (proj2 V))) ltac:(lia) H (le_n _) I).
+ lia.
 Qed.
 Theorem first_iff d r u :
  viable d r -> rapid d ->
@@ -211,6 +138,47 @@ Proof.
    replace (wideMarker d r u) with (u/2) by lia. auto.
 Qed.
 End lin3e695_edge.
+
+Module lin3xt2_walk.
+(* The descent consumes exactly four times the deficit plus twelve.
+   The same walk works on a plain gap, a held fee or a saved word. *)
+Import lin3e41_tow lin3e108_end lin3e530_ledger lin3e570_row lin3e573_order lin3e594_prefix lin3e664_prefix lin3e672_lean lin3e675_drop lin3r_rules lin3b2_rle
+ lin3e9_inv lin3e227_upper lin3e9_unit lin3e15_ucls lin3e20_zone lin3e108_tow lin3e108_l1 lin3e672_budget lin3e594_pass lin3e664_solid.
+Local Opaque tollL KR rowIn AP.
+Definition leanRearG P (x:Z) H K (a b:option N) (R:list run) : list run := lin3e766_lean.slotChild P x H K (runsA P a (runsB P b R)).
+Definition lean_room P x G :=
+ (4096<=G)%N /\ (4*(tollL P-x)+12<=Z.of_N G)%Z.
+Lemma wide_room P x G : lin3e38_sz.RegSz P -> (AP P<x)%Z ->
+ (4096<=G)%N -> (KR P+tollL P<=Z.of_N G)%Z -> lean_room P x G.
+Proof.
+ intros Size High Min Bound. split;[exact Min|].
+ pose proof (two_landings P Size). pose proof (KR_UKg P ltac:(pose proof (proj1 Size);lia)).
+ assert (UKg P=tollL P) by exact (UKg_C P). lia.
+Qed.
+Theorem slot_leanG d r u h K H0 a b R :
+ let P:=dP d in let x:=valueAt d r u h in
+ viable d r -> lean_room P x H0 -> h<=u -> intact d r u h -> paidSteps d r u h ->
+ (AP P<x<tollL P)%Z -> dropAt d x K ->
+ walks P (rowIn d r u) [(passGaps d r u h++[H0],a,b)] R
+    (afterLean d r u h) (leanRearG P x H0 K a b R).
+Proof.
+ intros P x V [H Bound] J Old Pay B Band X G.
+ destruct Band as (M & Y & Land). fold P in M. pose proof (proj1 V) as D.
+ pose proof (solid_pass d r u h D Old ltac:(lia) Pay) as Cross.
+ destruct (solid_record d r u h D Old ltac:(lia)) as [L T].
+ destruct (proj1 (proj2 (proj2 D))) as (Ok & Step & Small).
+ assert (S0:(ue (dcl d)<=4096)%N) by lia.
+ pose proof (ascW_lean _ _ P K (P-K-1) X _ G _ (H0) [] a b [] R
+    Ok Step S0 Ok Step S0 (proj1 M) ltac:(lia) Cross) as W.
+ cbv zeta in W. fold P in L,T. rewrite L,T in W. fold x in W.
+ assert (Z0:(0<x)%Z) by (pose proof (two_landings _ (proj1 (proj2 V))) as Pos;fold P in Pos;lia).
+ assert (U:UKg P=tollL P) by exact (UKg_C P).
+ specialize (W (Z.lt_le_incl _ _ Z0) Land Y H ltac:(lia) ltac:(lia)).
+ rewrite <-(KR_KU P ltac:(lia)),U in W.
+ unfold afterLean,leanRearG,lin3e766_lean.slotChild,passGaps,lin3e594_prefix.saved,ledger,tagged. replace (S u-1) with u by lia.
+ exact W.
+Qed.
+End lin3xt2_walk.
 
 Module lin3e766_turn.
 Import lin3e41_tow lin3e108_end lin3e318_three lin3e323_base lin3e525_tick lin3e530_ledger lin3e570_row lin3e573_order lin3e594_prefix lin3e659_bound
@@ -244,34 +212,22 @@ Theorem spare_turn d r u G T :
 Proof.
  intros P h x V A Long Line Dig Old Min Room E.
  assert (U:h<=u) by (unfold h;pose proof (Nat.Div0.mul_div_le u 2);lia).
- destruct (lin3e664_prefix.usable d r u V) as (M & Next & Bounds).
- assert (Eq:wideMarker d r u=h).
- { destruct (lt_dec (wideMarker d r u) h) as [J|J];[|unfold h in *;lia].
-   pose proof (proj1 (first_iff d r u V A) (or_introl J)) as W.
-   change (tollL P<=x)%Z in W. lia. }
- rewrite Eq in Next,Bounds.
- assert (Paid:paidSteps d r u h).
- { intros i J. split.
-   - exact (Z.le_trans _ _ _ (proj1 (proj2 (proj2 (proj2 (proj1 V))))) (proj1 (Bounds i J))).
-   - exact (Long u i (le_n _) (Nat.lt_le_incl _ _ J) (Bounds i J)). }
+ destruct (landed_prefix d r u h V (before_toll d r u h V A U (proj2 E))
+   (fun i I=>Long u i (le_n _) (Nat.lt_le_incl _ _ I))) as (Paid & Next).
  unfold spareRear. fold P. destruct (x<=?AP P)%Z eqn:Test.
  - apply Z.leb_le in Test.
    assert (Steps:paidSteps d r u (S h)).
    { intros i J. destruct (Nat.eq_dec i h) as [->|N];[|exact (Paid i ltac:(lia))].
-     pose proof (proj1 V) as D. destruct A as (_ & _ & Cost & _).
-     assert (B:(dlo d<=x)%Z).
-     { pose proof (mark_order d r 0 0 u h D (proj1 (proj2 (proj2 V))) (le_n _) U ltac:(lia) ltac:(lia)) as F.
-       change (valueAt d r 0 0<=x)%Z in F.
-       assert (Q:valueAt d r 0 0=r).
-       { unfold valueAt,passAt. rewrite marker_zero by exact (proj1 (proj2 D)). reflexivity. }
-       rewrite Q in F. pose proof (proj2 (proj2 (proj2 V))). lia. }
-     split;[fold x;lia|exact (Long u h (le_n _) (le_n _) (conj B Test))]. }
+     pose proof (floor_at d r u h V U) as B. fold x in B.
+     split;[exact (Z.le_trans _ _ _ (proj1 (proj2 (proj2 (proj2 (proj1 V))))) B)|
+       exact (Long u h (le_n _) (le_n _) (conj B Test))]. }
    destruct (slot_walk d r u h G T V Old U Steps Min Room) as (w & W & R).
    exists w,T. exact (conj W (conj Next R)).
  - apply Z.leb_gt in Test.
    pose proof (proj2 (aligned_drop d x Line (Dig u h (le_n _) (le_n _)) (conj Test (proj2 E)))) as Drop.
    exists (afterLean d r u h),(slotChild P x G (fall d x) T). split.
-   + exact (slot_lean d r u h (fall d x) T G V Min ltac:(fold P;lia) U Old Paid (conj Test (proj2 E)) Drop).
+   + exact (lin3xt2_walk.slot_leanG d r u h (fall d x) G None None T V
+       (lin3xt2_walk.wide_room P x G (proj1 (proj2 V)) Test Min ltac:(lia)) U Old Paid (conj Test (proj2 E)) Drop).
    + split;[exact Next|]. unfold afterLean. cbn [runsZ runsA runsB]. rewrite split_trail. reflexivity.
 Qed.
 End lin3e766_turn.

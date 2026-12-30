@@ -41,8 +41,6 @@ Proof.
    destruct R0 as (R0 & _). lin3xs6_rel.resc.
 Qed.
 Definition snugR r k := margin r (p4 (PK k)).
-Lemma snug_r k j h q b s : snug k j h q b s -> snugR 8 k j h q b s.
-Proof. apply margin_start. Qed.
 Lemma snugR_mono r r' k j h q b s :
  1<=r<=r' -> snugR r k j h q b s -> snugR r' k j h q b s.
 Proof. exact (lin3xs6_rel.marginF_mono r r' (p4 (PK k)) j h q b s). Qed.
@@ -159,38 +157,32 @@ Module lin3f10_body.
 Import lin3e111_int lin3e0_fastphi lin3e35_kap lin3e17_val lin3e707_token lin3e707_train lin3e331_unit lin3e709_body lin3f10_guard lin3f10_train
  lin3e93_sweep.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
-Lemma six_series_r r k p j h js :
- rOK r -> 3<=k -> j<>KV -> Forall (fun i=>p+i<=PK k) js ->
- forall q s,64<=q -> snugR r k j h q 2 s ->
- exists d,vtrain s (map (fun i=>(6*LpF (p+i))%N) js)=Some d /\
- snugR r k j h (q+length js) 2 d.
+(* Both lean and fallen heads consist of broad gaps, the last with
+   residue two, followed by a possibly shorter train of units. *)
+Definition head_train k n ts :=
+ exists gs g p,ts=(gs++[g])++dtsN p /\ n=length gs+1+p /\ p<=PK k /\
+  Forall (broad k) gs /\ broad k g /\ lin3e105_skel.rN g=2.
+Lemma head_read_r r k j h q s n ts :
+ rOK r -> 3<=k -> j<>KV -> 64<=q -> q+n<=ceiling k ->
+ head_train k n ts -> snugR r k j h q 2 s ->
+ exists d,vtrain s ts=Some d /\ snugR r k j h (q+n) 2 d.
 Proof.
- intros R0 K J A. induction A as [|i js I F IH];intros q s Q H.
- - cbn [length]. rewrite Nat.add_0_r. exists s. auto.
- - destruct (lin3e714_train.six_step r (PK k) j h q _ s (proj1 R0) ltac:(pose proof (large_scale k K);unfold PK;lia) J I Q H) as (a & E & B).
-   cbn [length map vtrain]. rewrite E. replace (q+S (length js)) with (S q+length js) by lia.
-   exact (IH (S q) _ ltac:(lia) B).
+ intros R0 K J Q C (gs & g & p & -> & -> & P & A & B & G) F.
+ destruct (broad_train_r r k j h gs g R0 K J A B q 2 s Q ltac:(lia) F) as (a & E & D).
+ rewrite G in D. rewrite vtrain_app,E. replace (q+(length gs+1+p)) with (q+length gs+1+p) by lia.
+ exact (units_read_r r k j h p R0 K J P (q+length gs+1) a ltac:(lia) D).
 Qed.
-Lemma lean_read_r r k p t j h q s :
- rOK r -> 3<=k -> j<>KV -> 64<=q -> q+PK k+1<=ceiling k ->
- P0K k<=p<PK k -> broad k (t-2)%N -> snugR r k j h q 2 s ->
- exists d,vtrain s (fast_lean p (PK k-p-1) t++dtsN p)=Some d /\ snugR r k j h (q+PK k+1) 2 d.
+Lemma lean_train k p t : P0K k<=p<PK k -> broad k (t-2)%N ->
+ head_train k (PK k+1) (fast_lean p (PK k-p-1) t++dtsN p).
 Proof.
- intros R0 K J Q C P W F.
- set (js:=rev (seq 1 (PK k-p-1))).
- assert (L:length js=PK k-p-1) by (unfold js;rewrite length_rev,length_seq;reflexivity).
- assert (I:Forall (fun i=>p+i<=PK k) js).
- { apply Forall_forall. unfold js. intros i A. rewrite <-in_rev in A. apply in_seq in A. lia. }
- destruct (six_series_r r k p j h _ R0 K J I q s Q F) as (a & E & B).
- destruct (broad_train_r r k j h [(t-2)%N] _ R0 K J ltac:(constructor;[exact W|constructor])
-   (inner_gap k p P) (q+length js) 2 a ltac:(lia) ltac:(cbn [length];lia) B)
-   as (b & R & D).
- rewrite six_res in D. cbn [length] in D.
- destruct (units_read_r r k j h p R0 K J ltac:(lia) (q+length js+1+1) b ltac:(lia) D) as (d & V & T).
- exists d. split.
- - unfold fast_lean. fold js. rewrite vtrain_app,vtrain_app,E.
-   cbn [app] in R. rewrite R. exact V.
- - replace (q+PK k+1) with (q+length js+1+1+p) by lia. exact T.
+ intros P T. unfold fast_lean.
+ exists (map (fun i=>(6*LpF (p+i))%N) (rev (seq 1 (PK k-p-1)))++[(t-2)%N]),(6*LpF p)%N,p.
+ split;[rewrite <-!app_assoc;reflexivity|].
+ split;[rewrite length_app,length_map,length_rev,length_seq;cbn [length];lia|].
+ split;[lia|]. split;[|exact (conj (inner_gap k p P) (six_res p))].
+ apply Forall_app. split;[|constructor;auto].
+ apply Forall_forall. intros g H. apply in_map_iff in H as (i & <- & I).
+ rewrite <-in_rev in I. apply in_seq in I. apply inner_gap;lia.
 Qed.
 End lin3f10_body.
 
@@ -209,7 +201,7 @@ Proof.
  - cbn [core]. rewrite app_length,dtsN_length.
    assert (H:length (fast_lean p (PK k-p-1) t)=PK k-p-1+2).
    { unfold fast_lean. rewrite app_length,length_map,length_rev,length_seq. reflexivity. }
-   rewrite H. replace (q+(PK k-p-1+2+p)) with (q+PK k+1) by lia.
-   exact (lean_read_r r _ _ _ _ _ _ _ R0 K J Q C L T F).
+   rewrite H. replace (q+(PK k-p-1+2+p)) with (q+(PK k+1)) by lia.
+   exact (head_read_r r k j h q s (PK k+1) _ R0 K J Q ltac:(lia) (lean_train k p t L T) F).
 Qed.
 End lin3f10_stage.

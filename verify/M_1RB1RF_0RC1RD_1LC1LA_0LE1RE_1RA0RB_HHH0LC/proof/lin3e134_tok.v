@@ -11,12 +11,9 @@ Lemma pw_add p k : 0 <= p -> 0 <= k -> 2 ^ (p + k) = 2 ^ p * 2 ^ k.
 Proof. intros. apply Z.pow_add_r; lia. Qed.
 Lemma tokJ_TA ka i j z : (1 <= ka)%nat -> Yq ka i j = 5 * z + 2 -> tokJ ka i j = TA (2 ^ pK ka) (uK ka) z.
 Proof.
-  intros Hk E. rewrite (tokJ_5 ka i j z E). unfold Bq, TA. cbv zeta. rewrite !p2_pow.
-  pose proof (pK_big ka Hk) as Hp. set (p := pK ka) in *.
-  replace (4 * p + 9) with (p + p + p + p + 9) by (clear - p;lia). replace (p + 3) with (p + 3) by lia.
-  replace (3 * p + 7) with (p + p + p + 7) by lia. replace (2 * p + 5) with (p + p + 5) by lia.
-  rewrite !pw_add by lia. change (2 ^ 9) with 512. change (2 ^ 3) with 8. change (2 ^ 7) with 128. change (2 ^ 5) with 32.
-  change (2 ^ 2) with 4. ring.
+  intros Hk E. rewrite token_form, E. unfold TA.
+  replace (320*uK ka + 103 + (5*z+2)) with ((64*uK ka + 21 + z)*5) by ring.
+  rewrite Z.div_mul by lia. ring.
 Qed.
 Section Ar.
 Variables A u z : Z.
@@ -45,13 +42,17 @@ Qed.
 End Ar.
 Definition Elean (D : Z) : Z := if D =? 1 then -1 else Z.log2 (D - 1).
 Definition KleanZ (p D : Z) : Z := (3 * p + 4 + Elean D) / 2.
-Lemma Elean_spec D : 1 <= D -> -1 <= Elean D /\ 2 * D <= 2 ^ (Elean D + 2) /\ (D = 1 \/ (0 <= Elean D /\ 2 ^ Elean D + 1 <= D)).
+Lemma Elean_up d : 1 <= d -> Elean d = Z.log2_up d - 1.
 Proof.
-  intro H. unfold Elean. destruct (Z.eqb_spec D 1) as [E|E].
-  - subst. split; [lia|]. split; [|left; reflexivity]. reflexivity.
-  - pose proof (Z.log2_spec (D - 1) ltac:(lia)) as [L1 L2]. pose proof (Z.log2_nonneg (D - 1)).
-    split; [lia|]. split; [|right; split; lia].
-    replace (Z.log2 (D - 1) + 2) with (Z.succ (Z.log2 (D - 1)) + 1) by (clear;lia). rewrite Z.pow_add_r by lia. change (2 ^ 1) with 2. lia.
+  intro H. unfold Elean. destruct (Z.eqb_spec d 1) as [->|L]; [reflexivity|].
+  rewrite Z.log2_up_eqn by lia. replace (Z.pred d) with (d-1) by lia. lia.
+Qed.
+(* Shifting the comparison by one bit includes the endpoint D = 1. *)
+Lemma Elean_spec D : 1 <= D ->
+  -1 <= Elean D /\ 2^(Elean D+1) < 2*D <= 2^(Elean D+2).
+Proof.
+  intro H. rewrite Elean_up by lia. split; [pose proof (Z.log2_up_nonneg D);lia|].
+  rewrite Z.log2_up_lt_pow2, Z.log2_up_le_pow2, Z.log2_up_double by lia. lia.
 Qed.
 Lemma pow4_2 n : 0 <= n -> 4 ^ n = 2 ^ (2 * n).
 Proof. intro H. change 4 with (2 ^ 2). rewrite <- Z.pow_mul_r by lia. reflexivity. Qed.
@@ -194,13 +195,6 @@ Proof.
   pose proof (H 5 1 ltac:(lia) ltac:(lia)). lia.
 Qed.
 
-Theorem wide : 28*y < a -> d <= 6*x.
-Proof.
-  intro B. destruct compare_price as (C & L & _).
-  pose proof (L 28 1 ltac:(lia) ltac:(lia)).
-  pose proof (Z.pow_nonneg 4 (Z.of_nat (PK k)) ltac:(lia)). lia.
-Qed.
-
 (* The same two comparisons settle the three token tests. *)
 Theorem token_tests :
   (capK k<=tokJ k i j <-> 5*y<a) /\
@@ -261,11 +255,8 @@ Proof.
   pose proof (ar_lean A (uK ka) z HA (u_le ka Hk) Hz H5 HD) as [B1 B2]. fold D in B1, B2.
   destruct (Elean_spec D HD) as (E1 & E2 & E3). set (E := Elean D) in *.
   assert (EP : E <= p - 1).
-  { assert (X : 2 ^ (E + 2) <= 2 ^ (p + 1)); [|apply Z.pow_le_mono_r_iff in X; lia].
-    destruct E3 as [E3|[E3 E4]].
-    - unfold E, Elean. rewrite E3. cbn [Z.eqb Pos.eqb]. apply Z.pow_le_mono_r; lia.
-    - unfold E, Elean. destruct (Z.eqb_spec D 1) as [X|X]; [apply Z.pow_le_mono_r; lia|].
-      assert (L : Z.log2 (D - 1) < p) by (apply Z.log2_lt_pow2; unfold D; lia). apply Z.pow_le_mono_r; lia. }
+  { unfold E. rewrite Elean_up by exact HD.
+    assert (Z.log2_up D <= p) by (rewrite <-Z.log2_up_le_pow2 by lia; unfold D; lia). lia. }
   unfold KleanZ. fold E. set (KZ := (3 * p + 4 + E) / 2).
   assert (HK : 2 * KZ <= 3 * p + 4 + E <= 2 * KZ + 1) by (unfold KZ; pose proof (Z.div_mod (3 * p + 4 + E) 2 ltac:(clear;lia)); pose proof (Z.mod_pos_bound (3 * p + 4 + E) 2 ltac:(clear;lia)); (clear - E E1 H0 Hp;lia)).
   rewrite Z2Nat.id by lia. replace (Z.of_nat (S (Z.to_nat KZ))) with (KZ + 1) by lia.
@@ -275,16 +266,13 @@ Proof.
   { unfold c3. replace (3 * p) with (p + p + p) by lia. rewrite !pw_add by (clear - E E1 Hp;lia). reflexivity. }
   pose proof (ar_c A HA) as Hc. fold c3 in Hc.
   assert (Br : 2 ^ (3 * p + 7 + E) + 27 <= TA A (uK ka) z /\ TA A (uK ka) z <= 2 ^ (3 * p + 8 + E) - 19 * c3).
-  { destruct E3 as [E3|[E3 E4]].
-    - assert (EE : E = -1) by (unfold E, Elean; rewrite E3; reflexivity). rewrite EE.
-      replace (3 * p + 7 + -1) with (3 * p + 6) by lia. replace (3 * p + 8 + -1) with (3 * p + 7) by lia.
-      rewrite !pw_add by (clear - E E1 EE Hp;lia). rewrite <- Ec3. change (2 ^ 6) with 64. change (2 ^ 7) with 128. rewrite E3 in B1, B2. lia.
-    - replace (3 * p + 7 + E) with (3 * p + E + 7) by lia. replace (3 * p + 8 + E) with (3 * p + (E + 2) + 6) by lia.
-      rewrite !pw_add by (clear - E E1 E3 Hp;lia). rewrite <- Ec3. change (2 ^ 7) with 128. change (2 ^ 6) with 64.
-      assert (X1 : c3 * (2 ^ E + 1) <= c3 * D) by (apply Z.mul_le_mono_nonneg_l; (clear - D E E1 E4 HA Hp c3;lia)).
-      assert (E2' : 2 * D <= 4 * 2 ^ E) by (rewrite Z.pow_add_r in E2 by (clear - E E3;lia); change (2 ^ 2) with 4 in E2; (clear - D E E2;lia)).
-      assert (X2 : c3 * (2 * D) <= c3 * (4 * 2 ^ E)) by (apply Z.mul_le_mono_nonneg_l; (clear - D E E1 E2' HA Hp c3;lia)).
-      change (2 ^ 2) with 4. lia. }
+  { replace (3 * p + 7 + E) with (3 * p + (E+1) + 6) by lia.
+    replace (3 * p + 8 + E) with (3 * p + (E+2) + 6) by lia.
+    rewrite (pw_add _ 6), (pw_add _ 6), !(pw_add (3*p)) by (clear - E1 Hp;lia).
+    rewrite <- Ec3. change (2^6) with 64.
+    assert (X1 : c3 * (2^(E+1)+1) <= c3 * (2*D)) by (apply Z.mul_le_mono_nonneg_l; lia).
+    assert (X2 : c3 * (2*D) <= c3 * 2^(E+2)) by (apply Z.mul_le_mono_nonneg_l; lia).
+    clear - B1 B2 X1 X2 Hc HA. lia. }
   destruct Br as [Br1 Br2].
   assert (M1 : 2 ^ (2 * (KZ + 1)) * 2 <= 2 ^ (3 * p + 7 + E)).
   { replace (2 ^ (2 * (KZ + 1)) * 2) with (2 ^ (2 * (KZ + 1) + 1)) by (rewrite Z.pow_add_r by (clear - E E1 Hp KZ;lia); reflexivity). apply Z.pow_le_mono_r; lia. }
@@ -294,19 +282,8 @@ Proof.
   rewrite pow4_2 in EL by (clear - E E1 Hp KZ;lia).
   split; [(clear - Br1 E E1 Hp KZ M1;lia)|]. split; [|(clear - E E1 EP Hp KZ;lia)]. clear - Br2 D E E1 E3 EL EP HA Hc Hp HpA KZ M2 c3;lia.
 Qed.
-Lemma Yq_i2 i j : 0 <= expZ i j -> Yq ka (i + 2) j = 256 * Yq ka i j.
-Proof.
-  unfold expZ. intro He. unfold Yq. rewrite !p2_pow.
-  replace (4 * Z.of_nat (i + 2) - 6 - 8 * Z.of_nat (j - 2)) with (4 * Z.of_nat i - 6 - 8 * Z.of_nat (j - 2) + 8) by lia.
-  rewrite pw_add by lia. change (2 ^ 8) with 256. ring.
-Qed.
 Lemma Yq_j1 i j : (2 <= j)%nat -> 0 <= expZ i (S j) -> 256 * Yq ka i (S j) = 1021 * Yq ka i j.
-Proof.
-  unfold expZ. intros Hj He. unfold Yq. rewrite !p2_pow.
-  replace (4 * Z.of_nat i - 6 - 8 * Z.of_nat (j - 2)) with (4 * Z.of_nat i - 6 - 8 * Z.of_nat (S j - 2) + 8) by lia.
-  rewrite pw_add by lia. change (2 ^ 8) with 256.
-  replace (Z.of_nat (S j - 2)) with (Z.of_nat (j - 2) + 1) by lia. rewrite Z.pow_add_r by lia. ring.
-Qed.
+Proof. unfold expZ. intros Hj He. apply Yq_step; lia. Qed.
 Lemma Yq_pos i j : (2 <= j)%nat -> 0 <= expZ i j -> 2 <= Yq ka i j.
 Proof. intros Hj He. destruct (Yq_form ka i j Hj He) as (z & Ez & Hz). lia. Qed.
 End K.

@@ -3,7 +3,7 @@ From L3 Require Import b2_to_s3_walk d18_to_d26_hand e0_to_e0_fastphi e126_to_e4
 From BusyCoq Require BB62 Helper TM.
 From Coq Require Import Lia.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3e15_psi lin3e82_tok lin3e82_word lin3e51_vbf lin3e90_dig lin3e90_inv lin3e93_sweep.
+From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3e15_psi lin3e82_word lin3e51_vbf lin3e90_dig lin3e90_inv lin3e93_sweep.
 Import lin3r_rules lin3k_phi lin3b1_jump lin3e88_dec lin3e51_blife.
 From Coq Require Import List Arith NArith ZArith Bool.
 From L3 Require lin3e126_frz2.

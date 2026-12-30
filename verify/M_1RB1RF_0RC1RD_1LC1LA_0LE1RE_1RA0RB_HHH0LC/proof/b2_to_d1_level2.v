@@ -1,9 +1,9 @@
-(* 10 former files, each a module of its old name. *)
+(* 11 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List PArith NArith ZArith Lia.
 From BusyCoq Require BB62 Helper TM.
 From L3 Require Import b2_to_s3_walk e0_to_e0_fastphi r_to_t_count.
-From L3 Require lin3b2_sim.
+From L3 Require lin3b2_sim lin3z09_word.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 
@@ -32,17 +32,6 @@ Proof.
     cbn [dg]. rewrite (IH D v F).
     destruct a as [|[|a]]; destruct b as [|[|[|b]]]; cbn [pair_of] in E; inversion E; reflexivity.
 Qed.
-Fixpoint rho_rev (w : list ps) : N * N :=
-  match w with
-  | [] => (0%N, 1%N)
-  | x :: w' =>
-      let '(r, l) := rho_rev w' in
-      let r' := (match x with
-                | pDp => 0 | pD => 1 + r | pC => l + 1 + r | pBp => 2 * l + 1
-                | pB => 2 * l + 2 + r | pA => 3 * l + 2 + r end)%N in
-      (r', 4 * l + 1)%N
-  end.
-Definition rho_of (w : list ps) : N * N := rho_rev w.
 Definition tail_lo (T : tailT) : option nat :=
   match T with t11 => Some 0 | t011 => Some 1 | t0011 => Some 2 | _ => None end.
 Fixpoint undig (k : nat) (X : list rt) : option (list nat) :=
@@ -59,40 +48,6 @@ Definition lpw (Dg : list nat) (T : tailT) : option (list nat * list ps) :=
   match tail_lo T with
   | Some b => splitH (Dg ++ [b])
   | None => match rev_append Dg [] with 0 :: Rv => splitH (rev_append Rv []) | _ => None end
-  end.
-Definition odd_s (h : nat) (r l : N) : N := match h with 2 => 0%N | 1 => (r + 1)%N | _ => (r + l + 1)%N end.
-Definition decode (D : list nat) (T : tailT) : option (fam * N) :=
-  match D with
-  | 2 :: D' =>
-    match tail_lo T with
-    | None =>
-      match rev D' with
-      | 0 :: RR =>
-        let B := rev RR in
-        if Nat.even (length B) then
-          match pairs B with Some w => Some (FE (length w) T, fst (rho_of w)) | None => None end
-        else match B with
-             | h :: B' => match pairs B' with
-                          | Some w => let '(r, l) := rho_of w in Some (FO (length w) T, odd_s h r l)
-                          | None => None end
-             | [] => None end
-      | _ => None
-      end
-    | Some lo =>
-      match rev D' with
-      | hl :: RR =>
-        let B := rev RR in
-        if Nat.even (length B) then
-          match pairs (B ++ [hl; lo]) with Some w => Some (FVE (length w), fst (rho_of w)) | None => None end
-        else match B with
-             | h :: B' => match pairs (B' ++ [hl; lo]) with
-                          | Some w => let '(r, l) := rho_of w in Some (FVO (length w), odd_s h r l)
-                          | None => None end
-             | [] => None end
-      | [] => None
-      end
-    end
-  | _ => None
   end.
 End lin3b2_dec.
 
@@ -115,22 +70,6 @@ Fixpoint list_nat_eqb (a b : list nat) : bool :=
   | x :: a', y :: b' => Nat.eqb x y && list_nat_eqb a' b'
   | _, _ => false
   end.
-Fixpoint refine5 (fuel : nat) (Fm : fam) (s g k : N) (cs : nat) : option (N * (list nat * tailT) * N) :=
-  match fuel with
-  | O => None
-  | S f => if (k =? 0)%N then None else
-           let PS := phiFN Fm (s - k) in
-           let u := (3 * k + N.of_nat (cellsP PS) - N.of_nat cs)%N in
-           if (u <=? g)%N then Some (k, PS, u) else refine5 f Fm s g (k - ((u - g) / 3 + 1)) cs
-  end.
-Lemma refine5_spec fuel : forall Fm s g k cs k' PS u, refine5 fuel Fm s g k cs = Some (k', PS, u) ->
-  PS = phiFN Fm (s - k') /\ u = (3 * k' + N.of_nat (cellsP PS) - N.of_nat cs)%N.
-Proof.
-  induction fuel as [|f IH]; intros Fm s g k cs k' PS u H; cbn [refine5] in H; [discriminate|].
-  destruct (k =? 0)%N; [discriminate|].
-  destruct (_ <=? g)%N; [|eapply IH; exact H].
-  injection H as <- <- <-. split; reflexivity.
-Qed.
 Lemma list_nat_eqb_eq a b : list_nat_eqb a b = true -> a = b.
 Proof.
   revert b. induction a as [|x a IH]; intros [|y b] H; cbn in H; try discriminate; [reflexivity|].
@@ -142,38 +81,18 @@ Module lin3b2_walk.
 Import lin3r_rules lin3r_round lin3b2_rle.
 Fixpoint stack_runs (K : list nat) : list run :=
   match K with [] => [] | t :: K' => (S0, 1%N) :: (S1, N.of_nat t) :: stack_runs K' end.
-Lemma stack_runs_den K L : den (stack_runs K ++ L) 0inf = ls (den L 0inf) K.
+Lemma stack_runs_den K L r : den (stack_runs K ++ L) r = ls (den L r) K.
 Proof.
   induction K as [|t K IH]; [reflexivity|]. cbn [stack_runs app den ls].
   rewrite IH, Nat2N.id. reflexivity.
 Qed.
-Definition normpush (x : run) (L : list run) : list run :=
-  let '(b, n) := x in
-  if (n =? 0)%N then L else
-  match L with
-  | (b', m) :: L' => if sym_eqb b b' then (b, (n + m)%N) :: L' else (b, n) :: L
-  | [] => [(b, n)]
-  end.
-Lemma normpush_den x L r : den (normpush x L) r = den (x :: L) r.
-Proof.
-  destruct x as [b n]. unfold normpush. destruct (N.eqb_spec n 0) as [->|Hn]; [reflexivity|].
-  destruct L as [|[b' m] L']; [reflexivity|].
-  destruct (sym_eqb b b') eqn:E; [|reflexivity]. apply sym_eqb_true in E. subst b'.
-  cbn [den]. rewrite N2Nat.inj_add, app_lpow_add. reflexivity.
-Qed.
-Definition napp (A L : list run) : list run := fold_right normpush L A.
+Definition napp (A L : list run) : list run :=
+  fold_right (fun x => pushm (fst x) (snd x)) L A.
 Lemma napp_den A L r : den (napp A L) r = den (A ++ L) r.
 Proof.
-  induction A as [|x A IH]; [reflexivity|]. cbn [napp fold_right app] in *. unfold napp in IH.
-  rewrite normpush_den. cbn [den]. destruct x. cbn [den]. rewrite IH. reflexivity.
+  induction A as [|[b n] A IH]; [reflexivity|].
+  cbn [napp fold_right fst snd app den]. fold (napp A L). rewrite pushm_den, IH. reflexivity.
 Qed.
-Fixpoint parse_stack (LL : list run) : list nat :=
-  match LL with
-  | (S0, n0) :: (S1, t) :: L' =>
-      if (n0 =? 1)%N then if (2 <=? t)%N then if (t <=? 64)%N then N.to_nat t :: parse_stack L' else [] else []
-      else []
-  | _ => []
-  end.
 End lin3b2_walk.
 
 Module lin3t_lang.
@@ -266,271 +185,348 @@ Definition decodeW (D : list nat) (T : tailT) : option (fam * N) :=
   end.
 End lin3e0_sim7.
 
-Module lin3d1_sim6.
-Import Individual62 ES_v3 lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3b2_rle lin3b2_dec lin3b2_sim lin3b2_walk lin3b2_fast List
- Arith Lia NArith PArith Bool ListNotations.
-Definition denoteF (c : rcfg) (r : side) : Q * tape :=
-  let '(q, LL, s, RR) := c in (q, (den LL 0inf, s, den RR r)).
-Lemma denoteF_eq q LL s RR r : denoteF (q, LL, s, RR) r = (q, (den LL 0inf, s, den RR r)).
-Proof. reflexivity. Qed.
-Fixpoint popR (RR : list run) : option (Sym * list run) :=
-  match RR with
-  | [] => None
-  | (b, N0) :: R' => popR R'
-  | (b, Npos xH) :: R' => Some (b, R')
-  | (b, Npos p) :: R' => Some (b, (b, Npos (Pos.pred p)) :: R')
-  end.
-Lemma popR_den RR b R' r : popR RR = Some (b, R') -> den RR r = b >> den R' r.
+Module lin3e1b_fastphi2.
+Import Individual62 lin3t_round lin3k_phi lin3b1_jump lin3e0_fastphi lin3z09_word List Arith Lia NArith PArith ListNotations.
+Local Open Scope N_scope.
+Definition blkW2 (P : nat) (rho : N) : list ps :=
+  readWord (fun high low _ => high ++ low) P rho.
+Lemma blkW2_eq P rho : blkW2 P rho = blkW P rho.
 Proof.
-  revert b R'. induction RR as [|[b0 [|p]] RR IH]; intros b R' H; cbn [popR] in H; [discriminate| |].
-  - cbn [den N.to_nat lpow Str_app]. apply IH. exact H.
-  - destruct p as [p|p|]; injection H as <- <-; cbn [den].
-    + rewrite <- lpow_S_cons. rewrite (to_nat_pred p~1) by discriminate. reflexivity.
-    + rewrite <- lpow_S_cons. rewrite (to_nat_pred p~0) by discriminate. reflexivity.
-    + reflexivity.
+  unfold blkW2. rewrite blkW_eq. apply (readWord_ok _ (fun w => w)). reflexivity.
 Qed.
-Definition pushR (b : Sym) (n : N) (RR : list run) : list run :=
-  if (n =? 0)%N then RR else
-  match RR with
-  | (b', k) :: R' => if sym_eqb b b' then (b', (n + k)%N) :: R' else (b, n) :: RR
-  | [] => [(b, n)]
+Definition phiENW2 (P : nat) (rho : N) : list nat := (2 :: dg (blkW2 P rho) ++ [0])%nat.
+Definition phiONW2 (P : nat) (s : N) : list nat :=
+  if s =? 0 then (2 :: 2 :: dg (blkW2 P (LpF P - 1)) ++ [0])%nat
+  else if s <=? LpF P then (2 :: 1 :: dg (blkW2 P (s - 1)) ++ [0])%nat
+  else (2 :: 0 :: dg (blkW2 P (s - LpF P - 1)) ++ [0])%nat.
+Definition phiVENW2 (P : nat) (rho : N) : list nat * tailT := let w := blkW2 P rho in (vbody [] w, vtail w).
+Definition phiVO_hwNW2 (P : nat) (s : N) : list nat * list ps :=
+  if s =? 0 then ([2%nat], blkW2 P (LpF P - 1))
+  else if s <=? LpF P then ([1%nat], blkW2 P (s - 1)) else ([0%nat], blkW2 P (s - LpF P - 1)).
+Definition phiVONW2 (P : nat) (s : N) : list nat * tailT :=
+  let h := phiVO_hwNW2 P s in (vbody (fst h) (snd h), vtail (snd h)).
+Definition phiFNW2 (F : fam) (s : N) : list nat * tailT :=
+  match F with
+  | FE P T => (phiENW2 P s, T)
+  | FO P T => (phiONW2 P s, T)
+  | FVE P => phiVENW2 P s
+  | FVO P => phiVONW2 P s
   end.
-Lemma pushR_den b n RR r : den (pushR b n RR) r = [b]^^(N.to_nat n) *> den RR r.
+Theorem phiFNW2_eq F s : phiFNW2 F s = phiFN F s.
 Proof.
-  unfold pushR. destruct (N.eqb_spec n 0) as [->|Hn]; [reflexivity|].
-  destruct RR as [|[b' k] R']; [reflexivity|].
-  destruct (sym_eqb b b') eqn:E; [|reflexivity]. apply sym_eqb_true in E. subst b'.
-  cbn [den]. rewrite N2Nat.inj_add, app_lpow_add. reflexivity.
+  destruct F as [P T|P T|P|P]; cbn [phiFNW2 phiFN];
+    unfold phiENW2, phiEN, phiONW2, phiON, phiVENW2, phiVEN, phiVONW2, phiVON, phiVO_hwNW2, phiVO_hwN;
+    rewrite ?LpF_eq, ?blkW2_eq, ?blkW_fast; reflexivity.
 Qed.
-Definition restR (R' : list run) (u : N) : option (list run) :=
-  if (u =? 0)%N then Some R' else
-  match R' with
-  | (S0, g) :: R'' => if (u <=? g)%N then Some (pushR S0 (g - u) R'') else None
-  | _ => None
+End lin3e1b_fastphi2.
+
+Module lin3e1b_sim8.
+Import Individual62 ES_v3 lin3r_rules lin3r_round lin3t_round lin3b1_jump lin3b2_rle lin3b2_sim lin3b2_walk lin3b2_fast lin3e1b_fastphi2 List Arith
+ Lia NArith PArith Bool ListNotations.
+Fixpoint refine8 (fuel : nat) (Fm : fam) (s g k : N) (cs : nat) : option (N * (list nat * tailT) * N) :=
+  match fuel with
+  | O => None
+  | S f => if (k =? 0)%N then None else
+           let PS := phiFNW2 Fm (s - k) in
+           let u := (3 * k + N.of_nat (cellsP PS) - N.of_nat cs)%N in
+           if (u <=? g)%N then Some (k, PS, u) else refine8 f Fm s g (k - ((u - g) / 3 + 1)) cs
   end.
-Lemma restR_spec R' u R2 r : restR R' u = Some R2 -> den R' r = [S0]^^(N.to_nat u) *> den R2 r.
-Proof.
-  unfold restR. destruct (N.eqb_spec u 0) as [->|Hu].
-  - intro H. injection H as <-. reflexivity.
-  - destruct R' as [|[[] g] R'']; try discriminate.
-    destruct (N.leb_spec u g) as [Hle|Hle]; [|discriminate]. intro Hr. injection Hr as <-.
-    rewrite pushR_den. cbn [den]. rewrite app_lpow_add. f_equal. f_equal. lia.
-Qed.
-Definition availR (R' : list run) : N := match R' with (S0, g) :: _ => g | _ => 0%N end.
-Definition step6 (c : rcfg) : option rcfg :=
-  let '(q, LL, s, RR) := c in
-  match tm (q, s) with
-  | None => None
-  | Some (s', L, q') => let p := pop LL in Some (q', snd p, fst p, pushR s' 1 RR)
-  | Some (s', R, q') => match popR RR with
-                        | Some (b, R') => Some (q', pushn s' 1 LL, b, R')
-                        | None => None end
+Definition choose8 (e : tapeEdge) (Fm : fam) (s : N) (cs : nat) (R' : list run) : option (N * (list nat * tailT) * N) :=
+  match gap e R' with
+  | None => let PS := phiFNW2 Fm 0 in Some (s, PS, (3 * s + N.of_nat (cellsP PS) - N.of_nat cs)%N)
+  | Some g => refine8 6 Fm s g (N.min s (g / 3)) cs
   end.
-Lemma step6_sound c c' r : step6 c = Some c' -> denoteF c r -[tm]-> denoteF c' r.
+Lemma refine8_spec fuel : forall Fm s g k cs k' PS u, refine8 fuel Fm s g k cs = Some (k', PS, u) ->
+  PS = phiFN Fm (s - k') /\ u = (3 * k' + N.of_nat (cellsP PS) - N.of_nat cs)%N.
 Proof.
-  destruct c as [[[q LL] s] RR]. unfold step6.
-  destruct (tm (q, s)) as [[[s' []] q']|] eqn:Ht; intro H; try discriminate.
-  - injection H as <-. rewrite !denoteF_eq, pushR_den. rewrite (pop_den LL) at 1.
-    exact (step_left (l := fst (pop LL) >> den (snd (pop LL)) 0inf) (r := den RR r) Ht).
-  - destruct (popR RR) as [[b R']|] eqn:Ep; [|discriminate].
-    replace c' with (q', pushn s' 1 LL, b, R') by congruence.
-    rewrite !denoteF_eq, pushn_den. rewrite (popR_den RR b R' r Ep).
-    exact (step_right (l := den LL 0inf) (r := b >> den R' r) Ht).
+  induction fuel as [|f IH]; intros Fm s g k cs k' PS u H; cbn [refine8] in H; [discriminate|].
+  destruct (k =? 0)%N; [discriminate|].
+  destruct (_ <=? g)%N; [|eapply IH; exact H].
+  injection H as <- <- <-. rewrite phiFNW2_eq. split; reflexivity.
 Qed.
-Definition LBF (c c' : rcfg) (k : N) : Prop :=
-  forall r, exists t, N.to_nat k <= t /\ denoteF c r -[tm]->> t / denoteF c' r.
-Definition macro6 (c : rcfg) : option (rcfg * N) :=
+Lemma choose8_spec e Fm s cs R' k PS u : choose8 e Fm s cs R' = Some (k, PS, u) ->
+  PS = phiFN Fm (s - k) /\ u = (3 * k + N.of_nat (cellsP PS) - N.of_nat cs)%N.
+Proof.
+  unfold choose8. destruct (gap e R').
+  - apply refine8_spec.
+  - intro H. injection H as <- <- <-. rewrite N.sub_diag, phiFNW2_eq. split; reflexivity.
+Qed.
+End lin3e1b_sim8.
+
+Module lin3s10_lm.
+Import Individual62 ES_v3 lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3b2_rle lin3b2_sim lin3b2_fast lin3e0_fastphi lin3e0_sim7
+ lin3e1b_fastphi2 lin3e1b_sim8 List Arith Lia NArith PArith Bool ListNotations.
+
+(* One view of the exposed register for all moves, with or without packed
+   continuations.  Decoding and the cell word are functions of the digits. *)
+Record lmv := mkv {
+  vn : N; vL0 : list run; vDg : list nat; vT : tailT; vR : list run }.
+Definition vX (v : lmv) := enc (vDg v).
+Definition vdec (v : lmv) := decodeW (vDg v) (vT v).
+Definition mklmv (c : rcfg) : option lmv :=
   match c with
-  | (C, (S1, Npos p) :: L', S1, RR) => Some ((C, L', S1, pushR S0 (Npos p) RR), (3 * Npos p)%N)
-  | (C, (S0, Npos p) :: L', S0, RR) => Some ((C, L', S0, pushR S1 (Npos p) RR), Npos p)
-  | _ => match step6 c with Some c' => Some (c', 1%N) | None => None end
-  end.
-Lemma macro6_sound c c' n : macro6 c = Some (c', n) -> LBF c c' n.
-Proof.
-  intros H r.
-  assert (Hs : forall c0, step6 c0 = Some c' -> n = 1%N -> exists t, N.to_nat n <= t /\ denoteF c0 r -[tm]->> t / denoteF c' r).
-  { intros c0 H1 H2. subst n. exists (S O). split; [reflexivity|].
-    eapply multistep_S; [apply step6_sound; exact H1|apply multistep_0]. }
-  destruct c as [[[q LL] s] RR].
-  destruct q, s; unfold macro6 in H;
-    try (destruct (step6 _) eqn:E; inversion H; subst; apply (Hs _ E); reflexivity).
-  - destruct LL as [|[[] [|p]] L'];
-      try (destruct (step6 _) eqn:E; inversion H; subst; apply (Hs _ E); reflexivity).
-    apply Some_pair_inj in H. destruct H as [<- <-]. exists (N.to_nat (Npos p)). split; [lia|].
-    rewrite !denoteF_eq. cbn [den]. rewrite pushR_den.
-    apply (lin3w_wipe.chain (N.to_nat (Npos p)) (den L' 0inf) (den RR r)).
-  - destruct LL as [|[[] [|p]] L'];
-      try (destruct (step6 _) eqn:E; inversion H; subst; apply (Hs _ E); reflexivity).
-    apply Some_pair_inj in H. destruct H as [<- <-]. exists (N.to_nat (3 * Npos p)). split; [lia|].
-    rewrite !denoteF_eq. cbn [den]. rewrite pushR_den.
-    rewrite N2Nat.inj_mul. change (N.to_nat 3) with 3.
-    apply (lin3w_wipe.wipe (N.to_nat (Npos p)) (den L' 0inf) (den RR r)).
-Qed.
-Lemma lm_out_denF L0 n X T R2 r :
-  denoteF (lm_out L0 n X T R2) r = cfgR (den L0 0inf) (N.to_nat n) X (tc T *> den R2 r).
-Proof.
-  unfold lm_out. rewrite denoteF_eq, cfgR_eq, den_app, rle_cells_den. cbn [den Str_app].
-  rewrite Str_app_assoc. reflexivity.
-Qed.
-Lemma lm_inF LL RR n L0 X T R' r : left_split LL = Some (n, L0) ->
-  strip (rle_cells (S0 :: flat X ++ tc T)) RR = Some R' ->
-  denoteF ((C, LL, S1, RR) : rcfg) r = cfgR (den L0 0inf) (N.to_nat n) X (tc T *> den R' r).
-Proof.
-  intros H1 H2. apply strip_spec in H2. subst RR.
-  rewrite denoteF_eq, cfgR_eq, (left_split_spec _ _ _ H1), den_app, rle_cells_den. cbn [Str_app].
-  rewrite Str_app_assoc. reflexivity.
-Qed.
-Definition choose6 (Fm : fam) (s : N) (cs : nat) (R' : list run) : option (N * (list nat * tailT) * N) :=
-  let g := availR R' in refine5 4 Fm s g (N.min s (g / 3)) cs.
-Definition try_jump6 (n : N) (L0 : list run) (Dg : list nat) (X : list rt) (T : tailT) (R' : list run)
-  : option (rcfg * N) :=
-  if (24 <=? availR R')%N then
-  match decode Dg T with
-  | Some (Fm, s) =>
-    if (0 <? s)%N then if famOKb Fm then if (s <=? maxSN Fm)%N then
-    let PS := phiFN Fm s in
-    if list_nat_eqb Dg (fst PS) then if tail_eqb T (snd PS) then
-      match choose6 Fm s (cellsP PS) R' with
-      | Some (k, PSk, u) =>
-        if (k <=? s)%N then
-          match restR R' u with
-          | Some R2 => Some (lm_out L0 (n + 3 * k) (enc (fst PSk)) (snd PSk) R2, k)
-          | None => None
-          end
-        else None
+  | (C, LL, S1, RR) =>
+    match left_split LL with
+    | Some (n, L0) =>
+      match parse7 RR with
+      | Some (Dg, T) =>
+        match strip (rle_cells (S0 :: flat (enc Dg) ++ tc T)) RR with
+        | Some R' => Some (mkv n L0 Dg T R')
+        | None => None
+        end
       | None => None
       end
-    else None else None else None else None else None
+    | None => None
+    end
+  | _ => None
+  end.
+Definition readV (v : lmv) (l r : side) :=
+  cfgR (den (vL0 v) l) (N.to_nat (vn v)) (vX v) (tc (vT v) *> den (vR v) r).
+Theorem mklmv_den c v l r : mklmv c = Some v -> denoteAt c l r = readV v l r.
+Proof.
+  destruct c as [[[q LL] s] RR]. destruct q, s; cbn [mklmv]; try discriminate.
+  destruct (left_split LL) as [[n L0]|] eqn:E1; [|discriminate].
+  destruct (parse7 RR) as [[Dg T]|]; [|discriminate].
+  destruct (strip _ RR) as [R'|] eqn:E3; [|discriminate].
+  intro H. injection H as <-. apply strip_spec in E3. subst RR.
+  unfold readV, denoteAt, vX. cbn [vn vL0 vDg vT vR].
+  rewrite cfgR_eq, den_app, (left_split_spec _ _ _ E1), rle_cells_den.
+  cbn [Str_app]. rewrite Str_app_assoc. reflexivity.
+Qed.
+(* Every register rule leaves both surroundings intact. The terminal
+   version knows the right surroundings to be entirely blank. *)
+Definition VSound (e : tapeEdge) (f : lmv -> option (rcfg * N)) : Prop :=
+  forall v d k, f v = Some (d,k) -> forall l r,
+    LB (readV v l (edgeTail e r)) (denoteAt d l (edgeTail e r)) k.
+Ltac lmred := cbv beta iota zeta delta [vn vL0 vDg vT vR vX vdec].
+
+Definition room_ok e RR := match gap e RR with None => true | Some g => (24 <=? g)%N end.
+Definition try_jump9_v (e : tapeEdge) (v : lmv) : option (rcfg * N) :=
+  if room_ok e (vR v) then
+  match vdec v with
+  | Some (Fm, s) =>
+    if (0 <? s)%N then if famOKb Fm then if (s <=? lin3e0_fastphi.maxSNW Fm)%N then
+      let PS := lin3e1b_fastphi2.phiFNW2 Fm s in
+      if list_nat_eqb (vDg v) (fst PS) then if tail_eqb (vT v) (snd PS) then
+        match lin3e1b_sim8.choose8 e Fm s (cellsP PS) (vR v) with
+        | Some (k, PSk, u) =>
+          if (k <=? s)%N then
+            match take_gap e (vR v) u with
+            | Some R2 => Some (lm_out (vL0 v) (vn v + 3 * k) (enc (fst PSk)) (snd PSk) R2, k)
+            | None => None
+            end
+          else None
+        | None => None
+        end
+      else None else None else None else None else None
   | None => None
   end
   else None.
-Lemma try_jump6_sound n L0 Dg T R' c' k r :
-  try_jump6 n L0 Dg (enc Dg) T R' = Some (c', k) ->
-  exists t, N.to_nat k <= t /\ cfgR (den L0 0inf) (N.to_nat n) (enc Dg) (tc T *> den R' r) -[tm]->> t / denoteF c' r.
+Lemma try_jump9_sound e : VSound e (try_jump9_v e).
 Proof.
-  unfold try_jump6. destruct (24 <=? availR R')%N; [|discriminate].
-  destruct (decode Dg T) as [[Fm s]|]; [|discriminate].
+  intros [n L0 Dg T R'] c' k. unfold try_jump9_v, readV. lmred.
+  destruct (room_ok e R'); [|discriminate].
+  destruct (decodeW Dg T) as [[Fm s]|]; [|discriminate].
+  cbv zeta. rewrite maxSNW_eq, phiFNW2_eq.
   destruct (0 <? s)%N; [|discriminate].
   destruct (famOKb Fm) eqn:E0; [|discriminate]. apply famOKb_sound in E0.
   destruct (s <=? maxSN Fm)%N eqn:E1; [|discriminate]. apply N.leb_le in E1.
   destruct (list_nat_eqb Dg (fst (phiFN Fm s))) eqn:E2; [|discriminate]. apply list_nat_eqb_eq in E2.
   destruct (tail_eqb T (snd (phiFN Fm s))) eqn:E3; [|discriminate]. apply tail_eqb_eq in E3.
-  unfold choose6.
-  destruct (refine5 4 Fm s (availR R') (N.min s (availR R' / 3)) (cellsP (phiFN Fm s))) as [[[k0 PSk] u]|] eqn:Ec;
-    [|discriminate].
-  apply refine5_spec in Ec. destruct Ec as [-> ->].
+  destruct (choose8 e Fm s (cellsP (phiFN Fm s)) R') as [[[k0 PSk] u]|] eqn:Ec; [|discriminate].
+  apply choose8_spec in Ec. destruct Ec as [-> ->].
   rewrite <- usedFN_from.
   destruct (k0 <=? s)%N eqn:E4; [|discriminate]. apply N.leb_le in E4.
-  destruct (restR R' (usedFN Fm s k0)) as [R2|] eqn:E5; [|discriminate].
+  destruct (take_gap e R' (usedFN Fm s k0)) as [R2|] eqn:E5; [|discriminate].
   intro H. apply Some_pair_inj in H. destruct H as [<- <-].
-  apply (restR_spec _ _ _ r) in E5. rewrite E5, lm_out_denF, E2, E3.
-  destruct (phi_jump_N Fm s k0 (usedFN Fm s k0) (den L0 0inf) (N.to_nat n) (den R2 r) E0 E1 E4 (N.le_refl _))
-    as (t & Ht & Hm).
-  rewrite N.sub_diag in Hm. cbn [N.to_nat lpow Str_app] in Hm.
-  exists t. split; [exact Ht|].
-  replace (N.to_nat (n + 3 * k0)) with (3 * N.to_nat k0 + N.to_nat n) by lia. exact Hm.
+  intros l r. apply (take_gap_spec _ _ _ _ r) in E5. rewrite E5, lm_out_display, E2, E3.
+  replace (N.to_nat (n + 3 * k0)) with (3 * N.to_nat k0 + N.to_nat n) by lia.
+  destruct (phi_jump_N Fm s k0 (usedFN Fm s k0) (den L0 l) (N.to_nat n) (den R2 (edgeTail e r)) E0 E1 E4 (N.le_refl _)) as (t & Ht & Hm).
+  rewrite N.sub_diag in Hm. cbn [N.to_nat lpow Str_app] in Hm. exists t. split; [exact Ht|exact Hm].
 Qed.
-Definition try_round6 (n : N) (L0 : list run) (X : list rt) (T : tailT) (R' : list run) : option (rcfg * N) :=
-  match roundT X T with
+Definition try_round (e : tapeEdge) (v : lmv) : option (rcfg * N) :=
+  match roundT (vX v) (vT v) with
   | Some (Y, T', c) =>
-    match restR R' (N.of_nat c) with
-    | Some R2 => Some (lm_out L0 (n + 3) Y T' R2, 1%N)
+    match take_gap e (vR v) (N.of_nat c) with
+    | Some R2 => Some (lm_out (vL0 v) (vn v + 3) Y T' R2, 1%N)
     | None => None
     end
   | None => None
   end.
-Lemma try_round6_sound n L0 X T R' c' k r :
-  try_round6 n L0 X T R' = Some (c', k) ->
-  exists t, N.to_nat k <= t /\ cfgR (den L0 0inf) (N.to_nat n) X (tc T *> den R' r) -[tm]->> t / denoteF c' r.
+Lemma try_round_sound e : VSound e (try_round e).
 Proof.
-  unfold try_round6. destruct (roundT X T) as [[[Y T'] c]|] eqn:E1; [|discriminate].
-  destruct (restR R' (N.of_nat c)) as [R2|] eqn:E2; [|discriminate].
-  intro H. apply Some_pair_inj in H. destruct H as [<- <-].
-  apply (restR_spec _ _ _ r) in E2. rewrite Nat2N.id in E2. rewrite E2, lm_out_denF.
-  destruct (roundT_steps X T Y T' c (den L0 0inf) (N.to_nat n) (den R2 r) E1) as (t & Ht & Hm).
+  intros [n L0 Dg T R'] c' k. unfold try_round, readV. lmred.
+  destruct (roundT (enc Dg) T) as [[[Y T'] c]|] eqn:E1; [|discriminate].
+  destruct (take_gap e R' (N.of_nat c)) as [R2|] eqn:E2; [|discriminate].
+  intros H l r. injection H as <- <-.
+  apply (take_gap_spec _ _ _ _ r) in E2. rewrite Nat2N.id in E2. rewrite E2, lm_out_display.
+  destruct (roundT_steps (enc Dg) T Y T' c (den L0 l) (N.to_nat n) (den R2 (edgeTail e r)) E1) as (t & Ht & Hm).
   exists t. split; [exact Ht|]. replace (N.to_nat (n + 3)) with (3 + N.to_nat n) by lia. exact Hm.
 Qed.
-Definition at_lmoment6 (c : rcfg) : option (rcfg * N) :=
-  match c with
-  | (C, LL, S1, RR) =>
-    match left_split LL, parse RR with
-    | Some (n, L0), Some (Dg, T) =>
-      let X := enc Dg in
-      match strip (rle_cells (S0 :: flat X ++ tc T)) RR with
-      | Some R' =>
-        match try_jump6 n L0 Dg X T R' with
-        | Some r => Some r
-        | None => try_round6 n L0 X T R'
-        end
-      | None => None
-      end
-    | _, _ => None
-    end
-  | _ => None
+Definition advance e v := match try_jump9_v e v with Some y => Some y | None => try_round e v end.
+Lemma advance_sound e : VSound e (advance e).
+Proof.
+  intros v d k. unfold advance. destruct (try_jump9_v e v) as [[y j]|] eqn:J.
+  - intro H. injection H as <- <-. exact (try_jump9_sound _ _ _ _ J).
+  - apply try_round_sound.
+Qed.
+End lin3s10_lm.
+
+Module lin3d24_leftend.
+Local Open Scope nat_scope.
+Import lin3r_rules lin3r_round lin3b2_rle lin3b2_sim.
+(* The last token meets the left edge. The preceding tokens return
+   in the same way as an arbitrary stack. *)
+Definition KA_head : list N := [2;580281974;2;539584118;2;537040502;2;536881526;2;536871590;2]%N.
+Definition tB : N := 516174180%N.
+Definition KA_N := KA_head ++ [tB].
+Definition KA := map N.to_nat KA_N.
+End lin3d24_leftend.
+
+Module lin3s3_ret.
+Local Open Scope nat_scope.
+Import lin3r_rules lin3r_round lin3b2_rle lin3b2_sim lin3d24_leftend.
+Fixpoint stackN (Tk : list N) : list run :=
+  match Tk with [] => [] | t :: Tk' => (S0, 1%N) :: (S1, t) :: stackN Tk' end.
+Lemma stackN_den Tk L r : den (stackN Tk ++ L) r = ls (den L r) (map N.to_nat Tk).
+Proof.
+  induction Tk as [|t Tk IH]; [reflexivity|]. cbn [stackN app den map ls]. rewrite IH. reflexivity.
+Qed.
+Definition KAR : list run := stackN KA_N.
+Lemma KAR_den r : den KAR r = ls r KA.
+Proof. unfold KAR. pose proof (stackN_den KA_N [] r) as H. rewrite app_nil_r in H. exact H. Qed.
+
+(* A token occupies two runs. Local walks stop at lengths above 64.
+   The packed walk can also process arbitrary large tokens. *)
+Fixpoint parseStack (allow : N -> bool) (LL : list run) : list N * list run :=
+  match LL with
+  | (S0, o) :: (S1, t) :: L' =>
+    if N.eqb o 1 && N.leb 2 t && allow t then
+      let '(Tk, Lr) := parseStack allow L' in (t :: Tk, Lr)
+    else ([], LL)
+  | _ => ([], LL)
   end.
+Lemma parseStack_spec allow : forall LL Tk Lr, parseStack allow LL = (Tk, Lr) ->
+  LL = stackN Tk ++ Lr /\ Forall (le 2) (map N.to_nat Tk).
+Proof.
+  fix IH 1. intros [|[[] o] [|[[] t] L']] Tk Lr H; cbn [parseStack] in H;
+    try (injection H as <- <-; split; [reflexivity|constructor]).
+  destruct (N.eqb o 1 && N.leb 2 t && allow t)%bool eqn:E; [|injection H as <- <-; split; [reflexivity|constructor]].
+  apply andb_prop in E as [E _]. apply andb_prop in E as [E1 E2].
+  apply N.eqb_eq in E1. apply N.leb_le in E2. subst o.
+  destruct (parseStack allow L') as [Tk' Lr'] eqn:E3. injection H as <- <-.
+  destruct (IH _ _ _ E3) as [-> HF]. split; [reflexivity|]. cbn [map]. constructor; [lia|exact HF].
+Qed.
+
+(* After dropping the leading zero, a token t contributes t-2 zeros
+   and three ones. Popping the stack prepends these words one by one. *)
+Fixpoint returned (K : list nat) (r : side) : side :=
+  match K with [] => r | t :: K' => returned K' ([S0]^^(t - 2) *> [S1;S1;S1] *> r) end.
+Lemma returned_app A : forall B r, returned (A ++ B) r = returned B (returned A r).
+Proof. induction A as [|t A IH]; intros B r; [reflexivity|]. cbn [app returned]. apply IH. Qed.
+Fixpoint retV (Tk : list N) (V : list run) : list run :=
+  match Tk with
+  | [] => V
+  | t :: Tk' => retV Tk' (pushm S0 (t - 2) (pushm S1 3 V))
+  end.
+Lemma retV_image Tk : forall V r, den (retV Tk V) r = returned (map N.to_nat Tk) (den V r).
+Proof.
+  induction Tk as [|t Tk IH]; intros V r; [reflexivity|].
+  cbn [retV map returned]. rewrite IH, !pushm_den, N2Nat.inj_sub. reflexivity.
+Qed.
+Lemma rs_tl0_wstep t W r :
+  rs (tl0 (wstep t W)) r = [S0]^^(t - 2) *> [S1;S1;S1] *> rs (tl0 W) r.
+Proof.
+  unfold wstep. destruct (t - 2) as [|m]; [reflexivity|].
+  cbn [repeat app tl0]. rewrite rs_repP. cbn [rs rc].
+  change ([S0;S1;S1;S1] *> rs (tl0 W) r) with ([S0]^^1 *> [S1;S1;S1] *> rs (tl0 W) r).
+  rewrite app_lpow_add, Nat.add_1_r. reflexivity.
+Qed.
+Lemma returned_fw K : forall W r, rs (tl0 (lin3w_episodes.fw K W)) r = returned K (rs (tl0 W) r).
+Proof.
+  induction K as [|t K IH]; intros W r; [reflexivity|].
+  change (lin3w_episodes.fw (t :: K) W) with (lin3w_episodes.fw K (wstep t W)).
+  rewrite IH, rs_tl0_wstep. reflexivity.
+Qed.
+Lemma starts_fw K W : lin3w_wipe.startsPO' W = true ->
+  lin3w_wipe.startsPO' (lin3w_episodes.fw K W) = true.
+Proof.
+  revert W. induction K as [|t K IH]; intros W HW; [exact HW|].
+  change (lin3w_episodes.fw (t :: K) W) with (lin3w_episodes.fw K (wstep t W)). apply IH.
+  unfold wstep. destruct (t - 2); reflexivity.
+Qed.
+Lemma fw_side K W r : lin3w_wipe.startsPO' W = true ->
+  rs (lin3w_episodes.fw K W) r = S0 >> returned K (rs (tl0 W) r).
+Proof.
+  intro HW. rewrite (lin3w_wipe.rs_tl0r _ r (starts_fw K W HW)), returned_fw. reflexivity.
+Qed.
+Lemma walk_return K l r : Forall (le 2) K ->
+  (C, (ls l K, S1, S0 >> S0 >> r)) -[tm]->* (C, (l, S1, S0 >> S0 >> returned K r)).
+Proof.
+  intro HF. pose proof (lin3w_wipe.walk_all K [Tp] l r HF eq_refl) as H.
+  fold (lin3w_episodes.fw K [Tp]) in H. unfold lin3w_wipe.CHr in H. cbn [ls rs rc Str_app] in H.
+  rewrite fw_side in H by reflexivity. exact H.
+Qed.
+Lemma walk_tokens Tk a Rr l r : Forall (le 2) (map N.to_nat Tk) -> (2 <= a)%N ->
+  LB (C, (ls l (map N.to_nat Tk), S1, den ((S0,a)::Rr) r))
+     (C, (l, S1, den (pushm S0 2 (retV Tk (pushm S0 (a-2) Rr))) r)) 0.
+Proof.
+  intros HF Ha. rewrite pushm_den, retV_image, pushm_den. cbn [den].
+  replace (N.to_nat a) with (2 + N.to_nat (a-2)) by lia. rewrite <- app_lpow_add.
+  pose proof (walk_return _ l ([S0]^^(N.to_nat (a-2)) *> den Rr r) HF) as H.
+  apply multistep_evstep_iff in H as [n H]. exists n. split; [apply Nat.le_0_l|exact H].
+Qed.
+Definition ls_app3 := lin3w_wipe.ls_append.
+End lin3s3_ret.
+
+Module lin3d1_sim6.
+Import lin3s3_ret.
+Import lin3s10_lm Individual62 ES_v3 lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3b2_rle lin3b2_dec lin3b2_sim lin3b2_walk lin3b2_fast List
+ Arith Lia NArith PArith Bool ListNotations.
+Definition denoteF (c : rcfg) (r : side) : Q * tape :=
+  let '(q, LL, s, RR) := c in (q, (den LL 0inf, s, den RR r)).
+Lemma denoteF_eq q LL s RR r : denoteF (q, LL, s, RR) r = (q, (den LL 0inf, s, den RR r)).
+Proof. reflexivity. Qed.
+Definition LBF (c c' : rcfg) (k : N) : Prop :=
+  forall r, exists t, N.to_nat k <= t /\ denoteF c r -[tm]->> t / denoteF c' r.
+Lemma lm_out_denF L0 n X T R2 r :
+  denoteF (lm_out L0 n X T R2) r = cfgR (den L0 0inf) (N.to_nat n) X (tc T *> den R2 r).
+Proof. apply (lm_out_display _ _ _ _ _ 0inf r). Qed.
+Definition at_lmoment6 (c : rcfg) : option (rcfg * N) :=
+  match mklmv c with Some v => advance OpenEnd v | None => None end.
 Lemma at_lmoment6_sound c c' k : at_lmoment6 c = Some (c', k) -> LBF c c' k.
 Proof.
-  destruct c as [[[q LL] s] RR]. destruct q, s; cbn [at_lmoment6]; try discriminate.
-  destruct (left_split LL) as [[n L0]|] eqn:E1; [|discriminate].
-  destruct (parse RR) as [[Dg T]|]; [|discriminate].
-  destruct (strip (rle_cells (S0 :: flat (enc Dg) ++ tc T)) RR) as [R'|] eqn:E2; [|discriminate].
-  intros H r. pose proof (lm_inF LL RR n L0 (enc Dg) T R' r E1 E2) as HE.
-  unfold denoteF at 1. unfold denoteF at 1 in HE. rewrite HE. revert H.
-  destruct (try_jump6 n L0 Dg (enc Dg) T R') as [[c1 k1]|] eqn:E3.
-  - intro H. apply Some_pair_inj in H. destruct H as [<- <-]. apply (try_jump6_sound _ _ _ _ _ _ _ _ E3).
-  - intro H. apply (try_round6_sound _ _ _ _ _ _ _ _ H).
+  unfold at_lmoment6. destruct (mklmv c) as [v|] eqn:E; [|discriminate].
+  intros H r. change (LB (denoteAt c 0inf r) (denoteAt c' 0inf r) k).
+  rewrite (mklmv_den _ _ _ _ E). exact (advance_sound OpenEnd _ _ _ H 0inf r).
 Qed.
+Definition shortToken (t : N) := N.leb t 64.
 Definition walk_move6 (c : rcfg) : option (rcfg * N) :=
   match c with
   | (C, LL, S1, (S0, a) :: Rr) =>
     if (2 <=? a)%N then
-      let K := parse_stack LL in
-      match K with
+      let '(Tk, Lr) := parseStack shortToken LL in
+      match Tk with
       | [] => None
-      | _ :: _ =>
-        match strip (stack_runs K) LL with
-        | Some Lrest =>
-          let '(K', W') := lin3w_wipe.walk2 K [Tp] in
-          Some ((C, napp (stack_runs K') Lrest, S1, napp (rle_cells (S0 :: flat W')) (pushR S0 (a - 2) Rr)), 0%N)
-        | None => None
-        end
+      | _ => Some ((C, Lr, S1, pushm S0 2 (retV Tk (pushm S0 (a-2) Rr))), 0%N)
       end
     else None
   | _ => None
   end.
 Lemma walk_move6_sound c c' k : walk_move6 c = Some (c', k) -> LBF c c' k.
 Proof.
-  destruct c as [[[q LL] s] RR].
-  destruct q; try discriminate. destruct s; try discriminate.
+  destruct c as [[[q LL] s] RR]. destruct q, s; try discriminate.
   destruct RR as [|[[] a] Rr]; cbn [walk_move6]; try discriminate.
-  destruct (2 <=? a)%N eqn:Ea; [|discriminate]. apply N.leb_le in Ea.
-  destruct (parse_stack LL) as [|t0 K0] eqn:EK; [discriminate|].
-  destruct (strip (stack_runs (t0 :: K0)) LL) as [Lrest|] eqn:ES; [|discriminate].
-  set (W := [Tp]).
-  destruct (lin3w_wipe.walk2 (t0 :: K0) W) as [K' W'] eqn:EW.
-  intros H r. apply Some_pair_inj in H. destruct H as [<- <-].
-  apply strip_spec in ES.
-  assert (HW : lin3w_wipe.startsPO' W = true) by reflexivity.
-  set (Rr' := pushR S0 (a - 2) Rr).
-  pose proof (lin3w_wipe.walk2_sound (t0 :: K0) W (den Lrest 0inf) (den Rr' r) HW) as H1.
-  rewrite EW in H1. cbn [fst snd] in H1.
-  apply multistep_evstep_iff in H1. destruct H1 as [n H1].
-  exists n. split; [cbn; lia|].
-  unfold lin3w_wipe.CHr in H1.
-  rewrite !denoteF_eq, !napp_den, ES, !stack_runs_den, den_app, rle_cells_den.
-  match goal with |- context [den (?h :: Rr) ?z] =>
-    assert (E : den (h :: Rr) z = S0 >> flat W *> den Rr' z) end.
-  { unfold Rr'. rewrite pushR_den. cbn [den flat flat_map rc app Str_app].
-    replace (N.to_nat a) with (S (S (N.to_nat (a - 2)))) by lia. reflexivity. }
-  rewrite !rs_flat in H1.
-  assert (H1' : (C, (ls (den Lrest 0inf) (t0 :: K0), S1, S0 >> flat W *> den Rr' r)) -[tm]->> n /
-                (C, (ls (den Lrest 0inf) K', S1, (S0 :: flat W') *> den Rr' r))) by exact H1.
-  rewrite <- E in H1'. exact H1'.
+  destruct (N.leb_spec 2 a) as [Ha|]; [|discriminate].
+  destruct (parseStack shortToken LL) as [Tk Lr] eqn:E.
+  apply parseStack_spec in E as [-> HF]. destruct Tk as [|t Tk]; [discriminate|].
+  intros H r. apply Some_pair_inj in H as [<- <-].
+  rewrite !denoteF_eq, stackN_den. apply walk_tokens; assumption.
 Qed.
 Definition move6 (c : rcfg) : option (rcfg * N) :=
   match at_lmoment6 c with
   | Some r => Some r
-  | None => match walk_move6 c with Some r => Some r | None => macro6 c end
+  | None => match walk_move6 c with Some r => Some r | None => macroAt BlankEnd OpenEnd c end
   end.
 Lemma move6_sound c c' k : move6 c = Some (c', k) -> LBF c c' k.
 Proof.
@@ -538,173 +534,21 @@ Proof.
   - intro H. apply Some_pair_inj in H. destruct H as [<- <-]. apply at_lmoment6_sound. exact E.
   - destruct (walk_move6 c) as [[c1 k1]|] eqn:EW.
     + intro H. apply Some_pair_inj in H. destruct H as [<- <-]. apply walk_move6_sound. exact EW.
-    + apply macro6_sound.
+    + intros M r. exists (N.to_nat k). split; [lia|]. exact (macroAt_sound _ _ _ _ _ 0inf r M).
 Qed.
-Definition stepM6 (x : rcfg * N) : rcfg * N :=
-  let '(c, t) := x in match move6 c with Some (c', n) => (c', (t + n)%N) | None => (c, t) end.
-Definition reachF (c : rcfg) (x : rcfg * N) : Prop := LBF c (fst x) (snd x).
-Lemma reachF_step c x : reachF c x -> reachF c (stepM6 x).
+(* A seed run must finish every move without reading its right continuation. *)
+Fixpoint sim6 (steps : nat) (c : rcfg) : option rcfg :=
+  match steps with
+  | O => Some c
+  | S n => match move6 c with Some (d,_) => sim6 n d | None => None end
+  end.
+Theorem sim6_sound steps : forall c d r, sim6 steps c = Some d ->
+  denoteF c r -[tm]->* denoteF d r.
 Proof.
-  destruct x as [c1 t]. intros H r. destruct (H r) as (k & Hk & H1). cbn [snd fst] in *. unfold stepM6.
-  destruct (move6 c1) as [[c2 n]|] eqn:E.
-  - destruct (move6_sound _ _ _ E r) as (k2 & Hk2 & H2).
-    exists (k + k2). cbn [fst snd]. split; [lia|]. eapply multistep_trans; [exact H1|exact H2].
-  - exists k. split; assumption.
-Qed.
-Lemma reachF_iterP c p : forall x, reachF c x -> reachF c (iterP p stepM6 x).
-Proof.
-  induction p as [p IH|p IH|]; intros x H; cbn [iterP].
-  - apply reachF_step. apply IH, IH, H.
-  - apply IH, IH, H.
-  - apply reachF_step, H.
-Qed.
-Definition sim6 (p : positive) (c : rcfg) : rcfg * N := iterP p stepM6 (c, 0%N).
-Theorem sim6_sound p c c' n : sim6 p c = (c', n) ->
-  forall r, exists t, N.to_nat n <= t /\ denoteF c r -[tm]->> t / denoteF c' r.
-Proof.
-  intro H. assert (R0 : reachF c (c, 0%N)).
-  { intro r. exists O. split; [reflexivity|apply multistep_0]. }
-  pose proof (reachF_iterP c p _ R0) as R1. unfold sim6 in H. rewrite H in R1. exact R1.
+  induction steps as [|n IH]; intros c d r H; cbn [sim6] in H.
+  - injection H as <-. apply evstep_refl.
+  - destruct (move6 c) as [[c' k]|] eqn:E; [|discriminate].
+    destruct (move6_sound c c' k E r) as (t & _ & R).
+    eapply evstep_trans; [apply multistep_evstep_iff; exists t; exact R|exact (IH _ _ r H)].
 Qed.
 End lin3d1_sim6.
-
-Module lin3d1_cycle.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b2_rle lin3b2_sim lin3b2_walk lin3c7_ovf lin3d1_sim6.
-Definition KA_N : list N := [2;580281974;2;539584118;2;537040502;2;536881526;2;536871590;2;516174180]%N.
-Definition TB_N : list N := [2;526018166;2;536192630;2;536828534;2;536868278;2;536870762;2;516174117]%N.
-Definition tA : N := 516174117%N.
-Definition tB : N := 516174180%N.
-Fixpoint stack_runsN (K : list N) : list run :=
-  match K with [] => [] | t :: K' => (S0, 1%N) :: (S1, t) :: stack_runsN K' end.
-Lemma stack_runsN_den K L : den (stack_runsN K ++ L) 0inf = ls (den L 0inf) (map N.to_nat K).
-Proof. induction K as [|t K IH]; [reflexivity|]. cbn [stack_runsN app den ls map]. rewrite IH. reflexivity. Qed.
-Fixpoint trB (B : list N) : list run :=
-  match B with
-  | [] => []
-  | t :: B' => if N.eqb t 2 then (S1, 3%N) :: trB B' else (S0, (t - 2)%N) :: (S1, 3%N) :: trB B'
-  end.
-Lemma map_snoc_N (K : list N) t : map N.to_nat (K ++ [t]) = map N.to_nat K ++ [N.to_nat t].
-Proof. rewrite map_app. reflexivity. Qed.
-Lemma tl0_fw_trB (KN : list N) : Forall (fun t => (2 <= t)%N) KN -> forall W r,
-  rs (tl0 (lin3w_episodes.fw (map N.to_nat KN) W)) r = den (trB (rev KN)) (rs (tl0 W) r).
-Proof.
-  induction KN as [|t KN IH] using rev_ind; intros HF W r; [reflexivity|].
-  apply Forall_app in HF. destruct HF as [HF Ht]. inversion Ht as [|? ? Ht2 _]; subst.
-  rewrite map_snoc_N, lin3w_episodes.fw_snoc, rev_app_distr. cbn [rev app trB].
-  unfold wstep. destruct (N.eqb_spec t 2) as [->|Hne].
-  - change (N.to_nat 2 - 2) with O. change (N.to_nat 3) with 3.
-    cbn [repeat app tl0 rs rc]. rewrite IH by exact HF. reflexivity.
-  - destruct (N.to_nat t - 2) as [|m] eqn:Em; [lia|].
-    cbn [repeat app tl0]. rewrite rs_repP. cbn [rs rc]. rewrite IH by exact HF. cbn [den].
-    replace (N.to_nat (t - 2)) with (S m) by lia. change (N.to_nat 3) with 3.
-    cbn [Str_app lpow app]. rewrite lin3w_episodes.zeros_snoc'. reflexivity.
-Qed.
-Lemma Forall_le2_N (KN : list N) : Forall (fun t => (2 <= t)%N) KN -> Forall (le 2) (map N.to_nat KN).
-Proof. intro H. induction H as [|t KN Ht _ IH]; constructor; [lia | exact IH]. Qed.
-Lemma KA_rl_ge2 : Forall (fun t => (2 <= t)%N) (@removelast N KA_N).   Proof. repeat constructor; lia. Qed.
-Definition RR0B : list run := [(S0, (tB - 220)%N); (S1, 3%N)] ++ trB (rev (@removelast N KA_N)).
-Definition RR0A : list run := [(S0, (tA - 220)%N); (S1, 3%N)] ++ trB (rev (@removelast N TB_N)).
-Definition LBin (W : N) : rcfg := lm_out [] 156 XP t1 (RR0B ++ [(S0, W)]).
-Lemma sim6_plus p c c' n : sim6 p c = (c', n) -> (1 <= n)%N -> forall r, denoteF c r -[tm]->+ denoteF c' r.
-Proof.
-  intros H Hn r. destruct (sim6_sound p c c' n H r) as (t & Ht & H1).
-  destruct t as [|t]; [lia|]. eapply multistep_progress. exact H1.
-Qed.
-Lemma den_W (RR : list run) (W : N) r : den (RR ++ [(S0, W)]) r = den RR ([0]^^(N.to_nat W) *> r).
-Proof. rewrite den_app. reflexivity. Qed.
-Lemma norm_den A B r : runs_eqb (napp A []) (napp B []) = true -> den A r = den B r.
-Proof.
-  intro H. apply runs_eqb_eq in H.
-  rewrite <- (app_nil_r A), <- (app_nil_r B), <- !napp_den, H. reflexivity.
-Qed.
-Definition RRtr : list run := [(S0, 363226740); (S1, 6); (S0, 134217726); (S1, 6); (S0, 33554430); (S1, 6);
-  (S0, 8388606); (S1, 6); (S0, 2097150); (S1, 6); (S0, 524286); (S1, 6); (S0, 131070); (S1, 6); (S0, 32766); (S1, 6);
-  (S0, 8190); (S1, 6); (S0, 2046); (S1, 6); (S0, 510); (S1, 6); (S0, 126); (S1, 6); (S0, 30); (S1, 6); (S0, 6);
-  (S1, 12); (S0, 1); (S1, 2)]%N.
-Definition RRAf : list run := [(S0, 516173897); (S1, 6); (S0, 536870760); (S1, 6); (S0, 536868276); (S1, 6);
-  (S0, 536828532); (S1, 6); (S0, 536192628); (S1, 6); (S0, 526018164); (S1, 6)]%N ++ RRtr.
-Definition XA : list rt := enc ([2; 1; 1; 1; 1; 0; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1; 1;
-  0; 1; 0; 1; 0; 0; 0; 1; 0; 0; 0; 1; 0; 0; 0; 1; 0; 0; 0; 1; 0; 1; 2; 1; 0; 1; 2; 1; 0; 0; 0; 2; 0]%nat).
-Definition nA : N := 484302200%N.
-Lemma RRAf_norm : runs_eqb (napp (RR0A ++ RRtr) []) (napp RRAf []) = true.
-Proof. vm_compute. reflexivity. Qed.
-Lemma cycBfull_sim : sim6 5654 (LBin 484302324) = (lm_out [] 156 XP t1 RRAf, 12437127550%N).
-Proof. vm_compute. reflexivity. Qed.
-Definition LAfull (W : N) : rcfg := lm_out [] 156 XP t1 (RR0A ++ RRtr ++ [(S0, W)]).
-Definition EAout (W : N) : rcfg := lm_out (stack_runsN KA_N) nA XA tE [(S0, W)].
-Lemma cycAfull_sim : sim6 6067 (LAfull 10) = (EAout 6, 1243718341%N).
-Proof. vm_compute. reflexivity. Qed.
-Theorem cycB_full r :
-  denoteF (lm_out [] 156 XP t1 RR0B) ([0]^^(N.to_nat 484302324) *> r) -[tm]->+
-  denoteF (lm_out [] 156 XP t1 RR0A) (den RRtr r).
-Proof.
-  pose proof (sim6_plus _ _ _ _ cycBfull_sim ltac:(lia) r) as H.
-  unfold LBin in H. rewrite !lm_out_denF in H. rewrite !lm_out_denF. rewrite den_W in H.
-  rewrite <- den_app, (norm_den (RR0A ++ RRtr) RRAf r RRAf_norm). exact H.
-Qed.
-Theorem cycA_full r :
-  denoteF (lm_out [] 156 XP t1 RR0A) (den RRtr ([0]^^10 *> r)) -[tm]->+
-  cfgR (ls 0inf (map N.to_nat KA_N)) (N.to_nat nA) XA (tc tE *> [0]^^6 *> r).
-Proof.
-  pose proof (sim6_plus _ _ _ _ cycAfull_sim ltac:(lia) r) as H.
-  unfold LAfull, EAout in H. rewrite !lm_out_denF in H. rewrite lm_out_denF.
-  rewrite !den_app in H. cbn [den] in H.
-  rewrite <- (app_nil_r (stack_runsN KA_N)), stack_runsN_den in H. exact H.
-Qed.
-End lin3d1_cycle.
-
-Module lin3d24_leftend.
-Import lin3r_rules lin3r_round lin3t_round lin3b2_rle lin3b2_sim lin3c7_ovf lin3d1_sim6 lin3d1_cycle.
-Definition KA := map N.to_nat KA_N.
-Definition Aarr (r : side) : Q * tape := denoteF (lm_out [] 156 XP t1 RR0A) (lin3b2_rle.den RRtr r).
-Definition Bin (r : side) : Q * tape := denoteF (lm_out [] 156 XP t1 RR0B) ([0]^^(N.to_nat 484302324) *> r).
-Definition XAcfg (r : side) : Q * tape := cfgR (ls 0inf KA) (N.to_nat nA) XA (tc tE *> [0]^^6 *> r).
-Theorem leftend_A r : Aarr ([0]^^10 *> r) -[tm]->+ XAcfg r.
-Proof. exact (cycA_full r). Qed.
-End lin3d24_leftend.
-
-Module lin3d1_left.
-Lemma to_nat_add_small (a : N) (d : nat) : N.to_nat (a + N.of_nat d) = N.to_nat a + d.
-Proof. rewrite N2Nat.inj_add, Nat2N.id. reflexivity. Qed.
-End lin3d1_left.
-
-Module lin3d1_level2.
-Import lin3r_rules lin3r_round lin3t_round lin3t_lang lin3b1_jump lin3b2_rle lin3b2_sim lin3b2_walk lin3c7_ovf lin3d1_sim6 lin3d1_cycle lin3d1_left.
-Definition cfg_neqb (c c' : rcfg) : bool :=
-  let '(q, LL, s, RR) := c in let '(q', LL', s', RR') := c' in
-  q_eqb q q' && sym_eqb s s' && runs_eqb (napp LL []) (napp LL' []) && runs_eqb (napp RR []) (napp RR' []).
-Lemma cfg_neqb_den c c' r : cfg_neqb c c' = true -> denoteF c r = denoteF c' r.
-Proof.
-  destruct c as [[[q LL] s] RR], c' as [[[q' LL'] s'] RR']. cbn [cfg_neqb]. intro H.
-  apply andb_prop in H as [H H4]. apply andb_prop in H as [H H3]. apply andb_prop in H as [H1 H2].
-  apply q_eqb_true in H1. apply sym_eqb_true in H2. subst.
-  rewrite !denoteF_eq, (norm_den LL LL' 0inf H3), (norm_den RR RR' r H4). reflexivity.
-Qed.
-Definition VD : list rt := concat (repeat [T1; T0] 26) ++ [T1; T1; T1; T1; T0; T0; T0].
-Definition bstar : N := 732585528702988010%N.
-Definition Wstar : N := 732585528218685800%N.
-Definition gD : N := 732585528218685682%N.
-Definition BarrD : rcfg := lm_out [] 156 XP t1 (RR0B ++ [(S0, bstar)] ++ rle_cells ([1;1;1;1;1;1;1] ++ flat VD)).
-Lemma phaseA_check : cfg_neqb (fst (sim6 2234 (EAout Wstar))) BarrD = true /\ (1 <=? snd (sim6 2234 (EAout Wstar)))%N = true.
-Proof. split; vm_compute; reflexivity. Qed.
-Theorem phaseA r : denoteF (EAout Wstar) r -[tm]->+ denoteF BarrD r.
-Proof.
-  destruct phaseA_check as [H1 H2]. destruct (sim6 2234 (EAout Wstar)) as [c' n] eqn:E. cbn [fst snd] in *.
-  apply N.leb_le in H2. rewrite <- (cfg_neqb_den c' BarrD r H1). exact (sim6_plus _ _ _ _ E H2 r).
-Qed.
-Lemma XA_eq r : denoteF (EAout Wstar) r = cfgR (ls 0inf (map N.to_nat KA_N)) (N.to_nat nA) XA (tc tE *> [0]^^(N.to_nat Wstar) *> r).
-Proof.
-  unfold EAout. rewrite lm_out_denF. cbn [den].
-  rewrite <- (app_nil_r (stack_runsN KA_N)), stack_runsN_den. reflexivity.
-Qed.
-Lemma den_single (n : N) x : den [(S0, n)] x = [0]^^(N.to_nat n) *> x.
-Proof. reflexivity. Qed.
-Lemma Eb : N.to_nat bstar = N.to_nat 484302324 + (N.to_nat gD + 4).
-Proof. rewrite <- (to_nat_add_small gD 4), <- N2Nat.inj_add. reflexivity. Qed.
-Lemma BarrD_eq r : denoteF BarrD r =
-  denoteF (lm_out [] 156 XP t1 RR0B) ([0]^^(N.to_nat 484302324) *> [0]^^(N.to_nat gD + 4) *> ([1;1;1;1;1;1;1] ++ flat VD) *> r).
-Proof.
-  unfold BarrD. rewrite !lm_out_denF. rewrite den_app.
-  rewrite den_app, den_single, rle_cells_den, Eb, zeros_split. reflexivity.
-Qed.
-End lin3d1_level2.

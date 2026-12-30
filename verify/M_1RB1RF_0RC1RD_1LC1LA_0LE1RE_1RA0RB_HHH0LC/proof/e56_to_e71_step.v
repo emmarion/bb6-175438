@@ -1,7 +1,7 @@
 (* 4 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
-From L3 Require Import c3_to_d16_seeds d25_to_s5_absorb d27_to_d36_late e15_to_e17_bval e22_to_e57_ev e25_to_e67_next e31_cert_to_cert e35_to_e702_origin
+From L3 Require Import c4_to_e30_gen b2_to_s3_walk d18_to_d26_hand d27_to_s14_ffast c3_to_d16_seeds d25_to_s5_absorb d27_to_d36_late e15_to_e17_bval e22_to_e57_ev e25_to_e67_next e31_cert_to_cert e35_to_e702_origin
  e63_to_e72_lev e68_to_e71_cert.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
@@ -15,11 +15,11 @@ Definition NA2 : Z := (WB 58 - 2)%Z.
 Definition gSB2 : N := Z.to_N (WA 58 - cCA (cstF 58) - 3 * zA 58 (cstF 58) gA2 gB2 0).
 Definition TkB2 : list N := [2%N; Z.to_N (Z.of_N gSB2 - gB2 - 50); 2%N; Z.to_N (Z.of_N tp2 - 183)].
 Definition lv2 : Lv := mkLv 58 (cstF 58) gA2 gB2 NA2 [2%N; tp2] TkB2 gSB2 (Z.to_N NA2).
-Definition scB2 := opening ++ repeat smallMove 4 ++ identify :: repeat smallMove 1175.
-Definition scA2 := opening ++ repeat smallMove 1211.
+(* Counts of move6 from one return at the left end to the next
+   register, starting at the stated minimum gap. *)
 Lemma st2 : lvSt lv2.
 Proof.
-  apply (seed_runs 58 (cstF 58) gA2 gB2 NA2 [2%N;tp2] TkB2 gSB2 (Z.to_N NA2) scB2 scA2);
+  apply (seed_runs 58 (cstF 58) gA2 gB2 NA2 [2%N;tp2] TkB2 gSB2 (Z.to_N NA2) 33395 32789);
     try match goal with
     | |- (_ <= _)%nat => apply Nat.leb_le
     | |- (_ <= _)%Z => apply Z.leb_le
@@ -30,7 +30,7 @@ End lin3e63_inst.
 Module lin3e56_k3.
 Import lin3e56_memo lin3e63_inst lin3e67_step.
 Local Open Scope nat_scope.
-Definition lv3 : Lv := nextO 1 lv2.
+Definition lv3 : Lv := nextL 1 lv2 (tailO lv2) (tAz lv2).
 End lin3e56_k3.
 
 Module lin3e69_step.
@@ -38,6 +38,27 @@ Import lin3b1_jump lin3e16_child lin3e17_abs lin3e17_val lin3e22_chk lin3e23_seq
  lin3e63_step lin3e65_const lin3e65_child lin3e65_tp lin3e65_lock lin3e67_step lin3e67_lock lin3e69_lci lin3e69_easy lin3e69_seq lin3e69_stop
  lin3e69_size lin3e35_kap lin3e35_cst.
 Local Open Scope Z_scope.
+Lemma FF_P4 p : FF (2 * p + 4) = 4096 * (4 ^ Z.of_nat p * 4 ^ Z.of_nat p).
+Proof.
+  unfold FF. replace (2 * p + 4 + 2)%nat with (2 * p + 6)%nat by lia.
+  rewrite double_power. reflexivity.
+Qed.
+(* The child price is quadratic in F. The register contributes the
+   linear correction R, bounded using the final pass in each parity. *)
+Definition price_range F t :=
+  F * F + 6 <= t /\ 4 * F ^ 2 + 100 * F <= 3 * t <= 5 * F ^ 2 - 100 * F.
+Lemma table_price p a R : let F := FF (2 * p + 4) in
+  Z.of_nat p = 46 * a + 12 -> 1 <= a -> 1000000 * (a + 1) <= F -> 0 <= R <= 64 * F ->
+  price_range F ((UcR (2 * p + 4) (80 * a + 28 - 8 * Z.of_nat p - 30) 4 + 5 * R) / 15 + 6).
+Proof.
+  intros F Pa A F0 RR. unfold price_range, UcR. fold F. rewrite !Z.pow_2_r.
+  assert (U : 0 <= 120 * (Z.of_nat (2 * p + 4) + 3) * (F + 1) <= F * (F + 1)).
+  { split; [apply Z.mul_nonneg_nonneg|apply Z.mul_le_mono_nonneg_r]; lia. }
+  assert (V : -(F * F) <= 30 * F * (80 * a + 28 - 8 * Z.of_nat p - 30) <= 0).
+  { replace (30 * F * (80 * a + 28 - 8 * Z.of_nat p - 30)) with (F * (30 * (80 * a + 28 - 8 * Z.of_nat p - 30))) by ring.
+    rewrite <- Z.mul_opp_r. split; [apply Z.mul_le_mono_nonneg_l|apply Z.mul_nonneg_nonpos]; lia. }
+  assert (1000000 * F <= F * F) by (apply Z.mul_le_mono_nonneg_r; lia). lia.
+Qed.
 #[local] Set Default Proof Using "All".
 Section Real.
 Variables (m0 : nat) (l : Lv).
@@ -59,28 +80,23 @@ Local Notation Q := (16 ^ Z.of_nat (lp l)).
 Local Notation F := (FF (2 * lp l + 4)).
 Lemma F_Q : F = 4096 * Q /\ 3 * LN_ (2 * p + 4) + 1 = 1024 * Q.
 Proof.
-  split.
-  - unfold FF. replace (Z.of_nat (2 * p + 4 + 2)) with (2 * Z.of_nat p + 6) by lia.
-    rewrite Z.pow_add_r, Z.pow_mul_r by lia. change (4 ^ 2) with 16. change (4 ^ 6) with 4096. ring.
-  - pose proof (lin3e17_law.LpN_Z (2 * p + 4)) as E. unfold LN_.
-    replace (Z.of_nat (S (2 * p + 4))) with (2 * Z.of_nat p + 5) in E by lia.
-    rewrite Z.pow_add_r, Z.pow_mul_r in E by lia. change (4 ^ 2) with 16 in E. change (4 ^ 5) with 1024 in E. lia.
+  rewrite FF_P4, pow4_sq. split; [reflexivity|].
+  pose proof (lin3e17_law.LpN_Z (2 * p + 4)) as E. unfold LN_.
+  replace (S (2 * p + 4)) with (2 * p + 5)%nat in E by lia.
+  rewrite double_power in E. lia.
 Qed.
-Lemma N15_lb : 15 * (F * F) <= N15f p c K gA gB kk.
+Lemma price_odd : price_range F (tAz l).
 Proof.
-  destruct F_Q as [EF _]. destruct (Q_bd m0 l Hm HN HL) as (Q0 & Q1 & _). pose proof (lev_pa m0 l Hm HN HL) as Pa.
-  destruct (Fb2_val m0 l Hm HN HL) as [EFb HFb].
-  unfold N15f, UcR. rewrite (Yg_val m0 l Hm HN HL), EFb, Z.pow_2_r.
-  pose proof (ucr_lb (Z.of_nat (2 * p + 4) + 3) F ltac:(lia) ltac:(lia) ltac:(lia)) as HU.
-  assert (HY : 0 <= F * (288 * a + 98)) by (apply Z.mul_nonneg_nonneg; lia).
-  replace (30 * F * (80 * a + 28 - 8 * Z.of_nat p - 30)) with (- 30 * (F * (288 * a + 98))) by (rewrite Pa; ring).
-  pose proof (N2Z.is_nonneg (cwF K)). pose proof (N2Z.is_nonneg G). pose proof (N2Z.is_nonneg (absQ (6 * LpN p - 4) (dtsN p))).
-  set (x1 := Z.of_N (cwF K)) in *. set (x2 := Z.of_N G) in *. set (x3 := Z.of_N (absQ (6 * LpN p - 4) (dtsN p))) in *.
-  set (FF2 := F * F) in *. set (y := F * (288 * a + 98)) in *. set (ss := Sv) in *. set (u := 120 * (Z.of_nat (2 * p + 4) + 3) * (F + 1)) in *.
-  set (f := F) in *. set (qq := Q) in *. clearbody x1 x2 x3 FF2 y ss u f qq. lia.
+  pose proof (lev_pa m0 l Hm HN HL) as Pa. pose proof (lev_am m0 l Hm HN HL) as Am.
+  destruct (Q_bd m0 l Hm HN HL) as (QL & QA & _). destruct F_Q as (EF & _).
+  unfold tAz, N15f. rewrite (Yg_val m0 l Hm HN HL). apply table_price; [exact Pa|lia|lia|].
+  destruct (Fb2_val m0 l Hm HN HL) as [EFb HFb]. destruct (Sv_bd m0 l Hm HN HL) as [_ S1].
+  destruct (G_val m0 l Hm HN HL) as [G0 EG]. destruct (z_closed m0 l Hm HN HL (kOf l)) as [Z0 _].
+  pose proof (qKv_k p ltac:(clear - Pa Am; lia)) as Qk.
+  rewrite (absQ_k p ltac:(clear - Pa Am; lia)), (proj2 (EvF_lv m0 l Hm HN HL)), EFb, EG. lia.
 Qed.
 Lemma tA_lb : F * F + 6 <= tAz l.
-Proof. pose proof N15_lb as H. unfold tAz. set (n := N15f p c K gA gB kk) in *. set (FF2 := F * F) in *. clearbody n FF2. lia. Qed.
+Proof. exact (proj1 price_odd). Qed.
 Lemma life_bd : 0 <= lifeSZ p K G /\ lifeSZ p K G <= Sv + 10 * Z.of_nat p + 26.
 Proof.
   destruct (Sv_bd m0 l Hm HN HL) as [S0 _]. destruct (Q_bd m0 l Hm HN HL) as (_ & Q1 & _). pose proof (lev_am m0 l Hm HN HL) as Am.
@@ -104,7 +120,7 @@ Section Odd.
 Hypothesis Ho : Nat.odd m0 = true.
 Hypothesis HNA : lNA l <= WB p.
 Lemma pref_ok t : F * F + 6 <= t ->
-  prefB p c K gA gB (lNA l) 0 kk (m0 + 5) (m0 + 5) (m0 + 6) (Z.to_N t) = true /\ roomZ l t = true.
+  prefB p c K gA gB (lNA l) 0 kk (m0 + 5) (m0 + 5) (Z.to_N t) = true /\ roomZ l t = true.
 Proof.
   intro Ht. destruct (Fb1_val t Ht) as [EFb HFb].
   destruct (levC m0 l Hm HN HL) as (EUA & EUB & ECA & ECB & _ & _ & EKd & EWA & EWB).
@@ -117,7 +133,7 @@ Proof.
   pose proof (lin3m2_ahalf.cOv_spec (2 * p + 5)) as [HO _]. rewrite <- lin3m3_ovf.cOvN_eq in HO.
   destruct (stats m0 p (lev_p m0 l Hm HN HL)) as (_ & _ & _ & _ & _ & Edb).
   pose proof (U16c_k (2 * p + 4) ltac:(lia)) as EU. pose proof (N2Z.is_nonneg (kapG 3 (2 * p + 4))) as K3. unfold k3 in EU.
-  assert (HS : lin3e29_chain.stopB p (m0 + 5) (m0 + 5) (m0 + 6) K G (FbE p c gA gB kk (Z.of_N (Z.to_N t) - 2)) = true).
+  assert (HS : lin3e29_chain.stopB p (m0 + 5) (m0 + 5) K G (FbE p c gA gB kk (Z.of_N (Z.to_N t) - 2)) = true).
   { apply (stopB_odd m0 l Hm HN HL _ Ho). rewrite Et. apply N2Z.inj_le. rewrite EFb. change (Z.of_N 4100) with 4100.
     set (lf := lifeSZ p K G) in *. set (L2 := LN_ (2 * p + 4)) in *. unfold LN_ in *. clearbody lf. lia. }
   split.
@@ -136,93 +152,165 @@ Qed.
 End Odd.
 End Real.
 #[local] Unset Default Proof Using.
-Lemma and16 (b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 b11 b12 b13 b14 b15 b16 : bool) :
-  b1 = true -> b2 = true -> b3 = true -> b4 = true -> b5 = true -> b6 = true -> b7 = true -> b8 = true -> b9 = true -> b10 = true ->
-  b11 = true -> b12 = true -> b13 = true -> b14 = true -> b15 = true -> b16 = true ->
-  b1 && b2 && b3 && b4 && b5 && b6 && b7 && b8 && b9 && b10 && b11 && b12 && b13 && b14 && b15 && b16 = true.
-Proof. intros. subst. reflexivity. Qed.
-Theorem stepO_real m0 l kr k0c j h1 r1 k2 : (1 <= m0)%nat -> Nat.odd m0 = true ->
-  lvSt l -> NumL l -> LockedL m0 l -> lNA l <= WB (lp l) ->
-  certF2B (2 * lp l + 4) (Z.to_N (80 * aL m0 + 28)) kr k0c j h1 r1 k2 = true ->
-  lvSt (nextO (S m0) l) /\ NumL (nextO (S m0) l) /\ LockedL (S m0) (nextO (S m0) l).
-Proof.
-  intros Hm Ho HS HN HL HNA HC.
-  apply (stepL_all m0 (mkW (m0 + 5) (m0 + 5) (m0 + 6) (m0 + 5) (m0 + 5) (m0 + 6) kr k0c j h1 r1 k2) l HS HN HL).
-  pose proof (lev_p m0 l Hm HN HL) as Ep.
-  pose proof (tA_lb m0 l Hm HN HL) as HtA.
-  assert (Htp : FF (2 * lp l + 4) * FF (2 * lp l + 4) + 6 <= tpz (S m0) l).
-  { unfold tpz, eBz, eAz, aL. set (x := FF (2 * lp l + 4) * FF (2 * lp l + 4)) in *. clearbody x. lia. }
-  destruct (pref_ok m0 l Hm HN HL Ho HNA _ Htp) as [P1 R1]. destruct (pref_ok m0 l Hm HN HL Ho HNA _ HtA) as [P2 R2].
-  destruct (Fb2_val m0 l Hm HN HL) as [EFb HFb].
-  assert (H4100 : (4100 <= Fb2L (lp l) (lc l) (KfL (lp l)) (lgA l) (lgB l) (Nat.pred (kOf l)))%N) by lia.
-  pose proof (stopB_odd m0 l Hm HN HL _ Ho H4100) as S2.
-  pose proof (Yg_val m0 l Hm HN HL) as EY.
-  unfold oddC. cbn [wk0 wjw1 wjw wj0 wj1 wj2 wkr wk0c wj wh1 wr1 wk2].
-  apply and16.
-  - apply Nat.eqb_eq. exact (Qn_pk m0 (lp l) Ep).
-  - apply Nat.leb_le. exact (kOf_ge2 m0 l Hm HN HL).
-  - apply kOK_KfL. destruct HN as (Hp & _). exact Hp.
-  - exact P1.
-  - exact P2.
-  - exact S2.
-  - apply debB_lv.
-  - apply Z.leb_le. rewrite EY. unfold aL. lia.
-  - apply N.leb_le. lia.
-  - rewrite EY. exact HC.
-  - exact R1.
-  - exact R2.
-  - apply LN_all.
-  - exact (lvU m0 (lp l) Ep).
-  - exact (lvK m0 (lp l) Ep).
-  - exact (lvG m0 (lp l) Ep).
-Qed.
-Lemma next_NA m l : lNA (nextO m l) <= WB (lp (nextO m l)).
-Proof. unfold nextO. cbn [lNA lp]. lia. Qed.
 End lin3e69_step.
 
 Module lin3e71_step.
 Import lin3b1_jump lin3d16_seeds lin3e23_seq lin3e31_cert lin3e56_memo lin3e56_k3 lin3e63_inst lin3e65_const lin3e67_step lin3e67_lock lin3e69_step
- lin3e68_cert lin3e71_cert.
+ lin3e71_cert.
 Local Open Scope Z_scope.
 Lemma Pn_lv m0 p : S p = pk (S m0) -> (2 * p + 4)%nat = PnW m0.
 Proof. cbn [pk]. unfold PnW. lia. Qed.
 Lemma Yg_lv m0 : Z.to_N (80 * aL m0 + 28) = YgW m0.
 Proof. unfold YgW, aL. rewrite LpN_eq. lia. Qed.
 Theorem certW_lv m0 p Yz : S p = pk (S m0) -> Yz = 80 * aL m0 + 28 ->
-  certWB (2 * p + 4) (Z.to_N Yz) (qW m0) (qW m0) (sW m0) (a1W m0) (qW m0) 1 (jW m0) (jW m0) = true.
-Proof. intros E ->. rewrite (Pn_lv m0 p E), Yg_lv. apply certW_all. Qed.
+  child_at (2 * p + 4) (Z.to_N Yz).
+Proof. intros E ->. rewrite (Pn_lv m0 p E), Yg_lv. apply certW_m. Qed.
 Theorem certW_real m0 l : LockedL m0 l ->
-  certWB (2 * lp l + 4) (Z.to_N (80 * aL m0 + 28)) (qW m0) (qW m0) (sW m0) (a1W m0) (qW m0) 1 (jW m0) (jW m0) = true.
+  child_at (2 * lp l + 4) (Z.to_N (80 * aL m0 + 28)).
 Proof. intros (E & _). exact (certW_lv m0 (lp l) _ E eq_refl). Qed.
-Theorem certF2_real m0 l : LockedL m0 l ->
-  certF2B (2 * lp l + 4) (Z.to_N (80 * aL m0 + 28)) (krw (Z.to_N (80 * aL m0 + 28)) (qW m0) (qW m0) (sW m0)) (jW m0) (jW m0) 0
-    (r1W (2 * lp l + 4) (a1W m0)) (k2w (a1W m0) 1) = true.
-Proof. intro HL. exact (certW_F2B _ _ _ _ _ _ _ _ _ _ (certW_real m0 l HL)). Qed.
-Theorem stepO_all m0 l : (1 <= m0)%nat -> Nat.odd m0 = true ->
-  lvSt l -> NumL l -> LockedL m0 l -> lNA l <= WB (lp l) ->
-  lvSt (nextO (S m0) l) /\ NumL (nextO (S m0) l) /\ LockedL (S m0) (nextO (S m0) l).
-Proof.
-  intros Hm Ho HS HN HL HNA.
-  exact (stepO_real m0 l _ _ _ _ _ _ Hm Ho HS HN HL HNA (certF2_real m0 l HL)).
-Qed.
 Definition RealL (m0 : nat) (l : Lv) : Prop := lvSt l /\ NumL l /\ LockedL m0 l /\ lNA l <= WB (lp l).
-Theorem stepO_inv m0 l : (1 <= m0)%nat -> Nat.odd m0 = true -> RealL m0 l -> RealL (S m0) (nextO (S m0) l).
+Import lin3d25_comp lin3d26_debris lin3e16_child lin3e19_cert lin3e23_body lin3e29_m3
+ lin3e57_fun lin3e65_tail lin3e63_step lin3e65_use lin3e65_tp lin3e65_lock lin3e67_pre lin3e67_next
+ lin3e69_lci lin3e69_easy lin3e69_seq lin3e69_size.
+(* A run at input x has the same register total as at t. Only its
+   outgoing gap changes, by x-t. *)
+Definition prefixAt (m : nat) (K : list N) (t x : Z) :=
+  PreI (map N.to_nat K) (pk (S m)) (Z.to_N t) (Z.to_N x) (x - t + eAz m).
+Lemma paid_total n s h : 15 * (Z.of_nat n + 3 * Z.of_N s) = h ->
+  Z.of_nat n + 3 * Z.of_N s + 6 = h / 15 + 6.
+Proof. intros <-. rewrite (Z.mul_comm 15), Z.div_mul by lia. reflexivity. Qed.
+Lemma paired m t : 6 <= t ->
+  (3 <= Z.to_N t)%N /\ (3 <= Z.to_N (shifted m t))%N /\
+  eAk (S m) = eAz m /\ eBk (S m) = eBz m /\
+  Z.of_N (Z.to_N (shifted m t)) - Z.of_N (Z.to_N t) = eBk (S m) - eAk (S m).
 Proof.
-  intros Hm Ho (HS & HN & HL & HNA). destruct (stepO_all m0 l Hm Ho HS HN HL HNA) as (S' & N' & L').
-  split; [exact S'|]. split; [exact N'|]. split; [exact L' | apply next_NA].
+  intro H. destruct (level_closed m) as (_ & _ & _ & A & B & _). cbv zeta in A, B.
+  unfold shifted, eAz, eBz, aL. repeat split; lia.
 Qed.
-(* The first table has a shorter leading digit. The same step works
-   once its two low windows are read at positions six and seven. *)
-Definition first_witness : Wit :=
-  mkW 5 6 7 5 6 7 (krw 108 3 3 (sW 0)) 5 5 0 (r1W 120 (a1W 0)) (k2w (a1W 0) 1).
+(* Two runs on the same tail certify both columns of the next table.
+   This includes the initial step, where the low digit windows differ. *)
+Lemma next_real m0 l K t :
+  S (lp l) = pk (S m0) -> Forall (le 2%nat) (map N.to_nat K) -> 6 <= t ->
+  prefixAt (S m0) K t (shifted (S m0) t) -> prefixAt (S m0) K t t ->
+  RealL (S m0) (nextL (S m0) l K t).
+Proof.
+  intros E HK T B A. set (m := S m0) in *. set (p := lp l) in *.
+  pose proof (Qn_pk m0 p E) as Q. fold m in Q.
+  pose proof (lvU m0 p E) as U. pose proof (lvK m0 p E) as KT. pose proof (lvG m0 p E) as G.
+  fold m in U, G. rewrite Q in U, KT, G. rewrite Uo_eq in U. apply Z.leb_le in U, G.
+  pose proof (gapB_val m KT) as EqB. fold (aL m) in EqB. fold (gBk m) in EqB.
+  rewrite lin3s2_train.pw2_eq, <- EqB in G.
+  destruct (paired m t T) as (TA & TB & EA & EB & D).
+  unfold prefixAt in A, B. replace (t - t + eAz m) with (eAk (S m)) in A by lia.
+  replace (shifted m t - t + eAz m) with (eBk (S m)) in B by (unfold shifted; lia).
+  destruct (memo_nextG m _ _ _ HK TB TA B A D U G) as (KA & KB & MA & MB & MB0 & H).
+  assert (P : (4 * p + 10 = pk (S m) - 1)%nat) by lia.
+  unfold RealL, lvSt, MemoSt, NumL, LockedL, nextL.
+  cbn [lp lc lgA lgB lNA lTkA lTkB lgSB map]. fold p.
+  split.
+  - pose proof (tokB1_val m) as Tok.
+    replace (N.to_nat (Z.to_N (tokB1Z m))) with (tokB1 m) by lia.
+    rewrite P, Q, Uo_eq. replace (Z.to_nat (gBk m)) with (gBn' m) by (unfold gBn'; rewrite EqB; reflexivity).
+    split; [exact KA|]. split; [exact KB|]. split; [apply MA|]. split; [intro; apply MB|].
+    intros NB HN. apply MB0. rewrite lin3s2_train.pw2_eq in HN. unfold aL in HN. lia.
+  - cbn [cstF cUA]. replace (S (4 * p + 10)) with (4 * p + 11)%nat by lia.
+    rewrite Q, Uo_eq. unfold gBk, aL. repeat split; try apply cstF_ok; lia.
+Qed.
+Import lin3e69_step lin3e69_stop lin3e29_m3 lin3e29_chain lin3e29_first lin3e65_child.
+Section Tail.
+Variables (m0 : nat) (l : Lv).
+Hypothesis HR : RealL m0 l.
+Local Notation p := (lp l).
+Local Notation c := (lc l).
+Local Notation K := (KfL (lp l)).
+Local Notation gA := (lgA l).
+Local Notation gB := (lgB l).
+Local Notation k := (Nat.pred (kOf l)).
+Local Notation Gs := (GsL p c gA gB k).
+Local Notation Y := (YgL p c K gA gB k).
+Local Notation Fb := (Fb2L p c K gA gB k).
+Local Notation F := (FF (2 * lp l + 4)).
+Local Notation KAc := (map N.to_nat (lTkA l)).
+Local Notation KBc := (map N.to_nat (lTkB l)).
+Hypothesis Haffine : affineTo p c gA gB (kOf l).
+Lemma tail_shape :
+  map N.to_nat (tailO l) =
+  dstk (map (mA p (Z.to_nat gA) (Z.to_nat gB)) (seq 0 (kOf l))) ++ KAc.
+Proof.
+  destruct HR as (_ & (Hp & HA & HB & HC) & _).
+  unfold tailO. rewrite map_app, (deb_dstk _ _ _ _ Hp HA HB HC (kOf l) Haffine).
+  reflexivity.
+Qed.
+Lemma tail_ok : Forall (le 2%nat) (map N.to_nat (tailO l)).
+Proof.
+  rewrite tail_shape. destruct HR as ((HA & _) & _).
+  apply Forall_app. split; [apply dstk_ge2|exact HA].
+Qed.
+(* The prefix at x gives both the offset identity and the run. *)
+Lemma odd_prefix x k0 jw1 :
+  (2 <= kOf l)%nat -> 6 <= tAz l -> 0 <= x ->
+  prefB p c K gA gB (lNA l) 0 k k0 jw1 (Z.to_N x) = true -> roomZ l x = true ->
+  lin3e29_chain.stopB p k0 jw1 K Gs Fb = true -> Y = 80 * aL m0 + 28 -> (7 <= Fb)%N ->
+  child_at (2 * p + 4) (Z.to_N Y) ->
+  prefixAt (S m0) (tailO l) (tAz l) x.
+Proof.
+  intros H2 T X0 Pref Room Stop EY Fb7 Cert.
+  pose proof HR as ((HKA & HKB & MA & MB & _) & (Hp & HgA & HgB & HC) & (Ep & _) & _).
+  pose proof (kOK_KfL p Hp) as HK.
+  assert (E : S k = kOf l) by lia.
+  pose proof Haffine as Haff. rewrite <- E in Haff.
+  pose proof (table_offset m0 p Y Ep EY) as Cost.
+  assert (Y0 : 0 <= Y) by (rewrite EY;unfold aL;lia).
+  unfold roomZ in Room. apply andb_prop in Room as [R R0]. apply Z.leb_le in R, R0.
+  rewrite lin3e16_chk.U16c_eq in R. change (Z.of_nat 4) with 4 in R.
+  assert (Ex : Z.of_N (Z.to_N x) = x) by lia. rewrite <- Ex in R, R0.
+  intros G X HX.
+  destruct (pre_child p c K gA gB (lNA l) 0 k KAc KBc k0 jw1 (Z.to_N x) (eAz (S m0)) G X
+    Hp HgA HgB HC HK Haff ltac:(lia) HKA HKB MA (MB O) Pref HX Stop (debB_lv p) Y0 Fb7 Cert Cost
+    ltac:(clear - R; lia) R0) as (sf & nf & gf & Hs & Eg & En & Run).
+  rewrite (N15_f _ _ _ _ _ _ Hp HK) in En.
+  apply paid_total in En. fold (tAz l) in En.
+  rewrite (Qn_pk m0 p Ep) in Hs, Eg, Run.
+  exists (N.to_nat sf), nf, gf. split; [exact Hs|]. split; [clear - Eg Ex En; lia|].
+  split; [clear - En T; lia|]. rewrite tail_shape. rewrite E in Run. rewrite <- app_assoc. exact Run.
+Qed.
+Lemma odd_long : (1 <= m0)%nat -> Nat.odd m0 = true ->
+  F * F + 6 <= tAz l /\ forall x, F * F + 6 <= x -> prefixAt (S m0) (tailO l) (tAz l) x.
+Proof.
+  intros Hm Ho. pose proof HR as (_ & HN & HL & HNA).
+  pose proof (tA_lb m0 l Hm HN HL) as T. split; [exact T|]. intros x X.
+  destruct (pref_ok m0 l Hm HN HL Ho HNA _ X) as [P R].
+  destruct (Fb2_val m0 l Hm HN HL) as [EFb HFb].
+  pose proof (stopB_odd m0 l Hm HN HL Fb Ho ltac:(lia)) as Stop.
+  pose proof (Yg_val m0 l Hm HN HL) as EY. pose proof (certW_real m0 l HL) as Cert.
+  rewrite <- EY in Cert.
+  exact (odd_prefix x _ _ (kOf_ge2 m0 l Hm HN HL) ltac:(nia) ltac:(nia)
+    P R Stop EY ltac:(lia) Cert).
+Qed.
+End Tail.
+Lemma real2 : RealL 0 lv2.
+Proof.
+  split; [exact st2|]. split.
+  - unfold NumL. split; [simpl; lia|]. vm_compute. repeat split; discriminate.
+  - split; [unfold LockedL; vm_compute; repeat split|apply Z.leb_le; vm_compute; reflexivity].
+Qed.
+(* The leading digit is shorter at the first step. Only the two
+   concrete inputs are used, with the low windows at six and seven. *)
 Theorem real3 : RealL 1 lv3.
 Proof.
-  assert (HN : NumL lv2).
-  { unfold NumL. split; [simpl; lia|]. vm_compute. repeat split; discriminate. }
-  assert (H : oddB 1 first_witness lv2 = true) by (vm_compute; reflexivity).
-  destruct (stepO 1 first_witness lv2 st2 HN H) as [S3 N3].
-  split; [exact S3|]. split; [exact N3|]. split.
-  - unfold LockedL. vm_compute. repeat split.
-  - apply Z.leb_le. vm_compute. reflexivity.
+  pose proof real2 as (_ & _ & (P & _) & _).
+  assert (A : affineTo (lp lv2) (lc lv2) (lgA lv2) (lgB lv2) (kOf lv2)).
+  { assert (T : forallb (affOK (lp lv2) (lc lv2) (lgA lv2) (lgB lv2)) (seq 0 (kOf lv2)) = true)
+      by (vm_compute; reflexivity).
+    intros i Hi. apply (proj1 (forallb_forall _ _) T). apply in_seq. lia. }
+  refine (next_real 0 lv2 (tailO lv2) (tAz lv2) P (tail_ok 0 lv2 real2 A) _ _ _).
+  1: apply Z.leb_le; vm_compute; reflexivity.
+  all: apply (odd_prefix 0 lv2 real2 A _ 5 6);
+    try exact (certW_m 0);
+    try match goal with
+    | |- (_ <= _)%nat => apply Nat.leb_le
+    | |- (_ <= _)%Z => apply Z.leb_le
+    | |- (_ <= _)%N => apply N.leb_le
+    end; vm_compute; reflexivity.
 Qed.
 End lin3e71_step.

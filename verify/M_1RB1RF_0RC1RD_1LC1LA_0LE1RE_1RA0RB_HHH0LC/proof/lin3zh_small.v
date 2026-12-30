@@ -7,34 +7,18 @@ From BusyCoq Require BB62 TM.
 From L3 Require lin3r4_loc lin3s7_blk.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3r_rules lin3b1_jump lin3b2_sim.
-Import lin3r_rules lin3b1_jump lin3b2_rle lin3b2_sim lin3b2_shift lin3s4_sim lin3s14_ltape lin3s14_lmove lin3s11_tape lin3s10_lm lin3s21_fold
+Import lin3r_rules lin3b1_jump lin3b2_rle lin3b2_sim lin3s4_sim lin3s14_ltape lin3s14_lmove lin3s11_tape lin3s10_lm lin3s21_fold
  lin3z09_m9 lin3z09_eng lin3zh_engine.
 From Coq Require Import Lia List NArith Bool.
 Import lin3e47_frame lin3c6_eng lin3s11_frame lin3z09_fd lin3z09_crossy lin3zh_pack.
 Import ListNotations.
 (* a jump is tried on a tape written out only when 12 runs follow: a shorter one could grow without end *)
 Fixpoint longer (n:nat) (l:list run) : bool := match n,l with O,_ => true | S m,_::t => longer m t | _,[] => false end.
-Definition jump : lsmac := fun x => let '(((_,_,_,r),Z),_) := x in match Z with [] => if longer 12 r then m9Y x else None | _ => m9Y x end.
+Definition jump : lsmac := fun x => let '(((_,_,_,r),Z),_) := x in match Z with [] => if longer 12 r then m9L x else None | _ => m9L x end.
 Lemma jump_ok : LSound jump.
 Proof.
- intros x y k. unfold jump. destruct x as [[[[[q l] s] r] Z] ZL]. destruct Z;[destruct (longer 12 r);[|discriminate]|];intro H;rewrite m9Y_eq in H;exact (m9L_sound _ _ _ H).
+ intros x y k. unfold jump. destruct x as [[[[[q l] s] r] Z] ZL]. destruct Z;[destruct (longer 12 r);[|discriminate]|];intro H;exact (m9L_sound _ _ _ H).
 Qed.
-(* fbLR, with a test for a non-empty run that stops at the first one *)
-Fixpoint nz (l:list run) : bool := match l with [] => false | (_,N0)::t => nz t | _ => true end.
-Lemma nz_eq l : nz l = lin3s14_fb.hasNZ l.
-Proof. induction l as [|[b [|p]] t IH];[reflexivity|exact IH|reflexivity]. Qed.
-Definition fbY : lsmac := fun x => let '((c,Z),ZL) := x in let '(q,LL,s,RR) := c in
- if nz LL then if lin3s14_rmac2.rlen 2 RR then if nz RR then
-  match (if is_wc c then macro c else match (if nz (snd (takeP Pwin LL)) then if lin3s14_rmac2.shiftOK c then shift c else None else None) with Some r => Some r | None => macro c end)
-  with Some (c',k) => Some (((c',Z),ZL),k) | None => None end else None else None else None.
-Lemma fbY_eq x : fbY x = lin3s15_lift.fbLR x.
-Proof.
- destruct x as [[[[[q LL] s] RR] Z] ZL]. unfold fbY,lin3s15_lift.fbLR,lin3s15_lift.fb2. rewrite !nz_eq.
- destruct (lin3s14_fb.hasNZ LL),(lin3s14_rmac2.rlen 2 RR),(lin3s14_fb.hasNZ RR);cbn [andb];try reflexivity.
- destruct (is_wc _);[reflexivity|]. destruct (lin3s14_fb.hasNZ _),(lin3s14_rmac2.shiftOK _);reflexivity.
-Qed.
-Lemma fbY_ok : LSound fbY.
-Proof. intros x y k H. rewrite fbY_eq in H. exact (lin3s15_lift.fbLR_sound x y k H). Qed.
 Definition onBare (m:mac) : lsmac := fun x => match x with ((c,[]),[]) => match m c with Some (c',k) => Some (((c',[]),[]),k) | None => None end | _ => None end.
 Lemma onBare_ok m : MSound m -> LSound (onBare m).
 Proof.
@@ -71,42 +55,36 @@ Definition tick := Move _ (onBare_ok _ lin3e1b_sim9.move9_sound).
 Definition localMove := Move _ (onBare_ok _ lin3r4_loc.try_loc_sound).
 Definition hop := Move _ jump_ok.
 Definition walk := Move _ walkY_sound.
-Definition longHop := Move _ m9LY_sound.
+Definition longHop := Move _ m9LR_sound.
 Definition frame := Move _ e_loc_sound.
-Definition child := Move _ childY_sound.
+Definition child := Move _ (evm_sound _ lin3z09_child.childY_sound).
 Definition peel := Move _ peelT_sound.
-Definition fall := Move _ fbY_ok.
-Definition near := prefer hop (prefer longHop (prefer walk frame)).
+Definition fall := Move _ e_fb_sound.
+(* A pass first tries the two jumps and the walk. A frame or a basic
+   step can then take over, depending on the stage of the simulation. *)
+Definition pass := prefer hop (prefer longHop walk).
+Definition near := prefer pass frame.
 Definition basic := prefer localMove tick.
-Definition fallback := prefer peel (prefer fall (prefer (Move _ lin3s14_fb.m9fbL_sound) basic)).
+Definition fallback := prefer peel (prefer fall basic).
 
-Definition Start p := Run (prefer walk basic) p true.
 Definition Explore := many (prefer child (prefer near basic)).
 Definition Search := many (prefer near basic).
 Definition Extend := many (prefer near fallback).
-Definition Jump := many hop.
-Definition Long := many longHop.
-Definition Call := many child 1.
-Definition Walk := many walk 1.
 Definition Frame := many frame.
-Definition Locate := many localMove.
-Definition Step := many tick.
-Definition Fall := many fall.
-Definition Fast := many (prefer hop (prefer walk basic)).
+Definition Fast := many (prefer pass (prefer basic fall)).
 
-Definition Descend := once (Move _ (fo_sound _ fd300Y_sound)).
-Definition Read := once walk.
-Definition Resume := once (Move _ e_m9Y_sound).
-Definition Find := once frame.
-Definition Back := once (Move _ e_fb_sound).
+Definition Descend := once (Move _ (fo_sound _ (evm_sound _ (lin3z09_fd.move_sound true (fun _ => 1%nat))))).
+Definition Resume := once (prefer (Move _ m9L_sound) (prefer longHop fall)).
 Definition Child := once child.
 Definition Peel := once peel.
 Definition Scan := once (Move _ (vdescT_sound 64)).
 Definition Chain := once (Move _ chainY_sound).
-Definition Front := once (Move _ fd13Y_sound).
+Definition FrontTo target := once (Move _ (evm_sound _ (lin3z09_fd.move_sound false target))).
+Definition Front := FrontTo (fun _ => 1%nat).
+Definition FrontOne := FrontTo (fun p => p).
 Definition Sweep := once (Move _ e_sw_sound).
-Definition Pair := once (Move _ (vY_sound _ _ ddjT_sound)).
-Definition Join := once (Move _ (fo_sound _ juncX_sound)).
+Definition Pair := once (Move _ ddjT_sound).
+Definition Join := once (Move _ (fo_sound _ juncT_sound)).
 Definition Absorb := once (Move _ (packed_ok _ absY_sound)).
 Definition Cross := once (Move _ (evm_sound _ crossMoveY_sound)).
 Definition Place := once (Move _ (evm_sound _ placeMoveY_sound)).

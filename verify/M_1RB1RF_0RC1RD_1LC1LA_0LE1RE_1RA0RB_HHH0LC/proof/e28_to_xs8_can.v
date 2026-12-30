@@ -1,7 +1,7 @@
 (* 2 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
-From L3 Require Import c4_to_r14_win d18_to_d26_hand d25_to_s5_absorb e0_to_e0_fastphi e19_to_e29_pass e9_to_e16_pi.
+From L3 Require Import c4_to_r14_win d18_to_d26_hand d25_to_s5_absorb e0_to_e0_fastphi e19_to_e29_pass e22_aend_to_aend e9_to_e16_pi.
 From L3 Require lin3e19_can.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
@@ -9,14 +9,6 @@ Local Open Scope N_scope.
 
 Module lin3e28_crit.
 Import lin3s7_blk lin3r14_win lin3r20_jumpc lin3e19_can.
-Lemma okW_win e n j : (j <= n)%nat -> okW (lowW e j) -> Tv (lowW e j) + 4 * N.of_nat n + 7 <= 4 ^ N.of_nat (S j) ->
-  okW (lowW e n).
-Proof.
-  intros Hjn Hok Hs.
-  destruct (lowW_hi (n - j) j e) as [u Eu]. replace (n - j + j)%nat with n in Eu by lia.
-  pose proof (NF_lowW e n) as HN. pose proof (sD_NF_bnd _ HN) as B. rewrite lowW_length in B.
-  rewrite Eu in HN, B |- *. apply okW_crit2; [exact (proj1 (proj1 (NF_app _ _) HN)) | exact Hok |]. rewrite lowW_length. lia.
-Qed.
 Definition crB (n j : nat) (e : N) : bool := okb (lowW e j) && (Tv (lowW e j) + 8 * N.of_nat n + 7 <=? 4 ^ N.of_nat (S j)).
 Lemma crB_spec n j e : crB n j e = true -> okW (lowW e j) /\ Tv (lowW e j) + 8 * N.of_nat n + 7 <= 4 ^ N.of_nat (S j).
 Proof. unfold crB. intro H. apply andb_prop in H as [H1 H2]. split; [exact (okb_ok _ H1) | apply N.leb_le; exact H2]. Qed.
@@ -28,7 +20,7 @@ End lin3e28_crit.
 Module lin3xs8_can.
 (* the second climb: both lin3e31_child and tail_ex_sharp below use it *)
 Import lin3k_phi lin3b1_jump lin3d31_child lin3s7_blk lin3s7_cells lin3r14_win lin3r20_jumpc lin3e0_fastphi lin3e16_child lin3e19_land lin3e19_chain
- lin3e19_can lin3e28_step lin3e28_crit.
+ lin3e19_can lin3e22_climb lin3e28_step lin3e28_crit.
 Section Climb3.
 Variables (n k0 j : nat) (e1 : N).
 Hypothesis Hk0 : (1 <= k0)%nat.
@@ -38,29 +30,11 @@ Hypothesis Hsz : 8 * N.of_nat n + 7 <= p4 k0.
 Hypothesis He4 : e1 mod 4 = 0.
 Hypothesis Hwj : okW (lowW e1 j).
 Hypothesis Hcr : Tv (lowW e1 j) + 4 * N.of_nat n + 15 <= p4 (S j).
-Let a4' := a4 j e1 He4.
-Lemma okWW3 t M e : InvW j e1 t e -> (j + t <= M)%nat -> (M <= S n + t)%nat -> okW (lowW e M).
-Proof.
-  intros HI HM HMn. unfold InvW in HI.
-  destruct (lowW_hi (M - (j + t)) (j + t) e) as [u Eu]. replace (M - (j + t) + (j + t))%nat with M in Eu by (clear - HM; lia).
-  assert (Ev : lowW e (j + t) = lowW e1 j ++ repeat pD t).
-  { rewrite lin3r20_jumpc.lowW_mod, HI, (lowW_shift _ j t a4'), <- lin3r20_jumpc.lowW_mod. reflexivity. }
-  pose proof (NF_lowW e M) as HN. pose proof (sD_NF_bnd _ HN) as B. rewrite lowW_length in B.
-  rewrite Eu, Ev in HN, B |- *. apply okW_crit2; [exact (proj1 (proj1 (NF_app _ _) HN)) | apply okW_snocD; [apply NF_lowW | exact Hwj] |].
-  rewrite Tv_app, Tv_repD, repeat_length, length_app, lowW_length, repeat_length.
-  replace (N.of_nat (S (j + t))) with (N.of_nat t + N.of_nat (S j)) by (clear; lia). rewrite N.pow_add_r.
-  assert (Hpt : N.of_nat t + 1 <= 4 ^ N.of_nat t).
-  { pose proof (N.pow_gt_lin_r 4 (N.of_nat t) ltac:(clear;lia)). lia. }
-  pose proof Hcr as Hcr'. revert Hcr' B Hpt.
-  generalize (Tv (lowW e1 j)), (4 ^ N.of_nat (S j)), (4 ^ N.of_nat t), (sD (u ++ lowW e1 j ++ repeat pD t)).
-  clear - HMn. intros T Q X D Hcr B Hp.
-  nia.
-Qed.
 Theorem climb3 : 2 * p4 (n - 1) < 15 * e1 -> e1 < 2 * p4 (S (S n)) ->
   okW (lowW e1 (S n)) /\ ChOK (S (S n)) (hOf (S n) e1) (lowW e1 (S n) ++ [pDp]) (Gq (n - 3)) (Hq (n - 3)).
 Proof.
-  intros Hlo Hhi. apply (climbG n k0 j e1 (S n) Hk0 Hkj Hsz He4); try (clear - Hn Hk0; lia); [|replace (n - 3 + 2)%nat with (n - 1)%nat by (clear - Hn Hk0; lia); exact Hlo|exact Hhi].
-  intros t M e Ht EM HI. apply (okWW3 t M e HI); clear - Ht EM Hn; lia.
+  intros Hlo Hhi. apply (climbG n k0 j e1 (S n) Hk0 Hkj Hsz He4 Hwj ltac:(clear - Hcr; lia)); try lia.
+  replace (n - 3 + 2)%nat with (n - 1)%nat by lia. exact Hlo.
 Qed.
 End Climb3.
 Theorem tail_ex_sharp P k0 j ea : let n := S P in let eb := 4 * ea + 8 - 2 * p4 (n - 1) in

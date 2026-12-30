@@ -72,79 +72,6 @@ Fixpoint rndc (cin : bool) (w : list ps) : list ps * bool * bool :=
       end
   end.
 Definition rnd (w : list ps) := rndc true w.
-Lemma sw_pairs w : forall D R, D <> [] -> ~ In pBp w ->
-  sweepE (stk D) (enc (dg w) ++ R) =
-  let '(w1, c1, _) := rndc false w in sweepE (stk (addLast c1 D ++ dg w1)) R.
-Proof.
-  induction w as [|x w IH]; intros D R HD Hb.
-  - cbn. rewrite app_nil_r. reflexivity.
-  - assert (Hb' : ~ In pBp w) by (intro; apply Hb; right; assumption).
-    assert (Hx : x <> pBp) by (intro; apply Hb; left; congruence).
-    cbn [dg]. rewrite enc_app, <- app_assoc.
-    assert (Hpush : sweepE (stk D) (enc (pdig x) ++ enc (dg w) ++ R) =
-                    sweepE (stk (addLast (cy x) D ++ pdig (pre x))) (enc (dg w) ++ R)).
-    { destruct x; try congruence; cbn [pdig cy pre addLast].
-      - rewrite (sw01 [1;0]) by repeat constructor. reflexivity.
-      - rewrite (sw01 [1;1]) by repeat constructor. reflexivity.
-      - rewrite (sw01 [0;0]) by repeat constructor. reflexivity.
-      - rewrite (sw01 [0;1]) by repeat constructor. reflexivity.
-      -
-        destruct D as [|d D'] using rev_ind; [congruence|]. clear IHD'.
-        unfold stk. rewrite map_app, rev_app_distr. cbn [map rev app sweepE].
-        rewrite rev_app_distr. cbn [rev app].
-        rewrite rev_involutive.
-        rewrite !map_app, !rev_app_distr. cbn [map rev app].
-        replace (S (d + 2)) with (S d + 2) by lia. reflexivity. }
-    rewrite Hpush.
-    rewrite (IH _ _) by (try assumption; destruct (pre x); cbn; intro Hn; apply app_eq_nil in Hn; destruct Hn; discriminate).
-    destruct x; try congruence; cbn [rndc]; destruct (rndc false w) as [[w1 c1] e1];
-      cbn [dg pdig pre pinc cy]; destruct c1; rewrite ?addLast_false;
-      rewrite ?(addLast_app true _ [_;_]) by discriminate; cbn [pdig addLast rev app];
-      rewrite <- !app_assoc; reflexivity.
-Qed.
-Lemma pd_inc c X y : y <> pBp -> y <> pDp -> addLast c (X ++ pdig y) = X ++ pdig (if c then pinc y else y).
-Proof.
-  intros H1 H2. destruct c; [|reflexivity].
-  destruct y; try congruence; cbn [pdig pinc];
-    rewrite (addLast_app true X [_;_]) by discriminate; reflexivity.
-Qed.
-Lemma rndc_carry w : ~ In pBp w ->
-  let '(w1, c1, e1) := rndc false w in let '(w2, c2, e2) := rndc true w in
-  e2 = true /\ forall X, addLast true (addLast c1 X ++ dg w1) = addLast c2 X ++ dg w2.
-Proof.
-  induction w as [|x w IH]; intro Hb.
-  - cbn [rndc dg]. split; [reflexivity|]. intro X. rewrite !app_nil_r. reflexivity.
-  - assert (Hb' : ~ In pBp w) by (intro; apply Hb; right; assumption).
-    assert (Hx : x <> pBp) by (intro; apply Hb; left; congruence).
-    specialize (IH Hb').
-    destruct (rndc false w) as [[w1 c1] e1] eqn:E1. destruct (rndc true w) as [[w2 c2] e2] eqn:E2.
-    destruct IH as [He IH].
-    assert (Hp1 : pre x <> pBp) by (destruct x; cbn; congruence).
-    assert (Hp2 : pre x <> pDp) by (destruct x; cbn; congruence).
-    assert (Hr : forall cin, rndc cin (x :: w) = ((if snd (fst (rndc cin w)) then pinc (pre x) else pre x)
-               :: fst (fst (rndc cin w)), cy x, snd (rndc cin w)))
-      by (intro cin; destruct x; try congruence; cbn [rndc]; destruct (rndc cin w) as [[? ?] ?]; reflexivity).
-    rewrite !Hr, E1, E2. cbn [fst snd dg]. split; [assumption|]. intro X.
-    rewrite !app_assoc, <- !pd_inc by assumption. apply IH.
-Qed.
-Lemma rndc_split u v cin : ~ In pBp u ->
-  rndc cin (u ++ pBp :: v) = let '(u1, c1, _) := rndc false u in (u1 ++ pC :: v, c1, false).
-Proof.
-  induction u as [|x u IH]; intro Hb; [reflexivity|].
-  assert (Hb' : ~ In pBp u) by (intro; apply Hb; right; assumption).
-  assert (Hx : x <> pBp) by (intro; apply Hb; left; congruence).
-  cbn [app]. destruct x; try congruence; cbn [rndc]; rewrite (IH Hb');
-    destruct (rndc false u) as [[u1 c1] e1]; reflexivity.
-Qed.
-Lemma bfree_or_split w : ~ In pBp w \/ exists u v, w = u ++ pBp :: v /\ ~ In pBp u.
-Proof.
-  induction w as [|x w IH]; [left; intros []|].
-  destruct (ps_eq_dec x pBp) as [->|Hx].
-  - right. exists (@nil ps), w. split; [reflexivity | intros []].
-  - destruct IH as [IH | (u & v & -> & Hu)].
-    + left. intros [H|H]; [congruence | contradiction].
-    + right. exists (x :: u), v. split; [reflexivity|]. intros [H|H]; [congruence | contradiction].
-Qed.
 Lemma stk_snoc D x : stk (D ++ [x]) = (x + 2) :: stk D.
 Proof. unfold stk. rewrite map_app, rev_app_distr. reflexivity. Qed.
 Lemma inc_head_addLast c a H Y : inc_head (addLast c (a :: H) ++ Y) = addLast c (S a :: H) ++ Y.
@@ -162,49 +89,146 @@ Proof.
 Qed.
 Lemma inc_head_app X Y : X <> [] -> inc_head (X ++ Y) = inc_head X ++ Y.
 Proof. destruct X; [congruence | reflexivity]. Qed.
+Lemma app_ne {A} (X Y : list A) : X <> [] -> X ++ Y <> [].
+Proof. intros H Hn. apply app_eq_nil in Hn. destruct Hn. contradiction. Qed.
+Lemma rest_ext K W K' W' T : sweepE K W = sweepE K' W' -> rest K W T = rest K' W' T.
+Proof. intro H. unfold rest. rewrite H. reflexivity. Qed.
+Lemma roundT_head H Y T : Forall (fun x => x <= 1) H ->
+  roundT (enc (2 :: H ++ Y)) T = rest (stk (1 :: H)) (enc Y) T.
+Proof.
+  intro HH. change (enc (2 :: H ++ Y)) with (Tp :: T1 :: enc (H ++ Y)).
+  change (roundT (Tp :: T1 :: enc (H ++ Y)) T) with (rest [3] (enc (H ++ Y)) T).
+  apply rest_ext. rewrite enc_app. change [3] with (stk [1]). rewrite sw01 by exact HH. reflexivity.
+Qed.
+Lemma rndc_cons cin x w : x <> pBp ->
+  rndc cin (x :: w) =
+  let '(w', c, e) := rndc cin w in ((if c then pinc (pre x) else pre x) :: w', cy x, e).
+Proof. intro Hx. destruct x; try congruence; reflexivity. Qed.
+Lemma rndc_cat u v cin :
+  rndc cin (u ++ v) =
+  let '(v', cv, ev) := rndc cin v in
+  let '(u', cu, eu) := rndc cv u in (u' ++ (if eu then v' else v), cu, eu && ev).
+Proof.
+  induction u as [|x u IH]; cbn [app].
+  - destruct (rndc cin v) as [[v' c] e]. reflexivity.
+  - destruct (ps_eq_dec x pBp) as [->|Hx].
+    + destruct (rndc cin v) as [[v' c] e]. reflexivity.
+    + rewrite rndc_cons, IH by exact Hx. destruct (rndc cin v) as [[v' c] e].
+      rewrite rndc_cons by exact Hx. destruct (rndc c u) as [[u' cu] eu]. reflexivity.
+Qed.
+Lemma rndc_end cin w : ~ In pBp w -> snd (rndc cin w) = true.
+Proof.
+  induction w as [|x w IH]; [reflexivity|]. intro Hb.
+  rewrite rndc_cons by (intro; apply Hb; left; congruence).
+  specialize (IH ltac:(intro; apply Hb; right; assumption)).
+  destruct (rndc cin w) as [[w' c] e]. exact IH.
+Qed.
+Lemma rndc_app u : ~ In pBp u -> forall cin v,
+  rndc cin (u ++ v) = let '(v', c, e) := rndc cin v in let '(u', c', _) := rndc c u in (u' ++ v', c', e).
+Proof.
+  intros Hb cin v. rewrite rndc_cat. destruct (rndc cin v) as [[v' c] e].
+  pose proof (rndc_end c u Hb) as H. destruct (rndc c u) as [[u' c'] e']. cbn [snd] in H. subst. reflexivity.
+Qed.
+Lemma rndc_split u v cin : ~ In pBp u ->
+  rndc cin (u ++ pBp :: v) = let '(u1, c1, _) := rndc false u in (u1 ++ pC :: v, c1, false).
+Proof. intro H. rewrite (rndc_app u H). reflexivity. Qed.
+(* B' turns the scan. Each other pair passes its carry to the left
+   and leaves a low digit that can absorb a carry from the right. *)
+Lemma push_pair x D R : x <> pBp -> D <> [] ->
+  sweepE (stk D) (enc (pdig x) ++ R) =
+  sweepE (stk (addLast (cy x) D ++ pdig (pre x))) R.
+Proof.
+  intros Hx HD. destruct x; try congruence; cbn [pdig cy pre]; try apply sw01; try repeat constructor.
+  destruct (exists_last HD) as [V [d ->]]. rewrite addLast_snoc.
+  change ([1;0]) with ([1] ++ [0]). rewrite app_assoc, !stk_snoc. reflexivity.
+Qed.
+Lemma inc_pair c x D : x <> pBp ->
+  addLast c (D ++ pdig (pre x)) = D ++ pdig (if c then pinc (pre x) else pre x).
+Proof.
+  intro Hx. rewrite addLast_app by (destruct x; discriminate).
+  destruct c, x; try congruence; reflexivity.
+Qed.
+Lemma sw_pairs w : forall D R, D <> [] -> ~ In pBp w ->
+  sweepE (stk D) (enc (dg w) ++ R) =
+  let '(w1, c1, _) := rndc false w in sweepE (stk (addLast c1 D ++ dg w1)) R.
+Proof.
+  induction w as [|x w IH]; intros D R HD Hb.
+  - cbn. rewrite app_nil_r. reflexivity.
+  - assert (Hx : x <> pBp) by (intro; apply Hb; left; congruence).
+    cbn [dg]. rewrite enc_app, <- app_assoc, push_pair, rndc_cons by assumption.
+    rewrite IH by (apply app_ne, addLast_ne, HD || (intro; apply Hb; right; assumption)).
+    destruct (rndc false w) as [[w' c] e]. rewrite inc_pair by assumption.
+    cbn [dg]. rewrite <- app_assoc. reflexivity.
+Qed.
+Lemma rndc_carry w : ~ In pBp w ->
+  let '(w1, c1, e1) := rndc false w in let '(w2, c2, e2) := rndc true w in
+  e2 = true /\ forall X, addLast true (addLast c1 X ++ dg w1) = addLast c2 X ++ dg w2.
+Proof.
+  induction w as [|x w IH]; intro Hb.
+  - cbn [rndc dg]. split; [reflexivity|]. intro X. rewrite !app_nil_r. reflexivity.
+  - assert (Hx : x <> pBp) by (intro; apply Hb; left; congruence).
+    specialize (IH ltac:(intro; apply Hb; right; assumption)).
+    rewrite !rndc_cons by exact Hx.
+    destruct (rndc false w) as [[w1 c1] e1], (rndc true w) as [[w2 c2] e2].
+    split; [apply IH|]. intro X. cbn [dg]. rewrite !app_assoc, <- !inc_pair by assumption. apply IH.
+Qed.
+Lemma bfree_or_split w : ~ In pBp w \/ exists u v, w = u ++ pBp :: v /\ ~ In pBp u.
+Proof.
+  induction w as [|x w IH]; [left; intros []|].
+  destruct (ps_eq_dec x pBp) as [->|Hx].
+  - right. exists (@nil ps), w. split; [reflexivity | intros []].
+  - destruct IH as [IH | (u & v & -> & Hu)].
+    + left. intros [H|H]; [congruence | contradiction].
+    + right. exists (x :: u), v. split; [reflexivity|]. intros [H|H]; [congruence | contradiction].
+Qed.
+(* The terminal fragment is specified only on a stack. Any B' in the
+   prefix turns the head before the fragment, leaving it untouched. *)
+Lemma rest_prefix w R T cin Z U cells :
+  (~ In pBp w -> forall X, X <> [] ->
+     rest (stk X) R T = Some (enc (inc_head (addLast cin X)) ++ Z, U, cells)) ->
+  forall D, D <> [] -> rest (stk D) (enc (dg w) ++ R) T =
+    let '(w', c, e) := rndc cin w in
+    Some (enc (inc_head (addLast c D ++ dg w')) ++ (if e then Z else R),
+          if e then U else T, if e then cells else 0).
+Proof.
+  induction w as [|x w IH]; intros H D HD.
+  - cbn [dg enc app rndc]. rewrite app_nil_r. apply H; auto.
+  - cbn [dg]. rewrite enc_app, <- app_assoc. destruct (ps_eq_dec x pBp) as [->|Hx].
+    + cbn [pdig enc dt repeat app rndc rest sweepE Nat.leb Nat.sub].
+      rewrite walk_stk by (assumption || reflexivity).
+      rewrite inc_head_app by exact HD. rewrite enc_app, <- app_assoc. cbn [dg pdig enc dt tl0 app]. reflexivity.
+    + rewrite (rest_ext _ _ _ _ _ (push_pair x D _ Hx HD)), rndc_cons by exact Hx.
+      rewrite IH by (apply app_ne, addLast_ne, HD ||
+        (intros Hb; apply H; intros [E|E]; congruence)).
+      destruct (rndc cin w) as [[w' c] e]. rewrite inc_pair by exact Hx.
+      cbn [dg]. rewrite <- app_assoc. reflexivity.
+Qed.
+Theorem rest_dig D w T : D <> [] -> T = tE \/ T = t1 ->
+  rest (stk D) (enc (dg w ++ [0])) T =
+  let '(w', c, e) := rnd w in Some (enc (inc_head (addLast c D ++ dg w' ++ [0])), T, if e then 4 else 0).
+Proof.
+  intros HD HT. rewrite enc_app. unfold rnd.
+  rewrite (rest_prefix w _ T true (enc [0]) T 4); [| |exact HD].
+  - destruct (rndc true w) as [[w' c] e]. rewrite (app_assoc _ _ [0]), (inc_head_app _ [0]) by (apply app_ne, addLast_ne, HD).
+    rewrite (enc_app _ [0]). destruct e; reflexivity.
+  - intros _ X HX. destruct (exists_last HX) as [V [d ->]]. rewrite addLast_snoc, stk_snoc.
+    assert (HW := walk_stk (V ++ [S d]) [T1] ltac:(intro E; apply app_eq_nil in E; destruct E; discriminate) eq_refl).
+    rewrite stk_snoc in HW. cbn [Nat.add] in HW. destruct HT as [->| ->]; cbn [enc dt app rest sweepE endT Nat.leb Nat.eqb]; rewrite HW; reflexivity.
+Qed.
 Theorem dsweep_dig H w T : H <> [] -> Forall (fun x => x <= 1) H -> T = tE \/ T = t1 ->
   dsweep (enc (H ++ dg w ++ [0])) T =
   let '(w', c, e) := rnd w in Some (enc (inc_head (addLast c H) ++ dg w' ++ [0]), T, if e then 4 else 0).
 Proof.
-  intros HH0 HH HT. unfold dsweep. rewrite !enc_app.
+  intros HH0 HH HT. unfold dsweep, rest. rewrite !enc_app.
   change (sweepE [] (enc H ++ enc (dg w) ++ enc [0])) with (sweepE (stk []) (enc H ++ enc (dg w) ++ enc [0])).
-  rewrite sw01 by exact HH. cbn [app].
-  assert (HV : forall c, addLast c H <> []) by (intro c; apply addLast_ne; exact HH0).
-  destruct (bfree_or_split w) as [Hb | (u & v & -> & Hu)].
-  -
-    pose proof (rndc_carry w Hb) as Hc. unfold rnd.
-    rewrite (sw_pairs w H _) by (exact HH0 || exact Hb).
-    destruct (rndc false w) as [[w1 c1] e1]. destruct (rndc true w) as [[w2 c2] e2].
-    destruct Hc as [-> Hc].
-    set (V := addLast c1 H ++ dg w1).
-    assert (HVn : V <> []) by (unfold V; intro Hn; apply app_eq_nil in Hn; destruct Hn as [Hn _]; exact (HV c1 Hn)).
-    cbn [enc dt sweepE].
-    destruct (exists_last HVn) as [V' [v0 HV0]].
-    assert (HV1 : V' ++ [S v0] = addLast c2 H ++ dg w2)
-      by (rewrite <- Hc; fold V; rewrite HV0, addLast_snoc; reflexivity).
-    rewrite HV0, stk_snoc.
-    assert (HE : endT (2 :: (v0 + 2) :: stk V') T = Some (stk (V' ++ [S v0]), [T1], T, 4)).
-    { rewrite stk_snoc. destruct HT as [-> | ->]; cbn [endT]; replace (S (v0 + 2)) with (S v0 + 2) by lia; reflexivity. }
-    rewrite app_nil_r. cbn [sweepE]. rewrite HE.
-    rewrite walk_stk by (try reflexivity; intro Hn; apply app_eq_nil in Hn; destruct Hn; discriminate).
-    cbn [tl0]. rewrite HV1, inc_head_app by exact (HV c2). rewrite !enc_app. cbn [enc dt]. rewrite <- !app_assoc.
-    reflexivity.
-  -
-    unfold rnd. rewrite rndc_split by exact Hu.
-    rewrite dg_app, enc_app, <- app_assoc.
-    rewrite (sw_pairs u H _) by (exact HH0 || exact Hu).
-    destruct (rndc false u) as [[u1 c1] e1].
-    set (V := addLast c1 H ++ dg u1).
-    assert (HVn : V <> []) by (unfold V; intro Hn; apply app_eq_nil in Hn; destruct Hn as [Hn _]; exact (HV c1 Hn)).
-    cbn [dg pdig enc dt repeat app sweepE].
-    replace (3 <=? 3) with true by reflexivity. cbn [Nat.sub repeat app].
-    rewrite walk_stk by (try exact HVn; reflexivity).
-    cbn [tl0]. f_equal. f_equal. f_equal.
-    unfold V. rewrite inc_head_app by exact (HV c1). rewrite dg_app, !enc_app. cbn [dg pdig enc dt app repeat].
-    rewrite ?enc_app. cbn [enc dt app repeat]. rewrite <- !app_assoc. cbn [app]. reflexivity.
+  rewrite sw01 by exact HH. cbn [app]. rewrite <- enc_app.
+  fold (rest (stk H) (enc (dg w ++ [0])) T).
+  rewrite rest_dig by assumption.
+  destruct (rnd w) as [[w' c] e].
+  rewrite inc_head_app by (apply addLast_ne; exact HH0). reflexivity.
 Qed.
 Lemma round_sweep X T : roundT (enc (2 :: X)) T = dsweep (enc (1 :: X)) T.
-Proof. unfold dsweep. cbn [enc dt repeat app]. unfold roundT. reflexivity. Qed.
+Proof. reflexivity. Qed.
 Theorem bridge H w T : Forall (fun x => x <= 1) H -> T = tE \/ T = t1 ->
   roundT (enc (2 :: H ++ dg w ++ [0])) T =
   let '(w', c, e) := rnd w in Some (enc (addLast c (2 :: H) ++ dg w' ++ [0]), T, if e then 4 else 0).
@@ -247,7 +271,7 @@ Lemma blkS_A p r : 3 * Lp p + 2 <= r -> blk (S p) r = pA :: blk p (r - 3 * Lp p 
 Proof. intro. blk_cases. Qed.
 Lemma rnd_cons x w : x <> pBp ->
   rnd (x :: w) = ((if snd (fst (rnd w)) then pinc (pre x) else pre x) :: fst (fst (rnd w)), cy x, snd (rnd w)).
-Proof. intro Hx. unfold rnd. destruct x; try congruence; cbn [rndc]; destruct (rndc true w) as [[? ?] ?]; reflexivity. Qed.
+Proof. intro Hx. unfold rnd. rewrite rndc_cons by exact Hx. destruct (rndc true w) as [[? ?] ?]; reflexivity. Qed.
 Definition predw (p rho : nat) := if rho =? 0 then Lp p - 1 else rho - 1.
 Ltac fin := match goal with |- (?x :: blk ?q ?a, ?c, ?e) = (?x :: blk ?q ?b, ?c, ?e) =>
   replace a with b by (repeat match goal with x := _ |- _ => unfold x in *; clear x end; lia); reflexivity end.
@@ -310,6 +334,40 @@ Definition phiO (P s : nat) : list nat :=
   if s =? 0 then 2 :: 2 :: dg (blk P (Lp P - 1)) ++ [0]
   else if s <=? Lp P then 2 :: 1 :: dg (blk P (s - 1)) ++ [0]
   else 2 :: 0 :: dg (blk P (s - Lp P - 1)) ++ [0].
+Definition phiVO_hw (P s : nat) : list nat * list ps :=
+  if s =? 0 then ([2], blk P (Lp P - 1))
+  else if s <=? Lp P then ([1], blk P (s - 1)) else ([0], blk P (s - Lp P - 1)).
+Lemma phiO_hw P s : phiO P s = 2 :: fst (phiVO_hw P s) ++ dg (snd (phiVO_hw P s)) ++ [0].
+Proof. unfold phiO, phiVO_hw. destruct (s =? 0); [|destruct (s <=? Lp P)]; reflexivity. Qed.
+(* Both encodings have the same odd indices. Crossing a block boundary
+   increments the one-digit head and wraps its residue to Lp P - 1. *)
+Definition sof P h rho := if h =? 0 then rho + Lp P + 1 else rho + 1.
+Lemma odd_codes P h rho : h <= 1 -> rho < Lp P ->
+  phiVO_hw P (sof P h rho) = ([h], blk P rho).
+Proof.
+  intros Hh Hr. unfold phiVO_hw, sof. destruct h as [|[|h]]; [| |lia]; cbn [Nat.eqb];
+    rewrite (proj2 (Nat.eqb_neq _ 0)) by lia.
+  - rewrite (proj2 (Nat.leb_gt _ _)) by lia. f_equal. f_equal. lia.
+  - rewrite (proj2 (Nat.leb_le _ _)) by lia. f_equal. f_equal. lia.
+Qed.
+Lemma odd_step P s : 1 <= s <= 2 * Lp P ->
+  exists h r, h <= 1 /\ r < Lp P /\
+    phiVO_hw P s = ([h], blk P r) /\
+    phiVO_hw P (s - 1) = ([if r =? 0 then S h else h], blk P (predw P r)).
+Proof.
+  intro Hs. assert (A : exists h r, h <= 1 /\ r < Lp P /\ s = sof P h r).
+  { destruct (le_dec s (Lp P)).
+    - exists 1, (s - 1). unfold sof. cbn [Nat.eqb]. lia.
+    - exists 0, (s - Lp P - 1). unfold sof. cbn [Nat.eqb]. lia. }
+  destruct A as (h & r & Hh & Hr & ->). exists h, r. rewrite odd_codes by lia.
+  split; [assumption|]. split; [assumption|]. split; [reflexivity|]. unfold predw.
+  destruct (Nat.eqb_spec r 0) as [->|R].
+  - destruct h as [|[|h]]; [|reflexivity|lia].
+    replace (sof P 0 0 - 1) with (sof P 1 (Lp P - 1)) by (unfold sof; cbn [Nat.eqb]; lia).
+    apply odd_codes; lia.
+  - replace (sof P h r - 1) with (sof P h (r - 1)) by (unfold sof; destruct (h =? 0); lia).
+    apply odd_codes; lia.
+Qed.
 Theorem conjE P rho T : T = tE \/ T = t1 -> 1 <= rho < Lp P ->
   exists c, roundT (enc (phiE P rho)) T = Some (enc (phiE P (rho - 1)), T, c).
 Proof.
@@ -328,26 +386,9 @@ Qed.
 Theorem conjO P s T : T = tE \/ T = t1 -> 1 <= s <= 2 * Lp P ->
   exists c, roundT (enc (phiO P s)) T = Some (enc (phiO P (s - 1)), T, c).
 Proof.
-  intros HT Hs. unfold phiO.
-  replace (s =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
-  destruct (Nat.leb_spec s (Lp P)).
-  - destruct (rnd_blk P (s - 1) ltac:(lia)) as [e He].
-    pose proof (bridge [1] (blk P (s - 1)) T ltac:(repeat constructor) HT) as HB. rewrite He in HB.
-    unfold predw in HB. cbn [app] in HB. eexists. rewrite HB.
-    destruct (Nat.eqb_spec (s - 1) 0) as [Hz|Hz].
-    + replace (s - 1 =? 0) with true by (symmetry; apply Nat.eqb_eq; lia). reflexivity.
-    + replace (s - 1 =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
-      replace (s - 1 <=? Lp P) with true by (symmetry; apply Nat.leb_le; lia).
-      replace (s - 1 - 1) with (s - 2) by lia. reflexivity.
-  - destruct (rnd_blk P (s - Lp P - 1) ltac:(lia)) as [e He].
-    pose proof (bridge [0] (blk P (s - Lp P - 1)) T ltac:(repeat constructor) HT) as HB. rewrite He in HB.
-    unfold predw in HB. cbn [app] in HB. eexists. rewrite HB.
-    replace (s - 1 =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
-    destruct (Nat.eqb_spec (s - Lp P - 1) 0) as [Hz|Hz].
-    + replace (s - 1 <=? Lp P) with true by (symmetry; apply Nat.leb_le; lia).
-      replace (s - 1 - 1) with (Lp P - 1) by lia. reflexivity.
-    + replace (s - 1 <=? Lp P) with false by (symmetry; apply Nat.leb_gt; lia).
-      replace (s - 1 - Lp P - 1) with (s - Lp P - 1 - 1) by lia. reflexivity.
+  intros HT Hs. destruct (odd_step P s Hs) as (h & r & Hh & Hr & A & B).
+  rewrite !phiO_hw, A, B. cbn [fst snd]. rewrite bridge by (exact HT || (constructor; [lia|constructor])).
+  destruct (rnd_blk _ _ Hr) as [e E]. rewrite E. eexists. destruct (r =? 0); reflexivity.
 Qed.
 Theorem shedO P T : roundT (enc (phiO P 0)) T = Some (enc (1 :: 0 :: dg (blk P (Lp P - 1)) ++ [0]), T, 0).
 Proof. reflexivity. Qed.
@@ -452,99 +493,43 @@ Definition vbodyc (c : bool) (H : list nat) (w : list ps) : list nat :=
 Definition vtail (w : list ps) : tailT := tailOf (plo (last w pA)).
 Lemma pdig_hl x : pdig x = [phi_ x; plo x].
 Proof. destruct x; reflexivity. Qed.
-Lemma rndc_snoc w x cin : ~ In pBp w -> x <> pBp ->
-  rndc cin (w ++ [x]) = let '(u, c, _) := rndc (cy x) w in
-                        (u ++ [if cin then pinc (pre x) else pre x], c, true).
-Proof.
-  induction w as [|y w IH]; intros Hb Hx.
-  - destruct x; try congruence; reflexivity.
-  - assert (Hb' : ~ In pBp w) by (intro; apply Hb; right; assumption).
-    assert (Hy : y <> pBp) by (intro; apply Hb; left; congruence).
-    cbn [app]. destruct y; try congruence; cbn [rndc]; rewrite (IH Hb' Hx);
-      destruct (rndc (cy x) w) as [[u c] e]; reflexivity.
-Qed.
 Lemma removelast_snoc {A} (u : list A) x : removelast (u ++ [x]) = u.
 Proof. apply removelast_last. Qed.
 Lemma last_snoc {A} (u : list A) x d : last (u ++ [x]) d = x.
 Proof. apply last_last. Qed.
-Lemma stk_ne_split V : V <> [] -> exists s K, stk V = s :: K /\ stk (addLast true V) = S s :: K.
+(* In the V register the low digit of the final pair lives in the
+   tail. It performs exactly one pair step, including its read cost. *)
+Definition last_step x := match x with pBp => pC | _ => pinc (pre x) end.
+Definition last_read x := match x with pBp => false | _ => true end.
+Lemma last_round x : rndc true [x] = ([last_step x], cy x, last_read x).
+Proof. destruct x; reflexivity. Qed.
+Lemma rest_last x D : D <> [] ->
+  rest (stk D) (enc [phi_ x]) (tailOf (plo x)) =
+    Some (enc (inc_head (addLast (cy x) D)) ++ enc [phi_ (last_step x)],
+          tailOf (plo (last_step x)), if last_read x then 4 else 0).
 Proof.
-  intro HV. destruct (exists_last HV) as [V' [v ->]]. rewrite stk_snoc. exists (v + 2), (stk V').
-  split; [reflexivity|]. rewrite addLast_snoc, stk_snoc. reflexivity.
+  intros HD. destruct (exists_last HD) as [V [d ->]].
+  assert (HW : forall b h, walk ((h + 2) :: (b + 2) :: stk V) [Tp] =
+      Some (enc (inc_head (V ++ [b])) ++ enc [h])).
+  { intros b h. rewrite <- !stk_snoc, walk_stk by
+      (reflexivity || (intro E; apply app_eq_nil in E; destruct E; discriminate)).
+    rewrite inc_head_app by (intro E; apply app_eq_nil in E; destruct E; discriminate).
+    rewrite enc_app. cbn [tl0]. rewrite app_nil_r. reflexivity. }
+  pose proof (walk_stk (V ++ [d]) [T1] HD eq_refl) as HB. rewrite stk_snoc in HB.
+  pose proof (HW d 1) as H1. pose proof (HW d 0) as H0. pose proof (HW (S d) 1) as HP.
+  cbn [Nat.add] in H1, H0, HP. rewrite addLast_snoc, stk_snoc.
+  destruct x; cbn [phi_ plo tailOf enc dt repeat app rest sweepE endT Nat.leb Nat.sub Nat.eqb];
+    rewrite ?HB, ?H0, ?H1, ?HP; reflexivity.
 Qed.
-Ltac fold_stk := match goal with |- context [?n :: stk ?V] =>
-  replace (n :: stk V) with (stk (V ++ [n - 2])) by (rewrite stk_snoc; reflexivity) end.
 Theorem bridgeV H w x : Forall (fun y => y <= 1) H ->
-  exists cells, roundT (enc (vbody H (w ++ [x]))) (vtail (w ++ [x])) =
-  let '(w', c, e) := rnd (w ++ [x]) in Some (enc (vbodyc c H w'), vtail w', cells).
+  roundT (enc (vbody H (w ++ [x]))) (vtail (w ++ [x])) =
+  let '(w', c, e) := rnd (w ++ [x]) in Some (enc (vbodyc c H w'), vtail w', if e then 4 else 0).
 Proof.
-  intros HH. unfold vbody, vtail. rewrite removelast_snoc, last_snoc.
-  change (enc (2 :: H ++ dg w ++ [phi_ x])) with (Tp :: T1 :: enc (H ++ dg w ++ [phi_ x])).
-  unfold roundT. rewrite !enc_app. change [3] with (stk [1]). rewrite sw01 by exact HH. cbn [app].
-  assert (HV : forall c, addLast c (1 :: H) <> []) by (intro c; apply addLast_ne; discriminate).
-  destruct (bfree_or_split w) as [Hb | (u & v & -> & Hu)].
-  2: {
-    unfold rnd. rewrite <- app_assoc. cbn [app]. rewrite rndc_split by exact Hu.
-    rewrite dg_app, enc_app, <- app_assoc.
-    rewrite (sw_pairs u (1 :: H) _) by (discriminate || exact Hu).
-    destruct (rndc false u) as [[u1 c1] e1].
-    set (V := addLast c1 (1 :: H) ++ dg u1).
-    assert (HVn : V <> []) by (unfold V; intro Hn; apply app_eq_nil in Hn; destruct Hn as [Hn _]; exact (HV c1 Hn)).
-    cbn [dg pdig enc dt repeat app sweepE].
-    replace (3 <=? 3) with true by reflexivity. cbn [Nat.sub repeat app].
-    rewrite walk_stk by (try exact HVn; reflexivity).
-    exists 0. unfold vbodyc, vtail.
-    replace (u1 ++ pC :: v ++ [x]) with ((u1 ++ pC :: v) ++ [x]) by (rewrite <- app_assoc; reflexivity).
-    rewrite removelast_snoc, last_snoc. cbn [tl0]. f_equal. f_equal. f_equal.
-    unfold V. rewrite inc_head_addLast, dg_app, !enc_app. cbn [dg pdig enc dt app repeat].
-    rewrite ?enc_app. cbn [enc dt app repeat]. rewrite <- !app_assoc. cbn [app]. reflexivity. }
-  rewrite (sw_pairs w (1 :: H) _) by (discriminate || exact Hb).
-  pose proof (rndc_carry w Hb) as Hc.
-  destruct (rndc false w) as [[w1 c1] e1] eqn:E1.
-  set (V := addLast c1 (1 :: H) ++ dg w1).
-  assert (HVn : V <> []) by (unfold V; intro Hn; apply app_eq_nil in Hn; destruct Hn as [Hn _]; exact (HV c1 Hn)).
-  destruct (stk_ne_split V HVn) as (s0 & K0 & HK1 & HK2).
-  unfold rnd.
-  destruct x.
-  -
-    rewrite rndc_snoc by (try exact Hb; discriminate). cbn [cy]. rewrite E1.
-    cbn [phi_ plo tailOf enc dt repeat app sweepE]. cbn [endT].
-    fold_stk. rewrite walk_stk by (try reflexivity; intro Hn; apply app_eq_nil in Hn; destruct Hn; discriminate).
-    exists 4. unfold vbodyc. rewrite removelast_snoc, last_snoc. cbn [tl0 pre pinc phi_ plo tailOf].
-    unfold V. replace (1 :: H) with (1 :: H) by reflexivity.
-    rewrite <- app_assoc, inc_head_addLast, !enc_app. cbn [enc dt repeat app]. rewrite app_nil_r. reflexivity.
-  -
-    rewrite rndc_snoc by (try exact Hb; discriminate). cbn [cy]. rewrite E1.
-    cbn [phi_ plo tailOf enc dt repeat app sweepE]. cbn [endT].
-    fold_stk. rewrite walk_stk by (try reflexivity; intro Hn; apply app_eq_nil in Hn; destruct Hn; discriminate).
-    exists 4. unfold vbodyc. rewrite removelast_snoc, last_snoc. cbn [tl0 pre pinc phi_ plo tailOf].
-    unfold V. rewrite <- app_assoc, inc_head_addLast, !enc_app. cbn [enc dt repeat app]. rewrite app_nil_r. reflexivity.
-  -
-    rewrite (rndc_split w []) by exact Hb. rewrite E1.
-    cbn [phi_ plo tailOf enc dt repeat app sweepE]. cbn [endT Nat.leb Nat.sub repeat app].
-    rewrite walk_stk by (try exact HVn; reflexivity).
-    exists 0. unfold vbodyc. rewrite removelast_snoc, last_snoc. cbn [tl0 phi_ plo tailOf].
-    unfold V. rewrite inc_head_addLast, !enc_app. cbn [enc dt repeat app]. rewrite <- !app_assoc. reflexivity.
-  -
-    rewrite rndc_snoc by (try exact Hb; discriminate). cbn [cy]. rewrite E1.
-    cbn [phi_ plo tailOf enc dt repeat app sweepE]. cbn [endT].
-    fold_stk. rewrite walk_stk by (try reflexivity; intro Hn; apply app_eq_nil in Hn; destruct Hn; discriminate).
-    exists 4. unfold vbodyc. rewrite removelast_snoc, last_snoc. cbn [tl0 pre pinc phi_ plo tailOf].
-    unfold V. rewrite <- app_assoc, inc_head_addLast, !enc_app. cbn [enc dt repeat app]. rewrite app_nil_r. reflexivity.
-  -
-    rewrite rndc_snoc by (try exact Hb; discriminate). cbn [cy]. rewrite E1.
-    cbn [phi_ plo tailOf enc dt repeat app sweepE]. cbn [endT].
-    fold_stk. rewrite walk_stk by (try reflexivity; intro Hn; apply app_eq_nil in Hn; destruct Hn; discriminate).
-    exists 4. unfold vbodyc. rewrite removelast_snoc, last_snoc. cbn [tl0 pre pinc phi_ plo tailOf].
-    unfold V. rewrite <- app_assoc, inc_head_addLast, !enc_app. cbn [enc dt repeat app]. rewrite app_nil_r. reflexivity.
-  -
-    rewrite rndc_snoc by (try exact Hb; discriminate). cbn [cy].
-    destruct (rndc true w) as [[w2 c2] e2]. destruct Hc as [_ Hc].
-    cbn [phi_ plo tailOf enc dt repeat app sweepE]. rewrite HK1. cbn [endT].
-    cbn [Nat.leb Nat.eqb]. rewrite <- HK2. fold_stk.
-    rewrite walk_stk by (try reflexivity; intro Hn; apply app_eq_nil in Hn; destruct Hn; discriminate).
-    exists 4. unfold vbodyc. rewrite removelast_snoc, last_snoc. cbn [tl0 pre pinc phi_ plo tailOf].
-    unfold V. rewrite Hc, <- app_assoc, inc_head_addLast, !enc_app. cbn [enc dt repeat app]. rewrite app_nil_r. reflexivity.
+  intro HH. unfold vbody, vtail, rnd. rewrite removelast_snoc, last_snoc, roundT_head by exact HH.
+  rewrite enc_app, rndc_cat, last_round.
+  rewrite (rest_prefix w _ _ (cy x) _ _ _ (fun _ => rest_last x)) by discriminate.
+  destruct (rndc (cy x) w) as [[w' c] e]. unfold vbodyc. rewrite inc_head_addLast.
+  destruct e; rewrite removelast_snoc, last_snoc, <- enc_app, <- app_assoc; reflexivity.
 Qed.
 Lemma blk_len p : forall rho, length (blk p rho) = p.
 Proof.
@@ -563,8 +548,8 @@ Theorem conjVE P rho : 1 <= P -> 1 <= rho < Lp P ->
 Proof.
   intros HP Hr. unfold phiVE; cbn [fst snd].
   destruct (blk_split P rho HP) as (w & x & Hw). rewrite Hw.
-  destruct (bridgeV [] w x (Forall_nil _)) as [c Hc]. exists c. rewrite Hc, <- Hw.
-  destruct (rnd_blk P rho ltac:(lia)) as [e He]. rewrite He. unfold predw.
+  rewrite (bridgeV [] w x (Forall_nil _)), <- Hw.
+  destruct (rnd_blk P rho ltac:(lia)) as [e He]. rewrite He. eexists. unfold predw.
   replace (rho =? 0) with false by (symmetry; apply Nat.eqb_neq; lia). reflexivity.
 Qed.
 Theorem ovfVE P : 1 <= P ->
@@ -573,38 +558,19 @@ Theorem ovfVE P : 1 <= P ->
 Proof.
   intros HP. unfold phiVE; cbn [fst snd].
   destruct (blk_split P 0 HP) as (w & x & Hw). rewrite Hw.
-  destruct (bridgeV [] w x (Forall_nil _)) as [c Hc]. exists c. rewrite Hc, <- Hw.
-  destruct (rnd_blk P 0 (Lp_pos P)) as [e He]. rewrite He. reflexivity.
+  rewrite (bridgeV [] w x (Forall_nil _)), <- Hw.
+  destruct (rnd_blk P 0 (Lp_pos P)) as [e He]. rewrite He. eexists. reflexivity.
 Qed.
-Definition phiVO_hw (P s : nat) : list nat * list ps :=
-  if s =? 0 then ([2], blk P (Lp P - 1))
-  else if s <=? Lp P then ([1], blk P (s - 1)) else ([0], blk P (s - Lp P - 1)).
 Definition phiVO (P s : nat) : list nat * tailT :=
   (vbody (fst (phiVO_hw P s)) (snd (phiVO_hw P s)), vtail (snd (phiVO_hw P s))).
 Theorem conjVO P s : 1 <= P -> 1 <= s <= 2 * Lp P ->
   exists c, roundT (enc (fst (phiVO P s))) (snd (phiVO P s)) =
             Some (enc (fst (phiVO P (s - 1))), snd (phiVO P (s - 1)), c).
 Proof.
-  intros HP Hs. unfold phiVO, phiVO_hw.
-  replace (s =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
-  destruct (Nat.leb_spec s (Lp P)).
-  - cbn [fst snd]. destruct (blk_split P (s - 1) HP) as (w & x & Hw). rewrite Hw.
-    destruct (bridgeV [1] w x ltac:(repeat constructor)) as [c Hc]. exists c. rewrite Hc, <- Hw.
-    destruct (rnd_blk P (s - 1) ltac:(lia)) as [e He]. rewrite He. unfold predw.
-    destruct (Nat.eqb_spec (s - 1) 0) as [Hz|Hz].
-    + replace (s - 1 =? 0) with true by (symmetry; apply Nat.eqb_eq; lia). reflexivity.
-    + replace (s - 1 =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
-      replace (s - 1 <=? Lp P) with true by (symmetry; apply Nat.leb_le; lia). cbn [fst snd].
-      replace (s - 1 - 1) with (s - 2) by lia. reflexivity.
-  - cbn [fst snd]. destruct (blk_split P (s - Lp P - 1) HP) as (w & x & Hw). rewrite Hw.
-    destruct (bridgeV [0] w x ltac:(repeat constructor)) as [c Hc]. exists c. rewrite Hc, <- Hw.
-    destruct (rnd_blk P (s - Lp P - 1) ltac:(lia)) as [e He]. rewrite He. unfold predw.
-    replace (s - 1 =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
-    destruct (Nat.eqb_spec (s - Lp P - 1) 0) as [Hz|Hz].
-    + replace (s - 1 <=? Lp P) with true by (symmetry; apply Nat.leb_le; lia). cbn [fst snd].
-      replace (s - 1 - 1) with (Lp P - 1) by lia. reflexivity.
-    + replace (s - 1 <=? Lp P) with false by (symmetry; apply Nat.leb_gt; lia). cbn [fst snd].
-      replace (s - 1 - Lp P - 1) with (s - Lp P - 1 - 1) by lia. reflexivity.
+  intros HP Hs. destruct (odd_step P s Hs) as (h & r & Hh & Hr & A & B).
+  unfold phiVO. rewrite A, B. cbn [fst snd].
+  destruct (blk_split P r HP) as (w & x & Hw). rewrite Hw, bridgeV, <- Hw by (constructor; [lia|constructor]).
+  destruct (rnd_blk _ _ Hr) as [e E]. rewrite E. eexists. destruct (r =? 0); reflexivity.
 Qed.
 Theorem shedVO P : exists c, roundT (enc (fst (phiVO P 0))) (snd (phiVO P 0)) =
   Some (enc (1 :: 0 :: dg (removelast (blk P (Lp P - 1))) ++ [phi_ (last (blk P (Lp P - 1)) pA)]),

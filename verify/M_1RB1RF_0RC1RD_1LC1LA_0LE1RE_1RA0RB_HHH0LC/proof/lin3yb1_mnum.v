@@ -19,14 +19,14 @@ Local Notation P k := (lin3e223_place.upperP k).
 Definition lx (k C:nat) : Z := lin3e573_order.valueAt (d0 k) (r0 k) C (lin3e259_index.markerAt 2 C).
 Lemma mark_le C : (1<=C)%nat -> (lin3e259_index.markerAt 2 C<=C)%nat.
 Proof. intro C1. unfold lin3e259_index.markerAt. pose proof (Nat.Div0.mul_div_le (C+1) 2). lia. Qed.
-Theorem lx_res k C : (7<=k)%nat -> lin3h68_root.firstOverL LINE_ k C -> (1<=C)%nat -> lx k C mod lin3e9_inv.mZ (dh (d0 k))=dc (d0 k).
+Theorem lx_res k C : (6<=k)%nat -> lin3h68_root.firstOverL LINE_ k C -> (1<=C)%nat -> lx k C mod lin3e9_inv.mZ (dh (d0 k))=dc (d0 k).
 Proof.
  intros K F C1. pose proof (lin3h70_root.bottom_ageL LINE_ k C ltac:(clear - K;lia) F) as Age.
  assert (Hm:(2*lin3e259_index.markerAt 2 C<=S C)%nat) by (unfold lin3e259_index.markerAt;pose proof (Nat.Div0.mul_div_le (C+1) 2);lia).
  unfold lx. rewrite lin3h70_root.bottom_priceL by lia.
- exact (proj2 (@lin3h15_e504_class.marker_class LINE_ k (S C) (lin3e259_index.markerAt 2 C) ltac:(lia) ltac:(lia)) ltac:(lia)).
+ exact (@lin3h15_e504_class.marker_class LINE_ k (S C) (lin3e259_index.markerAt 2 C) ltac:(lia) ltac:(lia) ltac:(lia)).
 Qed.
-Theorem lx_nums k C : (7<=k)%nat -> lin3h68_root.firstOverL LINE_ k C -> (1<=C)%nat ->
+Theorem lx_nums k C : (6<=k)%nat -> lin3h68_root.firstOverL LINE_ k C -> (1<=C)%nat ->
  lin3e38_sz.RegSz (P k) /\ lin3e39_sz.ChSz (P k) /\ (P k mod 4=0)%nat /\ lx k C mod 4=3 /\ 0<=lx k C.
 Proof.
  intros K F C1. pose proof (lin3e38_lvl.regPL k 1 ltac:(lia)) as Rg. change (lin3e38_lvl.PL k 1) with (P k) in Rg.

@@ -10,8 +10,6 @@ Import ListNotations.
 Local Open Scope Z_scope.
 Unset Lia Cache.
 Unset Nia Cache.
-Definition cB (c x : Z) (a : nat) : bool := 7395 * c * 1021 ^ Z.of_nat a <? 2 ^ x.
-Definition bB (c x : Z) (a : nat) : bool := 236640 * c * 1021 ^ Z.of_nat a <? 2 ^ x.
 Definition fB (c x : Z) (a : nat) : bool := 2 ^ (x + 2) <=? 22185 * c * 1021 ^ Z.of_nat a.
 Definition dep (c x : Z) (a : nat) : Z := (x - Elean (2 ^ (x + 2) - 22185 * c * 1021 ^ Z.of_nat a) + 1) / 2.
 Definition vS (c PKz x : Z) (a : nat) : option nat := if fB c x a then None else Some (Z.to_nat (PKz - dep c x a)).
@@ -25,30 +23,11 @@ Proof.
     assert (X : 2 ^ p < 2 ^ s) by (apply Z.pow_lt_mono_r; lia).
     assert (X2 : 1 * 2 ^ s <= K * c * 2 ^ s) by (apply Z.mul_le_mono_nonneg_r; lia). split; intro H; lia.
 Qed.
-Lemma cmp_le K c s p : 0 < K * c -> 0 <= s -> 0 <= p -> (4 * 2 ^ p <= K * (c * 2 ^ s) <-> 2 ^ (p - s + 2) <= K * c).
-Proof.
-  intros Hc Hs Hp. assert (H2 : 0 < 2 ^ s) by (apply Z.pow_pos_nonneg; lia).
-  replace (4 * 2 ^ p) with (2 ^ (p + 2)) by (rewrite Z.pow_add_r by lia; change (2 ^ 2) with 4; ring).
-  destruct (Z.le_gt_cases s (p + 2)) as [L|G].
-  - replace (2 ^ (p + 2)) with (2 ^ (p - s + 2) * 2 ^ s) by (rewrite <- Z.pow_add_r by lia; f_equal; lia).
-    replace (K * (c * 2 ^ s)) with (K * c * 2 ^ s) by ring. symmetry. apply Z.mul_le_mono_pos_r. exact H2.
-  - rewrite (Z.pow_neg_r 2 (p - s + 2)) by lia.
-    assert (X : 2 ^ (p + 2) < 2 ^ s) by (apply Z.pow_lt_mono_r; lia).
-    assert (X2 : 1 * 2 ^ s <= K * c * 2 ^ s) by (apply Z.mul_le_mono_nonneg_r; lia). split; intro H; lia.
-Qed.
 Lemma Elean_shift s d : 0 <= s -> 1 <= d -> Elean (2 ^ s * d) = s + Elean d.
 Proof.
-  intros Hs Hd.
-  destruct (Z.eq_dec s 0) as [E0|N0]; [subst; change (2 ^ 0) with 1; rewrite Z.mul_1_l; lia|].
-  assert (E2 : 2 ^ s = 2 * 2 ^ (s - 1)) by (replace s with (s - 1 + 1) at 1 by lia; rewrite Z.pow_add_r by lia; change (2 ^ 1) with 2; ring).
-  unfold Elean. destruct (Z.eqb_spec d 1) as [E1|N1].
-  - subst d. rewrite Z.mul_1_r. destruct (Z.eqb_spec (2 ^ s) 1) as [X|X]; [lia|].
-    rewrite (Z.log2_unique (2 ^ s - 1) (s - 1)); [lia|lia|]. replace (Z.succ (s - 1)) with s by lia. lia.
-  - destruct (Z.eqb_spec (2 ^ s * d) 1) as [X|X]; [nia|].
-    pose proof (Z.log2_spec (d - 1) ltac:(lia)) as [L1 L2]. pose proof (Z.log2_nonneg (d - 1)) as L0. set (l := Z.log2 (d - 1)) in *.
-    apply Z.log2_unique; [lia|]. replace (Z.succ (s + l)) with (s + Z.succ l) by lia. rewrite !Z.pow_add_r by lia.
-    assert (Y1 : 2 ^ s * 2 ^ l <= 2 ^ s * (d - 1)) by (apply Z.mul_le_mono_nonneg_l; lia).
-    assert (Y2 : 2 ^ s * d <= 2 ^ s * 2 ^ Z.succ l) by (apply Z.mul_le_mono_nonneg_l; lia). lia.
+  intros Hs Hd. rewrite Z.mul_comm.
+  assert (H:0<d*2^s) by (apply Z.mul_pos_pos; [lia|apply Z.pow_pos_nonneg;lia]).
+  rewrite !Elean_up, Z.log2_up_mul_pow2 by lia. lia.
 Qed.
 Section S.
 Variable ka : nat.
@@ -62,36 +41,22 @@ Lemma Yq_cs i j : Yq ka i j = 1479 * (c * 1021 ^ Z.of_nat (j - 2) * 2 ^ expZ i j
 Proof. unfold Yq, expZ. rewrite p2_pow. ring. Qed.
 Lemma c1021_pos a : 0 < c * 1021 ^ Z.of_nat a.
 Proof. pose proof cq_pos. pose proof (Z.pow_pos_nonneg 1021 (Z.of_nat a) ltac:(lia) ltac:(lia)). nia. Qed.
-Lemma cross_small i j : 0 <= expZ i j -> (5 * Yq ka i j < A <-> 7395 * c * 1021 ^ Z.of_nat (j - 2) < 2 ^ xiZ i j).
+(* Cancel the common power of two once for all three tests. *)
+Lemma scaled_lt i j n q : 0 <= expZ i j -> 0<n -> 0<=q ->
+  (n * Yq ka i j < 2^(p+q) <-> n*1479*c*1021^Z.of_nat (j-2) < 2^(xiZ i j+q)).
 Proof.
-  intro He. rewrite Yq_cs. pose proof (c1021_pos (j - 2)) as Hc. pose proof (p_big ka Hk) as Hp.
-  replace (5 * (1479 * (c * 1021 ^ Z.of_nat (j - 2) * 2 ^ expZ i j))) with (7395 * (c * 1021 ^ Z.of_nat (j - 2) * 2 ^ expZ i j)) by ring.
-  rewrite (cmp_lt 7395 (c * 1021 ^ Z.of_nat (j - 2)) (expZ i j) p ltac:(clear - Hc;lia) He ltac:(clear - Hp;lia)).
-  replace (p - expZ i j) with (xiZ i j) by (unfold xiZ, expZ; lia).
-  replace (7395 * (c * 1021 ^ Z.of_nat (j - 2))) with (7395 * c * 1021 ^ Z.of_nat (j - 2)) by ring. reflexivity.
+  intros He Hn Hq. rewrite Yq_cs. pose proof (c1021_pos (j-2)) as Hc. pose proof (p_big ka Hk).
+  rewrite Z.mul_assoc, (cmp_lt (n*1479) (c*1021^Z.of_nat (j-2)) _ (p+q)
+    ltac:(apply Z.mul_pos_pos; lia) He ltac:(lia)).
+  replace (p+q-expZ i j) with (xiZ i j+q) by (unfold xiZ,expZ;lia).
+  rewrite !Z.mul_assoc. reflexivity.
 Qed.
 Lemma band_small i j : 0 <= expZ i j -> (160 * Yq ka i j < A <-> 236640 * c * 1021 ^ Z.of_nat (j - 2) < 2 ^ xiZ i j).
-Proof.
-  intro He. rewrite Yq_cs. pose proof (c1021_pos (j - 2)) as Hc. pose proof (p_big ka Hk) as Hp.
-  replace (160 * (1479 * (c * 1021 ^ Z.of_nat (j - 2) * 2 ^ expZ i j))) with (236640 * (c * 1021 ^ Z.of_nat (j - 2) * 2 ^ expZ i j)) by ring.
-  rewrite (cmp_lt 236640 (c * 1021 ^ Z.of_nat (j - 2)) (expZ i j) p ltac:(lia) He ltac:(lia)).
-  replace (p - expZ i j) with (xiZ i j) by (unfold xiZ, expZ; lia).
-  replace (236640 * (c * 1021 ^ Z.of_nat (j - 2))) with (236640 * c * 1021 ^ Z.of_nat (j - 2)) by ring. reflexivity.
-Qed.
+Proof. intro E. pose proof (scaled_lt i j 160 0 E ltac:(lia) ltac:(lia)) as H. rewrite !Z.add_0_r in H. exact H. Qed.
 Lemma full_small i j : 0 <= expZ i j -> (4 * A <= 15 * Yq ka i j <-> 2 ^ (xiZ i j + 2) <= 22185 * c * 1021 ^ Z.of_nat (j - 2)).
 Proof.
-  intro He. rewrite Yq_cs. pose proof (c1021_pos (j - 2)) as Hc. pose proof (p_big ka Hk) as Hp.
-  replace (15 * (1479 * (c * 1021 ^ Z.of_nat (j - 2) * 2 ^ expZ i j))) with (22185 * (c * 1021 ^ Z.of_nat (j - 2) * 2 ^ expZ i j)) by ring.
-  rewrite (cmp_le 22185 (c * 1021 ^ Z.of_nat (j - 2)) (expZ i j) p ltac:(clear - Hc;lia) He ltac:(clear - Hp;lia)).
-  replace (p - expZ i j + 2) with (xiZ i j + 2) by (unfold xiZ, expZ; lia).
-  replace (22185 * (c * 1021 ^ Z.of_nat (j - 2))) with (22185 * c * 1021 ^ Z.of_nat (j - 2)) by ring. reflexivity.
-Qed.
-Theorem bandT_small i j : (2 <= j)%nat -> expOK i j -> (bandT ka i j <-> bB c (xiZ i j) (j - 2) = true).
-Proof. intros Hj He. rewrite (bandT_Y ka Hk i j Hj He), (band_small i j He). unfold bB. rewrite Z.ltb_lt. reflexivity. Qed.
-Lemma crossB_s i j : 0 <= expZ i j -> crossB ka i j = cB c (xiZ i j) (j - 2).
-Proof.
-  intro He. unfold crossB, cB. pose proof (cross_small i j He) as H.
-  destruct (Z.ltb_spec (5 * Yq ka i j) A), (Z.ltb_spec (7395 * c * 1021 ^ Z.of_nat (j - 2)) (2 ^ xiZ i j)); try reflexivity; lia.
+  intro E. pose proof (scaled_lt i j 15 2 E ltac:(lia) ltac:(lia)) as H.
+  rewrite (Z.pow_add_r 2 p 2) in H by (unfold pK;lia). change (2^2) with 4 in H. lia.
 Qed.
 Lemma Klean_small i j : 0 <= expZ i j -> 15 * Yq ka i j < 4 * A ->
   KleanZ p (4 * A - 15 * Yq ka i j) = 2 * p + 2 - dep c (xiZ i j) (j - 2).

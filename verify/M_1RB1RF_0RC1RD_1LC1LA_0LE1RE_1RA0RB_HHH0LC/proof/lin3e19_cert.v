@@ -1,4 +1,4 @@
-From L3 Require Import c2_to_c9_glue c4_to_r14_win d18_to_d26_hand d25_to_s5_absorb e0_to_e0_fastphi e19_to_e29_pass e1b_to_e1b_sim8 e9_to_e16_pi
+From L3 Require Import c2_to_c9_glue c4_to_r14_win d18_to_d26_hand d25_to_s5_absorb e0_to_e0_fastphi e19_to_e29_pass e1b_to_e1b_sim8 e22_aend_to_aend e9_to_e16_pi
  r_to_t_count.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3k_phi lin3b1_jump lin3s7_blk lin3e19_can.
@@ -7,15 +7,51 @@ Import lin3t_round lin3k_phi lin3b1_jump lin3d31_child lin3m3_child lin3r13_psi 
 From Coq Require Import List Arith Lia NArith ZArith Bool.
 Import ListNotations.
 Local Open Scope N_scope.
+(* Include the top bit in the value of the odd register. Doubling the
+   ordinary register and adding this value always gives the same sum. *)
+Lemma head_balance x v n : NF (x::v) -> length (x::v)=n ->
+ Tv (rpf f0 (plo x) v) + hvO n (N.of_nat (phi_ x)) + 2*Tv (x::v) + 4 = 2*4^N.of_nat (S n).
+Proof.
+ intros F <-. pose proof (Forall_inv F) as X. cbv beta in X.
+ pose proof (Tv_rp v (plo x) (Forall_inv_tail F) (plo_le1 x X)) as H.
+ unfold hvO. cbn [length Tv]. rewrite (pow4_S (S (length v))).
+ destruct x; try discriminate; cbn [plo phi_ tdg N.of_nat Pos.of_succ_nat] in *; lia.
+Qed.
+Lemma read_rpf h e a : e mod 4=0 -> a+2*e+4=4^N.of_nat (S (S h)) ->
+ let x:=pairOf ((e/4^N.of_nat (S h)) mod 4) in
+ let v:=lowW e h in
+ rpf f0 (plo x) v=lowW a (S h) /\ Tv (rpf f0 (plo x) v)=a.
+Proof.
+ intros R E x v. set (w:=rpf f0 (plo x) v).
+ pose proof (head_balance x v (S h) (NF_lowW e (S h)) (lowW_length e (S h))) as B. fold w in B.
+ change (Tv (x::v)) with (Tv (lowW e (S h))) in B.
+ rewrite (low_exact e (S h) R ltac:(clear - E;lia)) in B.
+ assert (L:length w=S h) by (unfold w,v;rewrite rpf_length,lowW_length;reflexivity).
+ pose proof (Tv_bnd w) as T. rewrite L in T.
+ assert (A:Tv w=a).
+ { unfold hvO in B. pose proof (phi_le1 x). destruct (phi_ x) as [|[|b]]; [| |lia]; cbn [N.of_nat Pos.of_succ_nat] in B;lia. }
+ split;[|exact A]. rewrite <-A,<-L. symmetry. apply lin3e22_climb.lowW_Tv.
+ apply NF_f0.
+Qed.
+
 Definition W0of (w : list ps) : list ps := match w with x :: v => rpf fK (plo x) v | [] => [] end.
-Lemma rpf_app f v1 : forall b v2, rpf f b (v1 ++ v2) = rpu b v1 ++ rpf f (lastb b v1) v2.
-Proof. induction v1 as [|y v1 IH]; intros b v2; [reflexivity|]. cbn [app rpf rpu lastb]. rewrite IH. reflexivity. Qed.
 Lemma lastb_snoc u : forall b y, lastb b (u ++ [y]) = plo y.
 Proof. induction u as [|z u IH]; intros b y; [reflexivity|]. cbn [app lastb]. apply IH. Qed.
-Lemma W0of_low x u y v2 : W0of (x :: u ++ y :: v2) = rpu (plo x) (u ++ [y]) ++ W0of (y :: v2).
+(* The shift couples the last digit of the unseen prefix to the first
+   visible digit. After that digit the response depends only on the
+   window. This holds for every choice of the final digit f. *)
+Lemma rpf_window f b e h m : (S m<=h)%nat ->
+ let y:=pairOf ((e/p4 (S m)) mod 4) in
+ exists u, NF u /\ (length u+m=h)%nat /\
+   rpf f b (lowW e h)=u++rpf f (plo y) (lowW e m).
 Proof.
-  cbn [W0of]. replace (u ++ y :: v2) with ((u ++ [y]) ++ v2) by (rewrite <- app_assoc; reflexivity).
-  rewrite rpf_app, lastb_snoc. reflexivity.
+ intros H y. destruct (lowW_hi (h-S m) (S m) e) as [v V].
+ replace (h-S m+S m)%nat with h in V by lia. rewrite lowW_S in V. fold y in V.
+ exists (rpu b (v++[y])). split; [apply NF_rpu|]. split.
+ - rewrite rpu_length,length_app. apply (f_equal (@length ps)) in V.
+   rewrite length_app,lowW_length in V. cbn [length] in V |- *. rewrite lowW_length in V. lia.
+ - rewrite V. replace (v++y::lowW e m) with ((v++[y])++lowW e m) by (rewrite <-app_assoc;reflexivity).
+   rewrite rpf_app,lastb_snoc. reflexivity.
 Qed.
 Definition isAb (x : ps) : bool := match x with pA => true | _ => false end.
 Definition w0okB (w : list ps) : bool := match w with z :: r => negb (isAb z) && okb (z :: r) | [] => false end.
@@ -33,29 +69,19 @@ Proof.
   assert (E : x + t + (M - t mod M) = x + (t / M + 1) * M) by (clear - Dt HM Lt;nia).
   rewrite <- (N.Div0.mod_add x (t / M + 1) M), <- E, <- N.Div0.add_mod_idemp_l, H. reflexivity.
 Qed.
-Lemma okW_W0 Y n j : (1 <= j)%nat -> (j < n)%nat -> w0okB (W0of (lowW Y j)) = true -> 4 * N.of_nat n + 7 <= p4 j ->
-  okW (W0of (lowW Y n)).
+Lemma okW_rpf f b e h j : (1<=j<=h)%nat ->
+ w0okB (match lowW e j with x::v => rpf f (plo x) v | [] => [] end)=true ->
+ 4*N.of_nat (S h)+7<=p4 j -> okW (rpf f b (lowW e h)).
 Proof.
-  intros Hj Hjn Hb Hs.
-  destruct (lowW_hi (n - j) j Y) as [u Eu]. replace (n - j + j)%nat with n in Eu by lia.
-  assert (Lu : length u = (n - j)%nat).
-  { pose proof (f_equal (@length ps) Eu) as L. rewrite length_app, !lowW_length in L. lia. }
-  destruct u as [|x u]; [cbn in Lu; lia|].
-  destruct j as [|m]; [lia|]. rewrite lowW_S in Eu, Hb.
-  set (y := pairOf ((Y / p4 (S m)) mod 4)) in *. set (v2 := lowW Y m) in *.
-  rewrite Eu. cbn [app]. rewrite W0of_low.
-  destruct (W0of (y :: v2)) as [|z r] eqn:EW; [discriminate|]. cbn [w0okB] in Hb. apply andb_prop in Hb as [Hz Hok].
-  apply okW_crit.
-  - apply NF_rpu.
-  - exact (okb_ok _ Hok).
-  - intro E. subst z. discriminate.
-  - assert (Lr : S (length r) = S m).
-    { pose proof (f_equal (@length ps) EW) as L. cbn [W0of length] in L. rewrite rpf_length in L. unfold v2 in L.
-      rewrite lowW_length in L. lia. }
-    rewrite Lr.
-    assert (NFw : NF (rpu (plo x) (u ++ [y]) ++ z :: r)) by (rewrite <- EW; apply NF_app; split; [apply NF_rpu | apply NF_fK]).
-    pose proof (sD_NF_bnd _ NFw) as B. rewrite length_app, rpu_length, length_app in B. cbn [length] in B, Lu.
-    assert (length r = m) by lia. lia.
+ destruct j as [|m]; [lia|]. intros [M H] B D.
+ destruct (rpf_window f b e h m H) as (u & F & L & E).
+ rewrite lowW_S in B. cbv iota in B. rewrite E.
+ set (w:=rpf f (plo (pairOf ((e/p4 (S m)) mod 4))) (lowW e m)) in *.
+ assert (J:length w=S m) by (unfold w;rewrite rpf_length,lowW_length;reflexivity).
+ destruct w as [|z r]; [discriminate|]. cbn [w0okB] in B. apply andb_prop in B as [Z O].
+ apply okW_crit;[exact F|exact (okb_ok _ O)|intro G;subst z;discriminate|].
+ pose proof (sD_bound (u++z::r)) as A. rewrite length_app,J in A.
+ cbn [length] in J. replace (length r) with m by lia. lia.
 Qed.
 Theorem cert_numS P rho gbc c Yd Y k0 j :
   (2 <= P)%nat -> rho <= LpN (S P) - 1 -> 1 <= gbc ->
@@ -84,11 +110,11 @@ Proof.
   assert (Hs4 : 4 * N.of_nat n + 7 <= p4 j) by (clear - Hs0 Hpj; lia).
   assert (Hjn : (S j <= n)%nat) by (clear - Hn; lia). assert (Hj1 : (1 <= j)%nat) by (clear - Hk0 Hkj; lia).
   assert (HYlt : Y < p4 (S n)) by (rewrite (pow4_S n); pose proof (p4_pos n); clear - Hsz H; lia).
-  assert (ETv : Tv (lowW Y n) = Y).
-  { pose proof (Tv_lowW Y n) as E. rewrite HW, N.add_0_r, (N.mod_small _ _ HYlt) in E. exact E. }
+  pose proof (low_exact Y n HW HYlt) as ETv.
   assert (Hjn' : (j <= n)%nat) by (clear - Hjn; lia).
   assert (HokJ : okW (lowW Y n)) by (apply (okW_low Y n j Hj1 Hjn' DY (okb_ok _ WY) Hs4)).
-  assert (Hok0 : okW (W0of (lowW Y n))) by (apply (okW_W0 Y n j Hj1 Hjn W0b Hs4)).
+  assert (Hok0 : okW (W0of (lowW Y n))).
+  { unfold n,W0of. rewrite lowW_S. cbv iota. apply (okW_rpf fK _ Y P j); [clear - Hj1 Hjn n;unfold n in *;lia|exact W0b|exact Hs4]. }
   pose proof (NF_lowW Y n) as HnJ. pose proof (lowW_length Y n) as HlJ.
   destruct (lowW Y n) as [|x v] eqn:EwJ; [cbn in HlJ; unfold n in HlJ; discriminate|].
   cbn [W0of] in Hok0.
@@ -105,7 +131,7 @@ Proof.
     unfold e1. replace (6 * p4 n - 2 * Y + 2 * Y) with (6 * p4 n) by (clear - Hsz; lia).
     destruct (p4_div (S j) n Hjn) as [cc ->]. rewrite N.mul_assoc. apply N.Div0.mod_mul. }
   rewrite <- Em in We, De. rewrite <- lin3r20_jumpc.lowW_mod in We. rewrite (digit_mod e1 j (S j) (Nat.lt_succ_diag_r j)) in De.
-  destruct (climb_ok n k0 j e1 Hk0 Hkj Hn Hs0 He4 De (okb_ok _ We) Hlo Hhi) as [Hok1 HC].
+  destruct (lin3e22_climb.climb_ok n k0 j e1 Hk0 Hkj Hn Hs0 He4 De (okb_ok _ We) Hlo Hhi) as [Hok1 HC].
   destruct (dec_val n e1 He4 Hhi) as [Hh1 Ev1].
   assert (Hn' : NF (x :: v)) by exact HnJ.
   assert (HE : ESt n (x :: v) (valW (x :: v)))
@@ -126,17 +152,11 @@ Proof.
   split; [clear - Hk HL1 HL0; lia|].
   split; [|replace (n - 2)%nat with (P - 1)%nat in HC by (unfold n; clear; lia); exact HC].
   rewrite (nfrz_NF _ (NF_fK v (plo x))).
-  pose proof (Tv_fK v (plo x) (plo_le1 x Hx) Hv) as T1. pose proof (Tv_rp v (plo x) Hv (plo_le1 x Hx)) as T2.
-  pose proof (tdg_pl x Hx) as T3. cbn [Tv] in ETv. cbn [length] in HlJ.
-  assert (Lv : length v = P) by (unfold n in HlJ; clear - HlJ; lia). rewrite Lv in T2, ETv. fold n in T2, ETv.
-  pose proof (LpN_q P) as HLq. fold n in HLq.
-  unfold hvO in Ev1 |- *. change (S P) with n. rewrite (pow4_S n) in Ev1 |- *.
-  assert (Ee1 : e1 = 6 * p4 n - 2 * Y) by reflexivity.
-  set (k := lastb (plo x) v) in *.
-  assert (Ek : k = O \/ k = 1%nat) by (clear - Hk; lia).
-  clearbody e1. clear - T1 T2 T3 ETv HLq Ev1 Hsz Ek Hx Hh1 Ee1.
-  destruct x; cbn in Hx; try discriminate; cbn [phi_ plo tdg N.of_nat] in *;
-    destruct Ek as [Ek|Ek]; rewrite Ek in *; cbn [N.of_nat Pos.of_succ_nat] in *; lia.
+  pose proof (Tv_fK v (plo x) (plo_le1 x Hx) Hv) as T1.
+  pose proof (head_balance x v n HnJ HlJ) as T2.
+  rewrite ETv,pow4_S in T2. pose proof (LpN_q P) as HLq. fold n in HLq.
+  assert (Ee1 : e1 = 6*p4 n-2*Y) by reflexivity.
+  clearbody e1. clear - T1 T2 HLq Ev1 Hsz Ee1 Hk HL1 HL0. fold n. lia.
 Qed.
 Theorem cert_num P rho gbc c Yd Y k0 j :
   (2 <= P)%nat -> rho <= LpN (S P) - 1 -> 1 <= gbc ->

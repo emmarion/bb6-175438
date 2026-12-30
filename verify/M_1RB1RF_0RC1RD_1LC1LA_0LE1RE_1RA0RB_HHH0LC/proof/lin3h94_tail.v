@@ -57,12 +57,19 @@ Proof.
    replace (cntA m o-2*h-1) with ((a-h)*2) by lia.
    rewrite Nat.div_mul by lia. lia.
 Qed.
+(* Moving the head forward by d pairs consumes exactly d turns. *)
+Lemma turns_gap o m h k d : h+d=k -> 2*k+4<=cntA m o ->
+ turnsLeftO o m h=turnsLeftO o m k+d.
+Proof.
+ intros E N. destruct (turns_specO o m h ltac:(lia)) as (_ & A).
+ destruct (turns_specO o m k N) as (_ & B). lia.
+Qed.
 Lemma slot_indexO ka o h :
  i0K ka+4<=firstIndex o h ->
  4<=trailIndexO ka o h /\ firstIndex o h=i0K ka+trailIndexO ka o h /\
- i4K ka (pairBase ka o h)=i0K ka+(trailIndexO ka o h-2) /\
+ firstIndex o h-2=i0K ka+(trailIndexO ka o h-2) /\
  i0K ka+(trailIndexO ka o h-2)+2=firstIndex o h.
-Proof. unfold trailIndexO,pairBase,i4K. lia. Qed.
+Proof. unfold trailIndexO,pairBase. lia. Qed.
 Definition tailAtO o n l h a t (g:N) (R:list run) dst :=
  let m:=S n in let k:=level n in let r:=leftCountO o m in
  let u:=turnsLeftO o m h in let i:=i0K k+(a-2) in

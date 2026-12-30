@@ -21,50 +21,19 @@ Lemma rs_flat X r : rs X r = flat X *> r.
 Proof. induction X as [|x X IH]; cbn [rs flat flat_map]; [reflexivity|]. rewrite IH, Str_app_assoc. reflexivity. Qed.
 Lemma flat_len X : length (flat X) = rl X.
 Proof. induction X as [|x X IH]; cbn [flat flat_map rl]; [reflexivity|]. rewrite length_app, rl_rc. fold (flat X). lia. Qed.
-Lemma sweepE_cells_aux n : forall W, length W <= n -> forall K,
+Lemma sweepE_cells K W :
   (forall K' W', sweepE K W = Turn K' W' -> kc K + rl W = kc K' + rl W' + 2) /\
   (forall K', sweepE K W = End K' -> kc K + rl W = kc K').
 Proof.
-  induction n as [|n IH]; intros W Hlen K.
-  - destruct W; [|cbn in Hlen; lia]. cbn [sweepE]. split; [intros; discriminate | intros K' H; inversion H; cbn; lia].
-  - destruct W as [|x W].
-    + cbn [sweepE]. split; [intros; discriminate | intros K' H; inversion H; cbn; lia].
-    + assert (IHW : forall K, (forall K' W', sweepE K W = Turn K' W' -> kc K + rl W = kc K' + rl W' + 2) /\
-                              (forall K', sweepE K W = End K' -> kc K + rl W = kc K'))
-        by (intro; apply IH; cbn in Hlen; lia).
-      destruct x.
-      * destruct W as [|y W]; [cbn [sweepE]; split; intros; discriminate|].
-        assert (IHW2 : forall K, (forall K' W', sweepE K W = Turn K' W' -> kc K + rl W = kc K' + rl W' + 2) /\
-                              (forall K', sweepE K W = End K' -> kc K + rl W = kc K'))
-          by (intro; apply IH; cbn in Hlen; lia).
-        destruct y.
-        -- cbn [sweepE]. destruct K as [|t K]; [split; intros; discriminate|].
-           destruct (3 <=? t) eqn:H3.
-           ++ apply Nat.leb_le in H3. split; [intros K' W' H' | intros K' H'; discriminate].
-              inversion H'; subst. cbn [kc rl rtl]. rewrite rl_app, rl_rep. cbn [rl rtl]. lia.
-           ++ destruct (t =? 2) eqn:H2; [|split; intros; discriminate]. apply Nat.eqb_eq in H2; subst.
-              destruct K as [|s K]; [split; intros; discriminate|].
-              destruct (IHW2 (3 :: S s :: K)) as [IT IE]. split.
-              ** intros K' W' H. specialize (IT K' W' H). cbn [kc rl rtl] in *. lia.
-              ** intros K' H. specialize (IE K' H). cbn [kc rl rtl] in *. lia.
-        -- cbn [sweepE]. destruct (IHW2 (3 :: K)) as [IT IE]. split.
-           ++ intros K' W' H. specialize (IT K' W' H). cbn [kc rl rtl] in *. lia.
-           ++ intros K' H. specialize (IE K' H). cbn [kc rl rtl] in *. lia.
-        -- cbn [sweepE]. destruct K as [|t K]; [split; intros; discriminate|].
-           destruct (3 <=? t) eqn:H3.
-           ++ apply Nat.leb_le in H3. split; [intros K' W' H' | intros K' H'; discriminate].
-              inversion H'; subst. cbn [kc rl rtl]. rewrite rl_app, rl_rep. cbn [rl rtl app]. lia.
-           ++ destruct (t =? 2) eqn:H2; [|split; intros; discriminate]. apply Nat.eqb_eq in H2; subst.
-              destruct K as [|s K]; [split; intros; discriminate|].
-              destruct (IHW2 (2 :: 3 :: S s :: K)) as [IT IE]. split.
-              ** intros K' W' H. specialize (IT K' W' H). cbn [kc rl rtl] in *. lia.
-              ** intros K' H. specialize (IE K' H). cbn [kc rl rtl] in *. lia.
-      * cbn [sweepE]. destruct (IHW (2 :: K)) as [IT IE]. split.
-        -- intros K' W' H. specialize (IT K' W' H). cbn [kc rl rtl] in *. lia.
-        -- intros K' H. specialize (IE K' H). cbn [kc rl rtl] in *. lia.
-      * cbn [sweepE]. destruct (IHW (3 :: K)) as [IT IE]. split.
-        -- intros K' W' H. specialize (IT K' W' H). cbn [kc rl rtl] in *. lia.
-        -- intros K' H. specialize (IE K' H). cbn [kc rl rtl] in *. lia.
+  assert (H : swept (fun L X => kc K + rl W = kc L + rl X) (sweepE K W)).
+  { apply sweepE_preserves.
+    1-3: cbn [kc rl rtl]; intros; lia.
+    - intros L s X [Y [->| ->]]; cbn [kc rl rtl tl0]; lia.
+    - reflexivity. }
+  split.
+  - intros L Y E. rewrite E in H. destruct H as (m & X & [Z [->| ->]] & -> & Eq);
+      rewrite rl_app, rl_rep; cbn [kc rl rtl tl0] in *; lia.
+  - intros L E. rewrite E in H. cbn [swept rl] in H. lia.
 Qed.
 Lemma walk_cells K : forall W Y, walk K W = Some Y -> sPO W -> kc K + rl W = rl Y.
 Proof.
@@ -87,16 +56,16 @@ Proof.
 Qed.
 Theorem roundT_cells X T Y T' c : roundT X T = Some (Y, T', c) -> rl X + tlen T + c = rl Y + tlen T' + 3.
 Proof.
-  intro H. destruct X as [|[] [|[] W]]; cbn [roundT] in H; try discriminate.
+  intro H. destruct X as [|[] [|[] W]]; cbv [roundT rest] in H; try discriminate.
   destruct (sweepE [3] W) as [K W' | K |] eqn:Hs; [| |discriminate].
   - destruct (walk K W') as [Y'|] eqn:Hw; [|discriminate]. inversion H; subst.
     destruct (sweepE_turn W [3] K W' 0inf 0inf Hs) as [_ HS].
-    pose proof (proj1 (sweepE_cells_aux (length W) W (le_n _) [3]) K W' Hs) as H1.
+    pose proof (proj1 (sweepE_cells [3] W) K W' Hs) as H1.
     pose proof (walk_cells _ _ _ Hw HS) as H2. cbn [kc rl rtl] in *. lia.
   - destruct (endT K T) as [[[[K' W'] T''] c']|] eqn:He; [|discriminate].
     destruct (walk K' W') as [Y'|] eqn:Hw; [|discriminate]. inversion H; subst.
     destruct (endT_sound _ _ _ _ _ _ 0inf 0inf He) as [_ HS].
-    pose proof (proj2 (sweepE_cells_aux (length W) W (le_n _) [3]) K Hs) as H1.
+    pose proof (proj2 (sweepE_cells [3] W) K Hs) as H1.
     pose proof (endT_cells _ _ _ _ _ _ He) as H3.
     pose proof (walk_cells _ _ _ Hw HS) as H2. cbn [kc rl rtl] in *. lia.
 Qed.
@@ -126,6 +95,23 @@ Fixpoint iterC (k : nat) (X : list rt) (T : tailT) : option (list rt * tailT * n
                                  | None => None end
             | None => None end
   end.
+Lemma iterC_S k X T : iterC (S k) X T =
+  match roundT X T with
+  | Some (Y, T', c) => match iterC k Y T' with Some (Z, T'', u) => Some (Z, T'', c + u) | None => None end
+  | None => None end.
+Proof. reflexivity. Qed.
+Lemma iterC_one X T Y T' c : roundT X T = Some (Y, T', c) -> iterC 1 X T = Some (Y, T', c).
+Proof. intro H. cbn [iterC]. rewrite H. cbn. rewrite Nat.add_0_r. reflexivity. Qed.
+Lemma iterC_add a : forall b X T Y T' u Z T'' u', iterC a X T = Some (Y, T', u) -> iterC b Y T' = Some (Z, T'', u') ->
+  iterC (a + b) X T = Some (Z, T'', u + u').
+Proof.
+  induction a as [|a IH]; intros b X T Y T' u Z T'' u' H1 H2.
+  - cbn in H1. inversion H1; subst. exact H2.
+  - rewrite iterC_S in H1. cbn [Nat.add]. rewrite iterC_S.
+    destruct (roundT X T) as [[[X1 T1] c1]|]; [|discriminate].
+    destruct (iterC a X1 T1) as [[[Y1 T2] u1]|] eqn:E1; [|discriminate]. inversion H1; subst.
+    rewrite (IH _ _ _ _ _ _ _ _ _ E1 H2). f_equal. f_equal. lia.
+Qed.
 Theorem iterC_cells k : forall X T Z T' u, iterC k X T = Some (Z, T', u) ->
   rl X + tlen T + u = rl Z + tlen T' + 3 * k.
 Proof.

@@ -34,87 +34,9 @@ Proof.
   split; [exact H1|]. split; [exact H3|]. split; [exact I|].
   exists Y. split; [exact EY|]. split; [exact EF|]. cbn [rl rtl]. lia.
 Qed.
-Definition isZ (s : sst) : bool := match s with (K1, _, _, Iv) => Nat.eqb (bres Iv) 2 | _ => false end.
-Definition pZ (s : sst) (p : nat) : nat := if isZ s then p - 1 else pX s p.
-Definition bnZ (s : sst) (p : nat) : N := if isZ s then bneedG p else bnX s p.
-Definition wakeF (Hd : list nat) (q : nat) (Iv : Z) (X0 : N) : option sst :=
-  match Hd with
-  | [hd] => if ((Z.of_nat hd <=? 1) && (0 <=? lval [hd] q Iv)
-                && (4 * (mk2Z (2 * Z.of_nat q + 1) (Z.of_nat q) + 1) + 32 * Z.of_nat q + 46 <=? 4 * lval [hd] q Iv + 16 * p4 q * (1 - Z.of_nat hd))
-                && (4 * (mk2Z (2 * Z.of_nat q + 1) (Z.of_nat q) + 1) + 32 * Z.of_nat q + 43 <=? Z.of_N X0))%Z
-            then (if (0 <=? 4 * Iv + 2 - (4 * (mk2Z (2 * Z.of_nat q + 1) (Z.of_nat q) + 1) + 32 * Z.of_nat q + 40))%Z
-                  then Some (KE, [0%nat], S q, 4 * Iv + 2 - (Z.of_N X0 - 3))%Z
-                  else if (4 * Iv + 2 <? -5 * (Z.of_nat q + 1))%Z
-                       then Some (KE, [1%nat], S q, 4 * Iv + 2 - (Z.of_N X0 - 3))%Z else None)
-            else None
-  | _ => if ((1 <=? Z.of_nat q) && (8 <=? lval [] q Iv)
-             && (4 * (mk2Z (2 * Z.of_nat q) (Z.of_nat q) + 1) + 12 * Z.of_nat q + 18 <=? 4 * lval [] q Iv)
-             && (4 * (mk2Z (2 * Z.of_nat q) (Z.of_nat q) + 1) + 12 * Z.of_nat q + 15 <=? Z.of_N X0))%Z
-         then Some (KE, [], S q, 4 * Iv + 2 - (Z.of_N X0 - 3))%Z else None
-  end.
-(* Both even residues wake the same K1 contact. The room depends on
-   the object, and the outgoing value is 4*Iv+5-room. *)
-Definition wakeK (s:sst) room :=
-  match s with
-  | (K1,Hd,q,Iv) => if Nat.even (bres Iv) then wakeF Hd q Iv room else None
-  | _ => None end.
-Definition vfrzE (s:sst) p g :=
-  if bchkG p g then wakeK s (6*LpN (p-1)) else None.
-Definition vfrzZ (s : sst) (p : nat) (g2 : N) : option sst :=
-  match s with
-  | (K1, Hd, q, Iv) =>
-      if Nat.eqb (bres Iv) 2 then (if bchkG p g2 then wakeF Hd q Iv (6*LpN (p-1)) else None) else vfrzX s p g2
-  | _ => vfrzX s p g2
-  end.
 Tactic Notation "dif" hyp(H) ident(C) := match type of H with (if ?c then _ else _) = _ => destruct c eqn:C; [|try discriminate H] end.
 Ltac nz0 ::= repeat match goal with H : context[mk2Z (2 * Z.of_nat ?q + 1)] |- _ => replace (2 * Z.of_nat q + 1)%Z with (Z.of_nat (2 * q + 1)) in * by lia
   | H : context[mk2Z (2 * Z.of_nat ?q)] |- _ => replace (2 * Z.of_nat q)%Z with (Z.of_nat (2 * q)) in * by lia end; rewrite ?mk2_Z, ?mdv_Z, ?mde_Z in *.
-Theorem wake_even Hd q Iv X0 Y Far Beh obj Mo Mb s1 : (forall r, obj r = Mo *> r) -> (forall r, Beh r = Mb *> r) -> (forall r, obj r = fzV Y (Far r)) ->
-  (forall D K3 l n r, sweepE [3] (enc D) = End (stkL (0 :: K3)) ->
-    cfgR l n (enc (2 :: D)) (tc t1 *> rs (T1 :: Y) (Far r)) -[tm]->+ cfgR l (3 + n) (enc (2 :: rev K3)) ([S0]^^(N.to_nat X0 - 3) *> Beh r)) ->
-  Nat.even (bres Iv) = true -> wakeF Hd q Iv X0 = Some s1 ->
-  forall W G, Rep (K1, Hd, q, Iv) W G -> forall l n r, exists W' G' n', Rep s1 W' G' /\
-  cfgK K1 Hd W l n ([S0]^^(N.to_nat G) *> obj r) -[tm]->* cfgS s1 W' l n' ([S0]^^(N.to_nat G') *> Beh r) /\
-  n' + clS s1 W' + N.to_nat G' + length Mb = n + cl K1 Hd W + N.to_nat G + length Mo.
-Proof.
-  intros EO EB EZ WT CE HV W G HR l0 n0 r0.
-  apply Nat.even_spec in CE. destruct CE as (e & E).
-  assert (He : e <= 1) by (destruct (bres_spec Iv); lia).
-  assert (EO' : forall r, fzV Y (Far r) = Mo *> r) by (intro r; rewrite <-EZ; apply EO).
-  rewrite EZ. refine (land_step K1 Hd q Iv KE (N.to_nat X0 - 3) _ _ Mo Mb s1 EO' EB _ W G HR l0 n0 r0).
-  intro HH. unfold LandsAll. rewrite E. unfold wakeF in HV.
-  destruct Hd as [|hd [|hd2 Hd]].
-  - lands_hd (frozen_t1_law_nilN e He _ _ _ _ WT) HV.
-  - lands_nil (frozen_t1_law_hdN e He _ _ _ _ WT hd) HV.
-  - discriminate HH.
-Qed.
-Theorem vfrzE_ok s p g2 s1 : vfrzE s p g2 = Some s1 -> forall W G, Rep s W G -> forall l n r, exists W' G' n', Rep s1 W' G' /\
-  cfgS s W l n ([S0]^^(N.to_nat G) *> fzB p ([S0]^^(N.to_nat g2) *> r)) -[tm]->*
-  cfgS s1 W' l n' ([S0]^^(N.to_nat G') *> trainR (map N.to_nat (dtsN (p - 1))) (Db *> [S0]^^(N.to_nat (g2 - bneedG p)) *> r)) /\
-  n' + clS s1 W' + N.to_nat G' + length (fbL (p - 1) (N.to_nat (g2 - bneedG p))) = n + clS s W + N.to_nat G + length (fzBL p (N.to_nat g2)).
-Proof.
-  unfold vfrzE. destruct (bchkG p g2) eqn:CB; [|discriminate].
-  destruct s as [[[k Hd] q] Iv]. intros HV W G HR. unfold wakeK in HV. destruct k; try discriminate HV.
-  destruct (Nat.even (bres Iv)) eqn:CE; [|discriminate].
-  destruct (bchkG_ok p g2 CB) as (Hp & Hg2 & _ & Y & EY & EF & HN).
-  assert (Eg : N.to_nat g2 = N.to_nat (bneedG p) + N.to_nat (g2 - bneedG p)) by lia.
-  rewrite dts_dtsN, Eg. set (g := N.to_nat (g2 - bneedG p)) in *. set (Nb := N.to_nat (bneedG p)) in *.
-  refine (wake_even Hd q Iv (6 * LpN (p - 1)) Y (fun r => [S0]^^(Nb + g) *> r) (fun r => fbehind (p - 1) g r) (fun r => fzB p ([S0]^^(Nb + g) *> r)) _ _ s1
-    (fun r => fzB_L p (Nb + g) r) (fun r => fbehind_L (p - 1) g r) _ _ CE HV W G HR).
-  - intro r. unfold fzB, fzV. rewrite EF. reflexivity.
-  - replace (N.to_nat (6 * LpN (p - 1))) with (6 * Lp (p - 1)) by (rewrite LpN_eq; lia). exact (wake_touch (p - 1) Y ltac:(lia) EY Nb g HN).
-Qed.
-Theorem vfrzZC_ok s p g2 s1 : vfrzZ s p g2 = Some s1 -> forall W G, Rep s W G -> forall l n r, exists W' G' n', Rep s1 W' G' /\
-  cfgS s W l n ([S0]^^(N.to_nat G) *> fzB p ([S0]^^(N.to_nat g2) *> r)) -[tm]->*
-  cfgS s1 W' l n' ([S0]^^(N.to_nat G') *> trainR (map N.to_nat (dtsN (pZ s p))) (Db *> [S0]^^(N.to_nat (g2 - bnZ s p)) *> r)) /\
-  n' + clS s1 W' + N.to_nat G' + length (fbL (pZ s p) (N.to_nat (g2 - bnZ s p))) = n + clS s W + N.to_nat G + length (fzBL p (N.to_nat g2)).
-Proof.
-  destruct s as [[[k Hd] q] Iv]. intros HV W G HR. unfold vfrzZ in HV. unfold pZ, bnZ, isZ.
-  destruct k; try exact (vfrzXC_ok _ p g2 s1 HV W G HR).
-  destruct (Nat.eqb (bres Iv) 2) eqn:CO; [|exact (vfrzXC_ok _ p g2 s1 HV W G HR)].
-  refine (vfrzE_ok _ p g2 s1 _ W G HR). apply Nat.eqb_eq in CO.
-  unfold vfrzE,wakeK. rewrite CO. exact HV.
-Qed.
 Definition vendV (s : sst) (g : N) : option sst :=
   match s with
   | (K1, Hd, q, Iv) =>
@@ -159,19 +81,8 @@ Proof.
   - destruct (Nat.eqb (bres Iv) 2) eqn:CO; [|discriminate]. apply Nat.eqb_eq in CO. refine (land_norm K1 Hd q Iv K1 Dv g s' _). intro HH. unfold LandsAll. rewrite CO.
     destruct Hd as [|hd [|hd2 Hd]]; [lands_nil endword_t1_Dv_g2_law_nil HV|lands_hd (endword_t1_Dv_g2_law_hd hd) HV|discriminate HH].
 Qed.
-Inductive zobj := ZO (o : sobj) | ZV (hs : list N) (g : N).
-Definition objZ (o : zobj) (r : side) : side :=
-  match o with ZO o => objsV [o] r | ZV hs g => trainR (map N.to_nat hs) (Dv *> [S0]^^(N.to_nat g) *> r) end.
-Definition olenZ1 (o : zobj) : nat := match o with ZO o => olen1 o | ZV hs g => tlenN hs + (10 + N.to_nat g) end.
-Definition vobjZ (s : sst) (o : zobj) : option sst :=
-  match o with
-  | ZO (OB p g2) => match vfrzZ s p g2 with
-                    | Some s1 => match vtrain s1 (dtsN (pZ s p)) with Some s2 => vend s2 false (g2 - bnZ s p) | None => None end
-                    | None => None
-                    end
-  | ZO o => vobj s o
-  | ZV hs g => match vtrain s hs with Some s1 => vendV s1 g | None => None end
-  end.
+Definition vtrainV (s:sst) (hs:list N) (g:N) :=
+  match vtrain s hs with Some a => vendV a g | None => None end.
 End lin3e126_foldz.
 
 Module lin3e402_gate.

@@ -17,11 +17,11 @@ Local Open Scope Z_scope.
 Definition last_side ka g Z :=
  [S1]^^6 *> [S0]^^(6*Lp (PK ka)) *>
  trainR (dtr (PK ka)) (mk6 *> [S0]^^6 *> Ddeath *> [S0]^^g *> Z).
-Lemma plain_spec m Fb X g Z st cs :
+Lemma plain_spec m X g Z st cs :
  let ka:=(S m+2)%nat in
- specL m Fb=Some (st,cs) -> (2<=X)%N -> (cs<=X-2)%N ->
- plain_return ka (Lres m Fb) X g Z -[tm]->*
- lin3e50_sweep.rden st (LbotL m Fb)
+ specL m=Some (st,cs) -> (2<=X)%N -> (cs<=X-2)%N ->
+ plain_return ka (Lres m) X g Z -[tm]->*
+ lin3e50_sweep.rden st (LbotL m)
    ([S0]^^(N.to_nat (X-2-cs)) *> last_side ka g Z).
 Proof.
  intros ka ES H C.
@@ -34,13 +34,13 @@ Proof.
  replace (N.to_nat (X-2)) with (N.to_nat cs+N.to_nat (X-2-cs))%nat in B by lia.
  rewrite zeros_split in B.
  assert (F:Forall (le 2) (btoks [X])) by (apply btoks_ge2;exact A).
- replace (plain_return ka (Lres m Fb) X g Z) with
-   (lin3w_wipe.CHr (Lres m Fb) (btoks [X]) [Tp] r0).
+ replace (plain_return ka (Lres m) X g Z) with
+   (lin3w_wipe.CHr (Lres m) (btoks [X]) [Tp] r0).
  2:{ unfold plain_return,lin3w_wipe.CHr,r0. cbn [rs rc].
      replace (6*Lp (PK ka)+2)%nat with (S (S (6*Lp (PK ka)))) by lia. reflexivity. }
  unfold Lres,specL,LbotL in *. destruct (Nat.even m).
- - exact (end2_odd (S m) (seqL m) Fb st cs _ [Tp] r0 _ ES F eq_refl B).
- - exact (end2_even (seqL m) (FbStop m Fb) st cs _ [Tp] r0 _ ES F eq_refl B).
+ - exact (end2_odd (S m) (seqL m) st cs _ [Tp] r0 _ ES F eq_refl B).
+ - exact (end2_even (seqL m) st cs _ [Tp] r0 _ ES F eq_refl B).
 Qed.
 End lin3e453_spec.
 
@@ -61,25 +61,25 @@ Import Znumtheory Zpow_facts lin3r_rules lin3k_phi lin3d25_train lin3d38_level0 
  lin3e21_res lin3c3_marker lin3e17_any lin3e84_seq lin3e91_sweep lin3e96_ind lin3e16_turn lin3e140_dth lin3e140_gap lin3e452_exit lin3e140_val
  lin3e453_spec lin3e93_sweep.
 Local Open Scope Z_scope.
-Definition empty_pinch m Fb r :=
+Definition empty_pinch m r :=
  Barr0 (retS (map N.to_nat (pinchK m))
-   ([S0]^^(Z.to_nat (a2L m Fb)) *> mk6 *>
+   ([S0]^^(Z.to_nat (a2L m)) *> mk6 *>
     [S0]^^(6 * Lp (qS m - 1)) *> trainR (lin3e51_wake.dts (qS m - 1))
-    (lin3e50_btrain.Db *> [S0]^^(Z.to_nat (gd2L m Fb)) *> r))).
-Theorem pinch_one m Fb1 X0 g Z :
+    (lin3e50_btrain.Db *> [S0]^^(Z.to_nat (gd2L m)) *> r))).
+Theorem pinch_one m X0 g Z :
  let ka:=(S m+2)%nat in
  (2<=X0)%N ->
  30*(Z.of_N X0-6)=L30 (P0K ka) (c1Z (P0K ka) (dK ka) (kcK ka))
    (kpZ (P0K ka) (kcK ka)) (kcK ka)
    (Z.of_nat (rk (P0K ka) (dK ka) (G0K ka) (nnL m-1))) ->
- 12*Z.of_nat (qS m)<=gd2L m Fb1 /\
- progress tm (plain_return ka (Lres m Fb1) X0 g Z)
-   (empty_pinch m Fb1 (last_side ka g Z)).
+ 12*Z.of_nat (qS m)<=gd2L m /\
+ progress tm (plain_return ka (Lres m) X0 g Z)
+   (empty_pinch m (last_side ka g Z)).
 Proof.
- intros ka HX EL. destruct (specL_form m Fb1) as (ES & HZ & H1 & HL).
- pose proof (plain_spec m Fb1 X0 g Z _ _ ES HX) as RS.
- pose proof (gapL m Fb1 X0 EL) as HG. pose proof (valL m Fb1) as HV.
- assert (Ed : gd2L m Fb1 = Z.of_N X0 - 6 - needL m Fb1).
+ intros ka HX EL. destruct (specL_form m) as (ES & HZ & H1 & HL).
+ pose proof (plain_spec m X0 g Z _ _ ES HX) as RS.
+ pose proof (gapL m X0 EL) as HG. pose proof (valL m) as HV.
+ assert (Ed : gd2L m = Z.of_N X0 - 6 - needL m).
  { unfold gd2L. cbv zeta. unfold ka in EL. rewrite <- EL. rewrite Z.mul_comm, Z.div_mul by lia. reflexivity. }
  split;[lia|]. unfold empty_pinch. rewrite Ed.
   assert (Hq : (2 <= qS m)%nat) by (unfold qS; lia).
@@ -89,15 +89,15 @@ Proof.
   assert (Hc : (4 <= X0 - 2)%N) by (unfold needL in HG; lia).
   specialize (RS Hc). rewrite LbotL_pin in RS.
   set (G := (X0 - 2 - 4)%N) in *.
-  set (Iv := Ew (ZL m Fb1) - Z.of_nat (hL m) * lin3e93_sweep.p4 (S (qS m)) - Z.of_N G).
-  assert (Eg : lin3e136_gap.gdead (qS m) Iv = Z.of_N X0 - 6 - needL m Fb1).
+  set (Iv := Ew (ZL m) - Z.of_nat (hL m) * lin3e93_sweep.p4 (S (qS m)) - Z.of_N G).
+  assert (Eg : lin3e136_gap.gdead (qS m) Iv = Z.of_N X0 - 6 - needL m).
   { unfold lin3e136_gap.gdead, Iv, needL, G. lia. }
   set (r:=last_side ka g Z) in *.
-  destruct (death_pinch (qS m) (hL m) (ZL m Fb1) (nsL m Fb1) G (map N.to_nat (pinchK m)) r Hq HZ HL H1 Hh (lin3e91_sweep.pinchK_ge2 m) HV
-              ltac:(unfold needL, G in *; lia) ltac:(fold Iv; rewrite Eg; unfold needL in *; lia)) as (X & HX2 & EX & RD).
+  destruct (death_pinch (qS m) (hL m) (ZL m) (nsL m) G (map N.to_nat (pinchK m)) r Hq HZ HL H1 Hh (lin3e91_sweep.pinchK_ge2 m) HV
+              ltac:(fold Iv; rewrite Eg; unfold needL in *; lia)) as (X & HX2 & EX & RD).
   fold Iv in RD. rewrite Eg in RD.
-  assert (Ea : a2L m Fb1 = Z.of_nat X - 2) by (unfold a2L; lia).
-  replace (Z.to_nat (a2L m Fb1)) with (X - 2)%nat by lia.
+  assert (Ea : a2L m = Z.of_nat X - 2) by (unfold a2L; lia).
+  replace (Z.to_nat (a2L m)) with (X - 2)%nat by lia.
   exact (evstep_progress_trans _ _ _ _ RS RD).
 Qed.
 End lin3e453_pinch.

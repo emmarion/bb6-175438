@@ -34,7 +34,7 @@ Notation A := (2 ^ pK ka).
 Notation Y := (Yq ka).
 Notation p := (pK ka).
 Lemma head_late i m o ms n :
-  chkS (cqK ka) (2 * p + 2) (p + 6 - 4 * Z.of_nat i) (m + 2) ((m, o) :: ms) = true ->
+  head_info ka i m o ms ->
   (m + 1 <= n)%nat -> expOK i (n + 1) -> capK ka <= tokJ ka (i + 2) (n + 1) -> 6 * p4 (PK ka) < tokJ ka (i + 2) (n + 2) ->
   S m = n /\ (1 <= m)%nat /\ o = Some (PK ka - 1)%nat /\ (lin3e35_wok.hK ka <= PK ka - 1)%nat /\
   capK ka <= tokJ ka (i + 2) (m + 2) /\
@@ -42,7 +42,7 @@ Lemma head_late i m o ms n :
   tokJ ka (i + 2) (m + 3) <= 3 * (UKg (PK ka - 1) - Z.of_N (RloN (PK ka - 1))) + 14 /\
   trlOK ka (i + 2) (m + 1) (L6K ka) ms.
 Proof.
-  intros H Hmn Hen Hcn Hbig. destruct (lin3v09_head.head_read ka Hk i m o ms H ltac:(unfold expOK in *; lia)) as (M & (Lo & Hcap) & Htl & Dis).
+  intros H Hmn Hen Hcn Hbig. destruct H as (M & (Lo & Hcap) & Htl & Dis).
   assert (Em : S m = n).
   { destruct (Nat.eq_dec (S m) n) as [|Ne]; [assumption|exfalso].
     pose proof (tokJ_anti ka (i + 2) (m + 3) (n + 1) ltac:(lia) ltac:(lia) ltac:(unfold expOK in *; lia)) as An. lia. }
@@ -59,24 +59,6 @@ Qed.
 End HeadLate.
 Local Open Scope nat_scope.
 
-Lemma trail_extendL k n ms :
- 3<=k ->
- forall i t u os,
- seriesL k n t u os -> lin3e708_spacing.spaced 3 t ms ->
- expOK i (t+1) -> (capK k<=tokJ k i (t+1))%Z ->
- trlOK k i t (L6K k) ms ->
- seriesL k n (trlN t ms) (u+length ms) (trlO k i t (L6K k) os ms).
-Proof.
- intro K. induction ms as [|[m a] ms IH];intros i t u os H W E C T.
- - cbn [trlN trlO length]. rewrite Nat.add_0_r. exact H.
- - destruct W as (V & W).
-   destruct (lin3e708_shape.one_emitted k i t _ m a ms K ltac:(lia) E C T) as (D & X & Y & R).
-   assert (M:1<=m) by (destruct a;cbn [trlOK] in T;lia).
-   pose proof (extendL _ _ _ _ _ _ _ H M V D) as P.
-   specialize (IH _ _ _ _ P W X Y R).
-   cbn [length]. replace (u+S (length ms)) with (S u+length ms) by lia.
-   destruct a;exact IH.
-Qed.
 Lemma trlG_six k ms : trlG k (L6K k) ms=L6K k.
 Proof. induction ms as [|[m o] ms IH];[reflexivity|exact IH]. Qed.
 
@@ -98,7 +80,7 @@ Theorem cross_fall o Hs bs Lf g n l h a t R R2 c :
  lin3b2_rle.den R 0inf=lin3e9_inv.trailR Hs (lin3b2_rle.den R2 0inf) ->
  TrL k a t (L6K k) [] R (restAt k o (cntA (S n) o) h l) c ->
  exists dst,c -[tm]->* dst /\ tailLateO o n l h a t (fallObjE k (tokJ k (i+2) (t+2)) bs Lf g [] R2) dst /\
-  seriesL k t (tailSeedO o (S n)+1) (turnsLeftO o (S n) h) (lateObjsO o n h a t).
+  lin3f11_walk.seriesL k t (tailSeedO o (S n)+1) (turnsLeftO o (S n) h) (lateObjsO o n h a t).
 Proof.
  intros k i K7 A T X N E Y Cp Le ER Start.
  set (m:=S n) in *. set (u:=turnsLeftO o m h) in *.
@@ -114,19 +96,14 @@ Proof.
  pose proof (count_tight k i t _ _ v B D E H Y) as J.
  assert (Exp:expOK i (t+1)) by (unfold expOK in *;lia).
  destruct Le as (Dr & Fl & W6).
- destruct (all_schedules k (tailOffsetO o m) (tailSeedO o m) v B D) as (_ & _ & (tl & Eq) & Ck).
- fold (firstCount k (tailOffsetO o m) (tailSeedO o m) v) in Eq,Ck. set (mm:=firstCount k (tailOffsetO o m) (tailSeedO o m) v) in *.
- pose proof (Ck (mm+2) (le_n _)) as Chk.
- replace (start_at k (tailOffsetO o m)+8*Z.of_nat v+8)%Z with (pK k+6-4*Z.of_nat i)%Z in Chk by (clear - A H i k m;lia).
- pose proof (proj1 (chkW_ok _ _ _ _ _ Chk)) as S0. rewrite Eq in S0.
- assert (Pl:exists op,plan k (tailOffsetO o m) v=(mm,op)::map fst tl /\
-    chkS (cqK k) (2*pK k+2) (pK k+6-4*Z.of_nat i) (mm+2) ((mm,op)::map fst tl)=true).
- { unfold plan. rewrite Eq. unfold entry in S0 |- *. cbn [List.map fst] in S0 |- *. eexists. split;[reflexivity|exact S0]. }
- destruct Pl as (op & Pl & S1).
+ set (mm:=firstCount k (tailOffsetO o m) (tailSeedO o m) v) in *.
+ destruct (plan_read k _ _ v i K B D ltac:(clear - A H i k m;lia)
+   ltac:(fold mm; unfold expOK in *; lia)) as (ms & Pl & S1).
+ fold mm in S1, Pl.
+ set (op:= firstTag k (tailOffsetO o m) (tailSeedO o m) v) in *.
  destruct (head_late k K i mm op _ t S1 J Exp Cp W6) as (Nm & M1 & Eo & Hh & Cap & Lo & Hi & Ok).
  replace (mm+3) with (t+2) in Lo,Hi by (clear - A Nm k mm;lia).
  pose proof (plan_length k (tailOffsetO o m) v) as Len. rewrite Pl in Len. cbn [length] in Len.
- set (ms:=map fst tl) in *.
  unfold restAt in Start. rewrite X,L in Start.
  replace (2*h+2*S v+leftCountO o m-2*h) with (2*S v+leftCountO o m) in Start by (clear - A L N k m;lia).
  rewrite (pair_suffix k l (S v) a (leftCountO o m) K) in Start.
@@ -153,12 +130,12 @@ Proof.
  exists dst. split;[exact (evstep_trans _ _ _ _ (progress_evstep _ _ _ R1) R2')|].
  pose proof (last_count k (tailOffsetO o m) (tailSeedO o m) v t B D) as Lc0. rewrite Pl in Lc0. cbn [trlN] in Lc0.
  replace (mm+1) with t in Lc0 by (clear - A Nm k mm;lia).
- assert (Ser:seriesL k t (tailSeedO o m+1) (S v) (trlO k (i+2) t (L6K k) [] ms)).
+ assert (Ser:lin3f11_walk.seriesL k t (tailSeedO o m+1) (S v) (trlO k (i+2) t (L6K k) [] ms)).
  { pose proof (lin3f11_trail.plan_spaceW k (tailOffsetO o m) (tailSeedO o m) v t B D ltac:(fold mm;(clear - Nm mm;lia))) as Sp.
    rewrite Pl in Sp. destruct Sp as (_ & Sp).
    replace (mm+1) with t in Sp by (clear - Nm;lia).
-   pose proof (trail_extendL k t ms K (i+2) t 1 [] (baseL k t T) Sp ltac:(unfold expOK in *;(clear - Exp i;lia)) Cp ltac:(replace t with (mm+1) by (clear - A Nm k mm;lia);exact Ok)) as Q.
-   rewrite Lc0 in Q. replace (S v) with (1+length ms) by (clear - A Len k ms;lia). exact Q. }
+   destruct (lin3f11_trail.common_words k (i+2) t ms K T Sp ltac:(unfold expOK in *;(clear - Exp i;lia)) Cp ltac:(replace t with (mm+1) by (clear - A Nm k mm;lia);exact Ok)) as (pre & Q & Eq).
+   rewrite (Eq []),app_nil_r. rewrite Lc0 in Q. replace v with (length ms) by (clear - A Len k ms;lia). exact Q. }
  split;[|unfold lateObjsO;cbv zeta;fold m k i;replace (turnsLeftO o m h) with (S v) by (clear - A UU k m; lia);
    replace (S v-1) with v by (clear - A Len k ms; lia);rewrite Pl;exact Ser].
  unfold tailLateO,lateObjsO. cbv zeta. fold m k i.

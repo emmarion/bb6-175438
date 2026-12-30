@@ -8,7 +8,7 @@ Unset Lia Cache. Unset Nia Cache.
 
 Module lin3e40_cross.
 Import lin3t_round lin3b1_jump lin3m2_ahalf lin3m3_child lin3s3_ret lin3r13_psi lin3r19_jump lin3s7_blk lin3e8_arith lin3e9_unit lin3e9_inv lin3e12_place
- lin3e16_turn lin3e17_val lin3e17_valb lin3e19_cert lin3e20_asc lin3e20_zone lin3e27_merge lin3e28_merge lin3e28_cert lin3e28_carry lin3e30_carry lin3e30_lv2
+ lin3e16_turn lin3e17_val lin3e17_valb lin3e20_asc lin3e20_zone lin3e27_merge lin3e28_merge lin3e30_carry lin3e30_lv2
  lin3e28_free lin3e32_lv2 lin3e15_ucls lin3e15_cross.
 Definition geOf (cl : ucl) (G : N) (Gs : list N) : N := match Gs with [] => G | _ => (last Gs 0%N - ue cl)%N end.
 Lemma geOf_snoc cl G gs Gl : geOf cl G (gs ++ [Gl]) = (Gl - ue cl)%N.
@@ -122,8 +122,6 @@ Variable P : nat.
 Variable K : Z.
 Let q := S P.
 Let PE := (2 * q + 2)%nat.
-Let Pc := (2 * P + 3)%nat.
-Let P' := (2 * Pc + 3)%nat.
 Let A := (128 * 4 ^ Z.of_nat P)%Z.
 Let L6 := (6 * lin3e0_fastphi.LpF P)%N.
 Definition merged (r rl : Z) (gs : list N) : Prop := forall s n G, (s <= 2 * LpN (S P))%N -> (Z.of_N G - Z.of_N (bOf (S P) s))%Z = r ->
@@ -132,15 +130,6 @@ Definition merged (r rl : Z) (gs : list N) : Prop := forall s n G, (s <= 2 * LpN
     (3 * Z.of_N rhoE + Z.of_N nE + 3 = (A + 1) * rl + OGc q K true)%Z /\
     (psi (FE PE tE) rhoE = A * rl + PEc q K true)%Z /\
     map Z.of_N (rev Bs) = Z.of_N (6 + 3 * s + n) :: map (fun x => K + 6 - 3 * x)%Z (removelast (trR K r (map gz gs))).
-Definition child_ok (Y : Z) : Prop := forall rho g, (rho < LpN PE)%N -> (4 <= g)%N -> (psi (FE PE tE) rho - Z.of_N g + (4 * Z.of_nat PE + 8) = Y)%Z ->
-  exists ct sf inc, childChk Pc rho g ct = Some (P', sf, 4%nat, inc, debc Pc) /\ (sf <= 2 * LpN P')%N.
-Lemma cert_child kc0 jc kk Y : debB Pc = true -> (0 <= Y)%Z -> (2 * Y <= 5 * 4 ^ Z.of_nat PE)%Z ->
-  winC PE kc0 jc kk (Z.to_N Y mod 4 ^ N.of_nat (S jc)) = true -> child_ok Y.
-Proof.
-  intros Hd H0 H5 HW rho g Hr Hg E. assert (EPE : PE = S Pc) by (unfold PE, Pc, q; clear; lia).
-  apply (certC_dec Pc rho g kc0 jc kk Hd).
-  apply (certC_intro Pc PE rho g Y kc0 jc kk EPE ltac:(unfold Pc; clear; lia) Hr Hg); assumption.
-Qed.
 (* A certified merge and a merge found by inspecting the digits have
    the same effect once the two prices and the crossed labels agree. *)
 Theorem row_merge s n G X rl rs gs g z Bs s1 n1 Ge rhoE nE :
@@ -185,8 +174,6 @@ Variable P : nat.
 Hypothesis HP : (2 <= P)%nat.
 Let q := S P.
 Let PE := (2 * q + 2)%nat.
-Let Pc := (2 * P + 3)%nat.
-Let P' := (2 * Pc + 3)%nat.
 Let A := (128 * 4 ^ Z.of_nat P)%Z.
 Let L6 := (6 * lin3e0_fastphi.LpF P)%N.
 Variables (ent : bool) (k0 jw : nat) (c : Z).
@@ -255,19 +242,6 @@ End LvU.
 End lin3e40_cross.
 
 Module lin3e273_merge.
-Import lin3t_round lin3b1_jump lin3m3_child lin3r13_psi lin3e16_turn lin3e19_cert lin3e28_cert lin3e40_cross lin3e272_gate lin3e36_deb.
+Import lin3e28_cert lin3e272_gate.
 Definition gate n a j k y := winC n a j k y || frozenGate n a j k y.
-Lemma gate_sound P n rho g Y a j k :
- n=S P -> (2<=P)%nat -> (rho<LpN n)%N -> (4<=g)%N ->
- (psi (FE n tE) rho-Z.of_N g+(4*Z.of_nat n+8)=Y)%Z ->
- (0<=Y)%Z -> (2*Y<=5*4^Z.of_nat n)%Z ->
- gate n a j k (Z.to_N Y mod 4^N.of_nat (S j))=true ->
- exists ct sf inc, childChk P rho g ct=Some ((2*P+3)%nat,sf,4%nat,inc,debc P) /\
- (sf<=2*LpN (2*P+3))%N.
-Proof.
- intros H L R G E B T W. refine (lin3zg_tail.sound_of (fun n y => gate n a j k (y mod 4^N.of_nat (S j))%N=true) _ P n rho g Y H L R G E B ltac:(pose proof (Z.pow_pos_nonneg 4 (Z.of_nat n));lia) W).
- clear. intros P rho g c y Y L R G D A V U W. apply orb_true_iff in W. destruct W as [W|W].
- - exact (cert_numC_sharp P rho g c y Y a j k L R G D A V U W).
- - exact (frozen_childE P rho g c y Y a j k L R G D A V U W).
-Qed.
 End lin3e273_merge.

@@ -108,27 +108,7 @@ Proof.
        cbn [Nat.even Nat.ltb Nat.leb Nat.eqb andb]; fin_mg2).
 Qed.
 Local Transparent Nat.add Z.add N.add Z.of_nat N.of_nat Z.of_N lin3b1_jump.LpN lin3e93_sweep.p4.
-Definition frzlaw (k : kd) (b : nat) : bool := match k with KE => Nat.odd b | K1 => Nat.eqb b 3 | KV => Nat.eqb b 1 end.
 Definition frzroom (k : kd) (p : nat) : Z := Z.of_N (6 * LpN (if isV k then p - 1 else p)).
-Definition frzM (k : kd) (m room : Z) : Z := if isV k then (m / 2 - room - 4)%Z else (2 * m - room - 40)%Z.
-Local Opaque Nat.add Z.add N.add Z.of_nat N.of_nat Z.of_N lin3b1_jump.LpN lin3e93_sweep.p4.
-Theorem vfrzX_mg k Hd q Iv p g2 m : 2 <= q -> Mg (k, Hd, q, Iv) m -> (BQ q <= m)%Z -> (BQ q <= frzroom k p)%Z ->
-  (if isV k then bchkV p g2 else bchk p g2) = true -> frzlaw k (bres Iv) = true ->
-  exists s', vfrzX (k, Hd, q, Iv) p g2 = Some s' /\ (Mg s' (frzM k m (frzroom k p)) /\ 2 * zl s' = (if isV k then 1 else 4) * zl (k, Hd, q, Iv))%Z.
-Proof.
-  intros Hq HM Hm Hh HB HL. unfold BQ in *. cbv zeta in *. polys q.
-  pose proof (p4S' q) as PS. pose proof (p4_pred q ltac:(lia)) as PM.
-  pose proof (bres_lt Iv) as BL. unfold vfrzX, vfrz. cbv zeta. unfold lval, frzM. unfold frzroom in *.
-  destruct k; cbn [isV] in *; rewrite HB; cbn [andb];
-    [generalize dependent (Z.of_N (6 * LpN p)) | generalize dependent (Z.of_N (6 * LpN p)) | generalize dependent (Z.of_N (6 * LpN (p - 1)))];
-    intros room Hh;
-    (destruct Hd as [|hd [|hd2 Hd]]; cbn [Mg] in HM; [| |contradiction]);
-    [ cbn [hv]; destruct HM as [HM|HM] | destruct HM as [Hhd HM]; cbn [hv]; (destruct hd as [|[|hd]]; [| |lia])
-    | cbn [hv]; destruct HM as [HM|HM] | destruct HM as [Hhd HM]; cbn [hv]; (destruct hd as [|[|hd]]; [| |lia])
-    | cbn [hv]; destruct HM as [HM|HM] | destruct HM as [Hhd HM]; cbn [hv]; (destruct hd as [|[|hd]]; [| |lia]) ];
-    ((destruct (bres Iv) as [|[|[|[|b]]]] eqn:EB; [| | | |lia]); cbn in HL; try discriminate HL; cbn [Nat.odd Nat.even Nat.eqb negb andb]; fin_mg2).
-Qed.
-Local Transparent Nat.add Z.add N.add Z.of_nat N.of_nat Z.of_N lin3b1_jump.LpN lin3e93_sweep.p4.
 End lin3e111_marg.
 
 Module lin3e111_int.

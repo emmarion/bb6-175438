@@ -35,12 +35,6 @@ Definition kend (K : skel) (o : bool) (gam : nat) : option skel :=
   | KV => if o then match bp with 1 => Some (KE, hl, S q, gam) | 2 | 3 => Some (KV, hl, 2 + q, gam) | _ => None end
           else match bp with 2 | 3 => Some (K1, hl, S q, gam) | _ => None end
   end.
-Definition kfrz (K : skel) : option skel :=
-  let '(k, hl, q, bp) := K in
-  match k with
-  | KE => if (bp =? 1) || (bp =? 3) || (bp =? 5) then Some (KE, flipH hl, (if Nat.eqb hl 1 then S q else q), 0) else None
-  | _ => None
-  end.
 Lemma bres_lt Iv : bres Iv < 4.
 Proof. unfold bres. lia. Qed.
 Lemma p4S' q : p4 (S q) = (4 * p4 q)%Z.
@@ -65,7 +59,7 @@ Proof. rewrite Z.mul_comm. apply Z_mod_mult. Qed.
 Ltac ifs H := repeat match type of H with
   | (if ?c then _ else _) = Some _ => let C := fresh "C" in destruct c eqn:C; [|try discriminate H]
   end.
-Ltac fin HV HK := apply Some_inj in HV; subst; cbn [kmk kend kfrz Nat.eqb Nat.ltb Nat.leb orb] in HK; apply Some_inj in HK; subst;
+Ltac fin HV HK := apply Some_inj in HV; subst; cbn [kmk kend Nat.eqb Nat.ltb Nat.leb orb] in HK; apply Some_inj in HK; subst;
   unfold fits, bokP, flipH, rN in *; cbn [length Nat.eqb] in *; repeat split; try reflexivity; try lia.
 Theorem vmk_sk s h s' K K' : vmk s h = Some s' -> fits s K -> kmk K (rN h) = Some K' -> fits s' K'.
 Proof.
@@ -98,15 +92,3 @@ Proof.
 Qed.
 Lemma LpN_m4 p : (LpN p mod 4 = 1)%N.
 Proof. destruct p as [|p]; [reflexivity|]. cbn [LpN]. lia. Qed.
-Theorem vfrz_sk s p g2 s' K K' : vfrz s p g2 = Some s' -> fits s K -> kfrz K = Some K' -> fits s' K'.
-Proof.
-  destruct s as [[[k Hd] q] Iv], K as [[[k0 hl] q0] bp]. intros HV (<- & <- & <- & HB) HK. unfold vfrz in HV. cbv zeta in HV.
-  pose proof (bres_lt Iv) as BL. unfold bokP in HB. cbn [kfrz] in HK. pose proof (LpN_m4 p) as LM.
-  destruct k; try discriminate HV.
-  destruct (bchk p g2); cbn [andb] in HV; [|discriminate HV].
-  destruct (bres Iv) as [|[|[|[|b]]]] eqn:EB; [| | | |(clear - BL; lia)]; cbn [Nat.odd Nat.even negb] in HV; try discriminate HV;
-    (destruct bp as [|[|[|[|[|[|bp]]]]]]; try (exfalso; (first [clear - BL HB; (first [clear - HB; lia | clear; lia | lia]) | clear - HB; (clear; lia) | clear; (clear; lia) | (clear; lia)])));
-    cbn [Nat.eqb orb] in HK; try discriminate HK;
-    destruct Hd as [|hd [|hd2 Hd]]; cbv zeta in HV; ifs HV; fin HV HK; unfold bres in *;
-    generalize dependent (p4 q); generalize dependent (LpN p); intros; (clear - EB LM; lia).
-Qed.

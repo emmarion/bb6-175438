@@ -2,13 +2,14 @@
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require BB62 Helper TM.
-From L3 Require Import b2_to_d1_level2 b2_to_s3_walk c2_to_c9_glue d0_to_e18_cycle d18_to_d26_hand d25_to_s5_absorb e15_to_e17_bval e17_to_e54_endl
- e22_to_e57_ev e29_to_e55_aoff e50_to_e54_e3end e72_climb_to_climb e9_to_e16_pi r2_to_r6_sym r_to_t_count.
+From L3 Require Import b2_to_d1_level2 b2_to_s3_walk c2_to_c9_glue d0_to_e18_cycle d18_to_d26_hand d25_to_s5_absorb e15_to_e17_bval e17_to_e54_endl e19_to_e29_pass
+ e22_to_e57_ev e28_to_e28_merge e29_to_e55_aoff e50_to_e54_e3end e72_climb_to_climb e9_to_e16_pi r2_to_r6_sym r_to_t_count.
+From L3 Require lin3e19_cert.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 
 Module lin3e77_end.
-Import lin3r_rules lin3r_round lin3t_round lin3t_lang lin3k_phi lin3b1_jump lin3d38_level0 lin3d31_child lin3e13_turn lin3e15_psi lin3e17_word
+Import lin3s7_blk lin3r_rules lin3r_round lin3t_round lin3t_lang lin3k_phi lin3b1_jump lin3d38_level0 lin3d31_child lin3e13_turn lin3e15_psi lin3e17_word
  lin3e23_body lin3b2_dec lin3e48_abse lin3e49_te lin3e15_cross lin3e9_unit lin3e50_sweep.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
 Lemma stk_spec X : stk (1 :: X ++ [0; 0]) = [2; 2] ++ stk X ++ [3].
@@ -17,26 +18,9 @@ Proof.
 Qed.
 Lemma spec_toks s K' X : stk X = s :: K' -> lin3c9_glue.c7toks (keyE 0) s ++ (K' ++ [3]) = stk (1 :: X ++ [0; 0]).
 Proof. intro H. rewrite stk_spec, H. reflexivity. Qed.
-Lemma stk_ge2 D : Forall (le 2) (stk D).
-Proof.
-  unfold stk. apply Forall_rev. apply Forall_forall. intros x Hx. apply in_map_iff in Hx.
-  destruct Hx as (y & <- & _). lia.
-Qed.
 Theorem toks_walk l n D Ktop W0 r : Forall (le 2) Ktop -> lin3w_wipe.startsPO' W0 = true -> D <> [] ->
   lin3w_wipe.CHr (ls l (stk D ++ [0; n])) Ktop W0 r -[tm]->* cfgR l n (enc (inc_head D)) (rs (tl0 (lin3w_episodes.fw Ktop W0)) r).
-Proof.
-  intros HK HW HD.
-  assert (E : lin3w_wipe.CHr (ls l (stk D ++ [0; n])) Ktop W0 r = lin3w_wipe.CHr (lin3r_round.base l n) (Ktop ++ stk D) W0 r).
-  { unfold lin3w_wipe.CHr. rewrite lin3s3_ret.ls_app3. rewrite (lin3s3_ret.ls_app3 (lin3r_round.base l n)). reflexivity. }
-  rewrite E.
-  eapply evstep_trans; [apply lin3w_wipe.walk2_sound; exact HW|].
-  rewrite lin3s3_walk.walk2_all by (apply Forall_app; split; [exact HK | apply stk_ge2]).
-  cbn [fst snd]. rewrite lin3d0_closure.fw_app.
-  assert (EF : lin3w_episodes.fw (stk D) (lin3w_episodes.fw Ktop W0) = enc (inc_head D) ++ tl0 (lin3w_episodes.fw Ktop W0)).
-  { apply lin3d0_closure.fw_walk. apply walk_stk; [exact HD|].
-    apply startsPO'_nz. apply lin3d38_level0.startsPO'_fw. exact HW. }
-  rewrite EF. unfold cfgR, CHr, lin3w_wipe.CHr. rewrite rs_app. apply evstep_refl.
-Qed.
+Proof. rewrite lin3s3_ret.ls_app3. apply walk_digits. Qed.
 Local Open Scope N_scope.
 Definition specSt (PE : nat) (wJ : list ps) (cnt : N) : option (rst * N) :=
   match dg wJ with
@@ -131,121 +115,59 @@ Module lin3e95_spec.
 Import lin3t_round lin3k_phi lin3b1_jump lin3s7_blk lin3e15_psi lin3e17_abs lin3e17_ddj lin3e29_stop lin3e72_word lin3b2_dec lin3e48_abse
  lin3e15_cross lin3e9_unit lin3e77_end.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
-Definition shz (x0 : ps) (W : list ps) : list ps := shp (plo x0) W ++ [lin3e17_ddj.mkp (lastlo (plo x0) W) 0].
-Lemma plo_le1 x : nfz x = true -> plo x <= 1.
-Proof. destruct x; cbn; intro H; try discriminate; lia. Qed.
-Lemma shz_dg x0 W : NF (x0 :: W) -> dg (x0 :: W) ++ [0] = phi_ x0 :: dg (shz x0 W).
-Proof.
-  intro H. inversion H as [|? ? Hx HW]; subst. unfold shz. rewrite dg_app. cbn [dg]. rewrite app_nil_r.
-  pose proof (shp_dg W (plo x0) (plo_le1 x0 Hx) HW) as E.
-  pose proof (lastlo_le W (plo x0) (plo_le1 x0 Hx) HW) as Hl.
-  assert (Ep : pdig x0 = [phi_ x0; plo x0]) by (destruct x0; cbn in Hx; try discriminate; reflexivity).
-  rewrite Ep. cbn [app]. f_equal.
-  assert (Em : pdig (lin3e17_ddj.mkp (lastlo (plo x0) W) 0) = [lastlo (plo x0) W; 0]).
-  { destruct (lastlo (plo x0) W) as [|[|z]]; try lia; reflexivity. }
-  rewrite Em. change (plo x0 :: dg W ++ [0]) with ((plo x0 :: dg W) ++ [0]). rewrite E, <- app_assoc. reflexivity.
-Qed.
+Import lin3e19_head lin3r20_round.
 Local Open Scope N_scope.
-Lemma shp_Tv W : forall d, (d <= 1)%nat -> NF W ->
-  Tv (shp d W ++ [lin3e17_ddj.mkp (lastlo d W) 0%nat]) + 2 * Tv W + 4 = (2 * N.of_nat d + 2) * 4 ^ N.of_nat (S (length W)).
+Lemma rpf_cells W b : (b <= 1)%nat -> NF W ->
+  cellsW (rpf f0 b W) = N.of_nat b + cellsW W.
 Proof.
-  induction W as [|x W IH]; intros d Hd HW.
-  - destruct d as [|[|d]]; try lia; reflexivity.
-  - inversion HW as [|? ? Hx HW']; subst. specialize (IH (plo x) (plo_le1 x Hx) HW').
-    cbn [shp lastlo app Tv length]. rewrite length_app, shp_length. cbn [length].
-    replace (length W + 1)%nat with (S (length W)) by lia.
-    rewrite !Nat2N.inj_succ, !N.pow_succ_r' in *.
-    destruct x; cbn in Hx; try discriminate; destruct d as [|[|d]]; try lia; cbn [phi_ plo lin3e17_ddj.mkp tdg N.of_nat] in *; lia.
+  intros B F. rewrite <- !dsum_dg, (dg_rp _ _ F B). cbn [dsum]. rewrite dsum_app. cbn [dsum]. lia.
 Qed.
-Lemma shp_cells W : forall d, (d <= 1)%nat -> NF W ->
-  lin3s7_blk.cellsW (shp d W ++ [lin3e17_ddj.mkp (lastlo d W) 0%nat]) = N.of_nat d + lin3s7_blk.cellsW W.
+Lemma norm_snoc n u : NF u -> okI (u ++ [pB]) = true ->
+  normG (S (S n)) (u ++ [pA]) 0 0 = Some (u ++ [pB], 1, 1).
 Proof.
-  induction W as [|x W IH]; intros d Hd HW.
-  - destruct d as [|[|d]]; try lia; reflexivity.
-  - inversion HW as [|? ? Hx HW']; subst. specialize (IH (plo x) (plo_le1 x Hx) HW').
-    cbn [shp lastlo app lin3s7_blk.cellsW]. rewrite IH.
-    destruct x; cbn in Hx; try discriminate; destruct d as [|[|d]]; try lia; cbn [phi_ plo lin3e17_ddj.mkp ccl N.of_nat]; lia.
+  intros F I. cbn [normG]. unfold okI at 1. rewrite lin3e28_merge.okGS_snocA.
+  unfold rnd. rewrite (lin3e17_word.rndc_NF_nc u F [pA] true [pB] true eq_refl), I. reflexivity.
 Qed.
-Lemma rndc_NF_A u : NF u -> rndc true (u ++ [pA]) = (u ++ [pB], false, true).
-Proof.
-  induction 1 as [|x u Hx _ IH]; [reflexivity|].
-  cbn [app]. destruct x; cbn in Hx; try discriminate; cbn [rndc]; rewrite IH; reflexivity.
-Qed.
-Lemma okGS_snocA u : okGS (u ++ [pA]) = None.
-Proof. induction u as [|x u IH]; [reflexivity|]. cbn [app okGS]. rewrite IH. destruct x; reflexivity. Qed.
-Lemma okGS_len w l sl : okGS w = Some (l, sl) -> l = LpN (length w).
-Proof. intro H. destruct (okGS_ok w l sl H) as (_ & _ & E & _). exact E. Qed.
-Lemma okGS_NFapp u : NF u -> forall v l sl, okGS v = Some (l, sl) -> N.of_nat (length u) <= sl ->
-  exists sl', okGS (u ++ v) = Some (LpN (length (u ++ v)), sl') /\ sl <= sl' + N.of_nat (length u).
-Proof.
-  induction 1 as [|x u Hx Hu IH]; intros v l sl Hv Hs.
-  - exists sl. cbn [app length]. rewrite Hv, (okGS_len v l sl Hv). split; [reflexivity|lia].
-  - cbn [length] in Hs. destruct (IH v l sl Hv ltac:(lia)) as (s1 & E1 & B1).
-    cbn [app okGS length]. rewrite E1. rewrite LpN_S. set (L := LpN (length (u ++ v))) in *. pose proof (LpN_pos (length (u ++ v))) as HL. fold L in HL.
-    destruct x; cbn in Hx; try discriminate; cbn [okG1].
-    + assert (E : (1 <=? s1) = true) by (apply N.leb_le; lia). rewrite E. eexists. split; [reflexivity|lia].
-    + eexists. split; [reflexivity|lia].
-    + eexists. split; [reflexivity|lia].
-    + eexists. split; [reflexivity|lia].
-Qed.
-Lemma valW_NF_pos w : NF w -> w <> [] -> 1 <= valW w.
-Proof.
-  intros H Hn. destruct w as [|x v]; [congruence|]. inversion H as [|? ? Hx _]; subst. cbn [valW].
-  destruct x; cbn in Hx; try discriminate; cbn [offp]; lia.
-Qed.
-Lemma okI_NF w l sl : okGS w = Some (l, sl) -> NF w -> w <> [] -> okI w = true /\ idx w = l - sl - 1 /\ 1 <= idx w /\ okG w.
-Proof.
-  intros H Hn Hw. destruct (okGS_ok w l sl H) as (Hok & _ & _ & Es).
-  assert (H1 : 1 <= idx w). { unfold idx. rewrite (lin3e29_stop.fex_NF w Hn). pose proof (valW_NF_pos w Hn Hw). lia. }
-  unfold okI. rewrite H. split; [apply N.leb_le; lia|]. split; [lia|]. split; assumption.
-Qed.
-Theorem spec_gen PE x0 W cnt U V l sl :
-  NF (x0 :: W) -> S (length W) = PE -> lastlo (plo x0) W = 1%nat ->
-  shp (plo x0) W = U ++ V -> okGS (V ++ [pB]) = Some (l, sl) -> N.of_nat (length U) <= sl ->
-  let Zf := shp (plo x0) W ++ [pB] in
-  specSt PE (x0 :: W) cnt = Some ((FO PE tE, stOf PE (Nat.eqb (phi_ x0) 0) (idx Zf), cnt + 3), 4) /\
+Definition returnSpec PE x0 w cnt Y :=
+  let Zf := rpu (plo x0) (tl w) ++ [pB] in
+  specSt PE w cnt = Some ((FO PE tE, stOf PE (Nat.eqb (phi_ x0) 0) (idx Zf), cnt + 3), 4) /\
   okG Zf /\ 1 <= idx Zf /\ length Zf = PE /\ NF Zf /\
-  (Ev Zf + 2 * Z.of_N (Tv (x0 :: W)) + 8 = (1 + Z.of_nat (phi_ x0)) * 4 ^ Z.of_nat (S PE))%Z /\
-  lin3s7_blk.cellsW Zf + N.of_nat (phi_ x0) = lin3s7_blk.cellsW (x0 :: W) + 1.
+  (Ev Zf + 2 * Y + 8 = (1 + Z.of_nat (phi_ x0)) * 4 ^ Z.of_nat (S PE))%Z /\
+  lin3s7_blk.cellsW Zf + N.of_nat (phi_ x0) = lin3s7_blk.cellsW w + 1.
+Theorem spec_gen PE x0 W cnt :
+  NF (x0 :: W) -> S (length W) = PE -> lastb (plo x0) W = 1%nat ->
+  okG (rpu (plo x0) W ++ [pB]) ->
+  returnSpec PE x0 (x0 :: W) cnt (Z.of_N (Tv (x0 :: W))).
 Proof.
-  intros HN HL Hlast Hsp HV HU Zf.
-  inversion HN as [|? ? Hx HW]; subst x l0.
-  assert (HNs : NF (shp (plo x0) W)) by apply shp_NF.
+  intros HN HL Hlast Hok. unfold returnSpec. cbn [tl]. set (Zf := rpu (plo x0) W ++ [pB]) in *.
+  inversion HN as [|? ? Hx HW]; subst x l.
+  assert (HNs : NF (rpu (plo x0) W)) by apply NF_rpu.
   assert (HNZ : NF Zf) by (unfold Zf; apply NF_app; split; [exact HNs | repeat constructor]).
-  assert (HNU : NF U) by (rewrite Hsp in HNs; apply NF_app in HNs; tauto).
-  destruct (okGS_NFapp U HNU (V ++ [pB]) l sl HV HU) as (sl' & EZ & _).
-  rewrite app_assoc, <- Hsp in EZ. fold Zf in EZ.
-  assert (Hne : Zf <> []) by (unfold Zf; destruct (shp (plo x0) W); discriminate).
-  destruct (okI_NF Zf _ _ EZ HNZ Hne) as (HI & Ei & H1 & Hok).
-  assert (LZ : length Zf = PE) by (unfold Zf; rewrite length_app, shp_length; cbn [length]; lia).
-  assert (Esz : shz x0 W = shp (plo x0) W ++ [pA]) by (unfold shz; rewrite Hlast; reflexivity).
+  assert (H1 : 1 <= idx Zf).
+  { eapply N.le_trans; [|exact (idx_app_ge _ [pB] HNs)]. discriminate. }
+  destruct (okGS_complete _ Hok) as (l & sl & EZ).
+  destruct (okGS_ok _ _ _ EZ) as (_ & _ & _ & Es).
+  assert (Ei : idx Zf = l - sl - 1) by lia.
+  assert (LZ : length Zf = PE) by (unfold Zf; rewrite length_app, rpu_length; cbn [length]; lia).
   split; [|split; [exact Hok|split; [exact H1|split; [exact LZ|split; [exact HNZ|split]]]]].
   - unfold specSt.
     assert (Ed : dg (x0 :: W) = phi_ x0 :: (plo x0 :: dg W)).
     { cbn [dg]. destruct x0; cbn in Hx; try discriminate; reflexivity. }
     rewrite Ed.
-    assert (Ep : (plo x0 :: dg W) ++ [0%nat] = dg (shz x0 W)).
-    { pose proof (shz_dg x0 W HN) as E. rewrite Ed in E. cbn [app] in E. injection E as E. exact E. }
-    rewrite Ep, pairs_dg, Esz.
-    change (normG 6 (shp (plo x0) W ++ [pA]) 0 0) with
-      (if okI (shp (plo x0) W ++ [pA]) then Some (shp (plo x0) W ++ [pA], 0, 0) else
-         match rnd (shp (plo x0) W ++ [pA]) with (Z', false, e) => normG 5 Z' (0 + 1) (if e then 0 + 1 else 0) | _ => None end).
-    unfold okI at 1. rewrite okGS_snocA. unfold rnd. rewrite (rndc_NF_A _ HNs). fold Zf.
-    change (normG 5 Zf (0 + 1) (0 + 1)) with (if okI Zf then Some (Zf, 0 + 1, 0 + 1) else
-         match rnd Zf with (Z', false, e) => normG 4 Z' (0 + 1 + 1) (if e then 0 + 1 + 1 else 0 + 1) | _ => None end).
-    rewrite HI, EZ.
+    assert (Ep : (plo x0 :: dg W) ++ [0%nat] = dg (rpf f0 (plo x0) W)).
+    { rewrite dg_rp by (try assumption; apply plo_le1; assumption). reflexivity. }
+    rewrite Ep, pairs_dg, rpf_split, Hlast. change (f0 1) with pA.
+    rewrite (norm_snoc 4 _ HNs (lin3e88_norm.okI_complete _ Hok H1)). fold Zf. rewrite EZ.
     assert (Eb : (Nat.leb (phi_ x0) 1 && Nat.eqb (length Zf) PE)%bool = true).
     { rewrite LZ, Nat.eqb_refl. destruct x0; reflexivity. }
     rewrite Eb, <- Ei. reflexivity.
-  - pose proof (shp_Tv W (plo x0) (plo_le1 x0 Hx) HW) as ET. rewrite Hlast in ET.
-    assert (EN : Tv Zf + 2 * Tv (x0 :: W) + 8 = (1 + N.of_nat (phi_ x0)) * 4 ^ N.of_nat (S PE)).
-    { unfold Zf. rewrite Tv_app in ET |- *. cbn [length Tv tdg lin3e17_ddj.mkp] in ET |- *. change (4 ^ N.of_nat 1) with 4 in *.
-      rewrite <- HL. rewrite (Nat2N.inj_succ (S (length W))), N.pow_succ_r'.
-      destruct x0; cbn in Hx; try discriminate; cbn [phi_ plo tdg N.of_nat] in *; lia. }
-    rewrite (lin3e17_abs.Ev_NF Zf HNZ), <- lin3e72_word.p4_NZ.
-    destruct x0; cbn in Hx; try discriminate; cbn [phi_ N.of_nat Z.of_nat] in *; lia.
-  - pose proof (shp_cells W (plo x0) (plo_le1 x0 Hx) HW) as EC. rewrite Hlast in EC.
-    unfold Zf. rewrite cellsW_app in *. cbn [lin3s7_blk.cellsW ccl lin3e17_ddj.mkp] in *.
-    destruct x0; cbn in Hx; try discriminate; cbn [phi_ plo ccl N.of_nat] in *; lia.
+  - pose proof (lin3e19_cert.head_balance x0 W PE HN HL) as ET.
+    pose proof (Tv_fK W (plo x0) (plo_le1 _ Hx) HW) as EK.
+    rewrite (rpf_split fK), Hlast in EK. change (Tv Zf + 4 = Tv (rpf f0 (plo x0) W)) in EK.
+    unfold lin3e19_land.hvO in ET. rewrite (lin3e17_abs.Ev_NF _ HNZ), <- lin3e72_word.p4_NZ.
+    destruct x0; try discriminate; cbn [phi_ N.of_nat Z.of_nat Pos.of_succ_nat] in *; lia.
+  - pose proof (rpf_cells W _ (plo_le1 x0 Hx) HW) as EC. rewrite rpf_split, Hlast in EC.
+    unfold Zf. rewrite cellsW_app in *. cbn [cellsW ccl f0 mk] in *.
+    destruct x0; try discriminate; cbn [phi_ plo ccl N.of_nat Pos.of_succ_nat] in *; lia.
 Qed.
 End lin3e95_spec.

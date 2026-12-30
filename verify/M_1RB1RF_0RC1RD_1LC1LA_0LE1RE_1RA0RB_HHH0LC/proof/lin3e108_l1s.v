@@ -8,7 +8,7 @@ From L3 Require Import lin3r_rules lin3k_phi lin3b1_jump lin3e35_kap lin3e36_deb
 From Coq Require Import List Arith NArith ZArith Bool.
 From L3 Require lin3e9_inv.
 Import lin3e35_hcr lin3e36_res lin3e21_res lin3e36_resK lin3e9_unit lin3e9_inv lin3e83_law lin3e35_cst lin3e35_wok lin3e92_crossz lin3e18_inv
- lin3e20_zone lin3e26_step lin3e26_chk lin3e30_gen.
+ lin3e20_zone lin3e26_step lin3e30_gen.
 From Coq Require Import Znumtheory Zpow_facts.
 From L3 Require lin3e24_end lin3e94_reg lin3e94_trunc.
 Import lin3e12_place lin3e12_ret lin3e24_end lin3e11_inv lin3e32_scal lin3e35_size lin3e37_lean lin3e92_inv lin3e33_trunc lin3e94_reg lin3e94_trunc lin3b2_rle
@@ -39,7 +39,7 @@ Fixpoint runsL (objs : list obL) (R : list run) : list run :=
   | OLean K jj t g Gs :: tl => leanRuns K jj t g (trailRuns Gs (runsL tl R))
   end.
 Definition TrL (a n : nat) (Gx : N) (objs : list obL) (R : list run) (l : side) (cf : Q * tape) : Prop :=
-  TrS ka a n Gx [] (runsL objs R) l cf.
+  TrS ka a n Gx (runsL objs R) l cf.
 Definition GsT (i n : nat) (Gx : N) : list N := map (fun j => Z.to_N (tokJ ka i j - 2)) (seq 2 n) ++ [Gx].
 Definition leanT (i n m K : nat) (Gx : N) : obL :=
   let t := tokJ ka (i + 2) (m + 3) in
@@ -59,7 +59,7 @@ Theorem full_step a n m Gx objs R lb cf : (4 <= a)%nat -> (a + 2 <= nn + 1)%nat 
   exists cf', cf -[tm]->+ cf' /\ TrL (a + 2) (m + 1) (L6K ka) (OFull (objT ka i n m Gx) :: objs) R lb cf'.
 Proof.
   intros Ha Hm2 Hm i He Hcap Hpl HI.
-  exact (trunc_step ka nn Hk Hfit a n m Gx [] (runsL objs R) lb cf Ha Hm2 Hm He Hcap Hpl HI).
+  exact (trunc_step ka nn Hk Hfit a n m Gx (runsL objs R) lb cf Ha Hm2 Hm He Hcap Hpl HI).
 Qed.
 (* One step of a trail whose head dies at the marker K < P with the deficit (t - 14) / 3: down to K, across the next gap H, then what HE says. In front of
    the new trail stand the blocks bs and the dead train of Lf markers. lean_step stops at once, lin3xv8_fstep.fall_stepE falls on. *)
@@ -76,7 +76,7 @@ Theorem climb_step a n m K Gx objs R H X bs Lf Rr lb cf : (4 <= a)%nat -> (a + 2
   TrL a n Gx objs R (resS26 lb (chks P0v dv G0v a 1)) cf ->
   exists cf', cf -[tm]->+ cf' /\ TrL (a + 2) (m + 1) (L6K ka) [] (trailRuns (fallGs K (Pv - K - 1) (Z.to_N t) bs Lf) Rr) lb cf'.
 Proof.
-  intros Ha Hm2 Hm1 Hmn i He HhK HKP Hcap t Ht1 Ht2 ER1 HH HE HI. unfold TrL, TrS, InvS in HI. cbn [runsT] in HI. fold i in HI.
+  intros Ha Hm2 Hm1 Hmn i He HhK HKP Hcap t Ht1 Ht2 ER1 HH HE HI. unfold TrL, TrS in HI. fold i in HI.
   pose proof (ResOK_K ka nn Hk Hfit 1 a Ha ltac:(lia)) as HRes.
   cbn [chks] in HRes, HI. unfold chk6 in HRes, HI. cbn [resS26] in HI.
   assert (HP0 : (2 <= P0v)%nat) by (pose proof (P0_ge ka Hk); lia).
@@ -111,16 +111,13 @@ Proof.
   - apply HH. clear - H48 Ht1 Ed3. lia.
   - rewrite (nth_rzT ka i n m ltac:(clear - Hmn;lia)), ERe. change (2 * P0v + 2)%nat with Pv. fold d. exact HE.
   - exists cf'. split; [exact Run|].
-    unfold TrL, TrS, InvS. cbn [runsT runsL].
+    unfold TrL, TrS. cbn [runsL].
     replace (a + 2 - 4)%nat with (a - 2)%nat by (clear - HK1 Ha;lia). replace (a + 2 - 2)%nat with a by lia.
     replace (i0K ka + a)%nat with (i + 2)%nat by (unfold i; lia).
-    rewrite (firstn_rzT ka i n m ltac:(clear - Hmn;lia)), (rzT_last ka i m ltac:(clear - Hm1;lia)) in HI'.
+    rewrite (firstn_rzT ka i n m ltac:(clear - Hmn;lia)) in HI'.
     rewrite (nth_rzT ka i n m ltac:(lia)), ERe in HI'.
     change (2 * P0v + 2)%nat with Pv in HI'. fold d in HI'. rewrite Ed3 in HI'.
-    assert (HTp : TrG Pv (hK ka) (clK ka) cr (rzT ka i m)).
-    { pose proof HI as (_ & _ & _ & _ & HT & _ & _). rewrite <- (firstn_rzT ka i n m ltac:(clear - Hmn;lia)). apply TrG_firstn. exact HT. }
-    pose proof (nextRs_eq P0v (hK ka) (clK ka) cr (rzT ka i m) true (hl_K ka Hk) HTp) as EN.
-    change (2 * P0v + 2)%nat with Pv in EN. rewrite (nx_grow ka Hk i m ltac:(clear - Hm1;lia) He1), (rzT_last ka i m ltac:(clear - Hm1;lia)) in EN. rewrite <- EN in HI'.
+    rewrite (nx_grow ka Hk i m ltac:(clear - Hm1;lia) He1) in HI'.
     replace (N.of_nat (6 * Lp Pv)) with (L6K ka) in HI'.
     2:{ rewrite lin3e0_fastphi.LpF_eq, LpN_eq. unfold PK. lia. }
     exact HI'.

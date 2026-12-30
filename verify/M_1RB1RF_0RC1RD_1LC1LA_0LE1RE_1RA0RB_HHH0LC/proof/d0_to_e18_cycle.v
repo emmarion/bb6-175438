@@ -1,4 +1,4 @@
-(* 19 former files, each a module of its old name. *)
+(* 18 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From Coq Require Znumtheory.
@@ -12,46 +12,7 @@ Unset Lia Cache. Unset Nia Cache.
 Module lin3e12_unit2.
 Import lin3r_rules lin3k_phi lin3r20_jumpc lin3s7_blk lin3s7_cells.
 Local Open Scope N_scope.
-Definition wIn (u : list ps) : list ps := u ++ [pB; pD; pDp].
-Definition wNF (u : list ps) : list ps := u ++ [pB; pD; pD].
-Definition wOut (u : list ps) : list ps := u ++ [pC; pB; pB; pDp].
-Lemma Tv_wIn u : Tv (wIn u) = Tv (wNF u).
-Proof. unfold wIn, wNF. rewrite !Tv_app. reflexivity. Qed.
-Lemma fzl_fz u v : NF u -> NF v -> fzl (u ++ v ++ [pDp]) = true.
-Proof. intros Hu Hv. rewrite app_assoc. apply fzl_Dp. apply NF_app. split; assumption. Qed.
-Lemma nfrz_fz u v : NF u -> NF v -> nfrz (u ++ v ++ [pDp]) = 1.
-Proof. intros Hu Hv. rewrite app_assoc. apply nfrz_Dp. apply NF_app. split; assumption. Qed.
 End lin3e12_unit2.
-
-Module lin3e12_inv2.
-Import lin3r_rules lin3k_phi lin3r20_jumpc lin3s7_blk lin3e9_unit lin3e9_inv lin3e12_unit2 Znumtheory.
-Local Open Scope N_scope.
-Definition tail3 (w : list ps) : option (list ps) :=
-  match rev w with
-  | pD :: pD :: pB :: ur => Some (rev ur)
-  | _ => None
-  end.
-Lemma tail3_ok w u : tail3 w = Some u -> w = wNF u.
-Proof.
-  unfold tail3. intro H.
-  destruct (rev w) as [|x1 r1] eqn:Er; [discriminate|]. destruct x1; try discriminate.
-  destruct r1 as [|x2 r2]; [discriminate|]. destruct x2; try discriminate.
-  destruct r2 as [|x3 ur]; [discriminate|]. destruct x3; try discriminate.
-  injection H as <-. rewrite <- (rev_involutive w), Er. cbn [rev]. unfold wNF. rewrite <- !app_assoc. reflexivity.
-Qed.
-Definition Wok2 (P h : nat) (c : Z) : bool :=
-  let Ym := Z.to_N ((AP P + 4 - (c - c mod 4)) mod mZ h) in
-  let om := lowW Ym h in
-  Nat.leb 3 h && Nat.leb h P && (c mod 4 =? 3)%Z && (Ym mod 4 =? 0) &&
-  match tail3 om with
-  | Some u =>
-    match okS (wIn u), okS (wOut u) with
-    | Some (_, s1), Some (_, s2) => (N.of_nat (P - h) <=? s1) && (N.of_nat (P - h) <=? s2)
-    | _, _ => false
-    end
-  | None => false
-  end.
-End lin3e12_inv2.
 
 Module lin3e9_ret.
 Import lin3e9_inv.
@@ -200,30 +161,18 @@ Definition chD (W : list ps) : list nat := 1 :: dg W ++ [0].
 Definition chK (W : list ps) : list nat := stk (chD W).
 Definition chX (W : list ps) : list rt := enc (2 :: dg W ++ [0]).
 Definition resL (l : side) (n : nat) (W : list ps) : side := ls (base l n) (chK W).
-Lemma chK_ge2 W : Forall (le 2) (chK W).
+Theorem walk_digits l n D Ktop W r : Forall (le 2) Ktop -> lin3w_wipe.startsPO' W = true -> D <> [] ->
+  lin3w_wipe.CHr (ls (base l n) (stk D)) Ktop W r -[tm]->*
+    cfgR l n (enc (inc_head D)) (rs (tl0 (lin3w_episodes.fw Ktop W)) r).
 Proof.
-  unfold chK, stk. apply Forall_rev. apply Forall_forall. intros x Hx. apply in_map_iff in Hx.
-  destruct Hx as (y & <- & _). lia.
-Qed.
-Lemma startsPO'_nz W : lin3w_wipe.startsPO' W = true -> nz W = true.
-Proof. destruct W as [|[] W]; cbn; congruence. Qed.
-Lemma fw_chunk W V : lin3w_wipe.startsPO' V = true -> lin3w_episodes.fw (chK W) V = chX W ++ tl0 V.
-Proof.
-  intro HV. apply lin3d0_closure.fw_walk. unfold chK, chX.
-  rewrite walk_stk by (try discriminate; apply startsPO'_nz; exact HV). reflexivity.
+  intros HK HW HD. eapply evstep_trans; [apply lin3w_wipe.walk_all; assumption|].
+  pose proof (lin3w_wipe.starts_sPO _ (lin3s3_ret.starts_fw Ktop W HW)) as HS.
+  pose proof (walk_soundr _ _ _ (base l n) r (walk_stk D _ HD (sPO_nz _ HS)) HS) as H.
+  unfold CHr in H. rewrite rs_app in H. exact H.
 Qed.
 Theorem chunk_walk l n W Ktop W0 r : Forall (le 2) Ktop -> lin3w_wipe.startsPO' W0 = true ->
   lin3w_wipe.CHr (resL l n W) Ktop W0 r -[tm]->* cfgR l n (chX W) (rs (tl0 (lin3w_episodes.fw Ktop W0)) r).
-Proof.
-  intros HK HW.
-  assert (E : lin3w_wipe.CHr (resL l n W) Ktop W0 r = lin3w_wipe.CHr (base l n) (Ktop ++ chK W) W0 r).
-  { unfold lin3w_wipe.CHr, resL. rewrite lin3s3_ret.ls_app3. reflexivity. }
-  rewrite E.
-  eapply evstep_trans; [apply lin3w_wipe.walk2_sound; exact HW|].
-  rewrite lin3s3_walk.walk2_all by (apply Forall_app; split; [exact HK | apply chK_ge2]).
-  cbn [fst snd]. rewrite lin3d0_closure.fw_app, fw_chunk by (apply lin3d38_level0.startsPO'_fw; exact HW).
-  unfold cfgR, CHr, lin3w_wipe.CHr. rewrite rs_app. apply evstep_refl.
-Qed.
+Proof. intros HK HW. exact (walk_digits l n (chD W) Ktop W0 r HK HW ltac:(discriminate)). Qed.
 Theorem chunk_round Pb W rho l n r : rnd W = (blk Pb rho, false, true) ->
   cfgR l n (chX W) ([S0]^^4 *> r) -[tm]->+ cfgR l (3 + n) (enc (phiE Pb rho)) r.
 Proof.
@@ -274,16 +223,9 @@ Qed.
 Theorem walk_blocks Bs : forall W r, lin3w_wipe.startsPO' W = true -> Forall (fun X => (2 <= X)%N) Bs ->
   rs (tl0 (lin3w_episodes.fw (btoks Bs) W)) r = gapsR Bs (rs (tl0 W) r).
 Proof.
-  induction Bs as [|X Bs IH]; intros W r HW HB; [reflexivity|].
-  inversion HB as [|x y HX HB']; subst.
-  cbn [btoks flat_map app]. fold (btoks Bs).
-  change (lin3w_episodes.fw (2 :: N.to_nat X :: btoks Bs) W)
-    with (lin3w_episodes.fw (btoks Bs) (wstep (N.to_nat X) (wstep 2 W))).
-  rewrite IH by (try exact HB'; apply lin3w_wipe.startsPO'_wstep; lia).
-  cbn [gapsR]. f_equal.
-  rewrite lin3s3_ret.rs_tl0_wstep by (try lia; apply lin3w_wipe.startsPO'_wstep; lia).
-  rewrite lin3s3_ret.rs_tl0_wstep by (try lia; exact HW).
-  replace (N.to_nat X - 2) with (N.to_nat (X - 2)) by lia. reflexivity.
+  intros W r _ _. rewrite lin3s3_ret.returned_fw. generalize (rs (tl0 W) r).
+  induction Bs as [|X Bs IH]; intro v; [reflexivity|].
+  cbn [btoks flat_map app lin3s3_ret.returned gapsR]. rewrite N2Nat.inj_sub. apply IH.
 Qed.
 Theorem e13_trail Ke X0 Xs W0 r0 : Forall (le 2) Ke -> lin3w_wipe.startsPO' W0 = true ->
   Forall (fun X => (2 <= X)%N) (X0 :: Xs) ->
@@ -313,7 +255,7 @@ Lemma carry_run P rho m gbc ct q s inc c gf g2 l r :
     (tc t1 *> [S0]^^g2 *> r).
 Proof.
  intros C cost U E. unfold cost in U,E.
- pose proof (childChk_run P rho gbc ct q s 4 inc c l [] (N.to_nat m)
+ pose proof (lin3e16_child.childChk_run P rho gbc ct q s 4 inc c l [] (N.to_nat m)
    (gf-c) g2 r C ltac:(lia) ltac:(lia)) as Run.
  replace (c+(gf-c))%nat with gf in Run by lia.
  rewrite WOv_D7,N2Nat.inj_add. exact Run.
@@ -445,16 +387,6 @@ Proof.
   pose proof (gap_big P r HP HL Hr) as Hb. split; [lia|]. rewrite Z2N.id by lia.
   replace (KR P + 4 - 3 * r) with (KR P + 6 - 3 * r - 2) by lia. apply block_res. exact (Forall_inv Hc).
 Qed.
-Lemma Forall_removelast {A} (Q : A -> Prop) l : Forall Q l -> Forall Q (removelast l).
-Proof.
-  induction 1 as [|x l Hx Hl IH]; [constructor|]. destruct l as [|y l]; [constructor|].
-  change (removelast (x :: y :: l)) with (x :: removelast (y :: l)). constructor; assumption.
-Qed.
-Lemma removelast_length {A} (l : list A) : length (removelast l) = pred (length l).
-Proof.
-  induction l as [|x l IH]; [reflexivity|]. destruct l as [|y l]; [reflexivity|].
-  change (removelast (x :: y :: l)) with (x :: removelast (y :: l)). cbn [length] in *. rewrite IH. reflexivity.
-Qed.
 Lemma trR_snoc K l : forall r g, removelast (trR K r (l ++ [g])) = trR K r l.
 Proof.
   induction l as [|x l IH]; intros r g; [reflexivity|]. cbn [app trR].
@@ -490,7 +422,7 @@ Theorem e13_turn_chk P0 Wa rhoa na Wb (rho gbc : N) nb ct P1 (sf : N) uf (inc : 
   cfgR (ls lb K0) (N.to_nat inc + (3 + nb)) (enc (phiO P1 (N.to_nat sf))) (tc t1 *> [S0]^^g *> Z).
 Proof.
   intros HK HW Ha Hb Hr Eg HC U HU Hg HZ.
-  pose proof (lin3m3_child.childChk_cert P0 rho gbc ct P1 sf uf inc cE HC) as Cert. rewrite Eg in Cert.
+  pose proof (lin3e16_child.childChk_cert P0 rho gbc ct P1 sf uf inc cE HC) as Cert. rewrite Eg in Cert.
   exact (e13_turn (S P0) Wa rhoa na Wb (N.to_nat rho) nb P1 (N.to_nat sf) cE U (N.to_nat inc) lb K0 Ktop W0 r0 G2 g Z
            HK HW Ha Hb Hr Cert HU Hg HZ).
 Qed.
@@ -593,7 +525,7 @@ End Reservoir.
 End lin3e16_turn.
 
 Module lin3e27_merge.
-Import lin3t_round lin3b1_jump lin3r13_psi lin3r20_round lin3r20_jumpc lin3e9_unit lin3e15_psi lin3e17_law lin3e17_bval.
+Import lin3s7_blk lin3t_round lin3b1_jump lin3r13_psi lin3r20_round lin3r20_jumpc lin3e9_unit lin3e15_psi lin3e17_law lin3e17_bval.
 Lemma psiE_Ev PE w : okG w -> length w = PE ->
   psi (FE PE tE) (idx w) = (Ev w - 4 * Z.of_nat PE - 8)%Z.
 Proof.
@@ -640,7 +572,6 @@ End lin3e12_unit3.
 Module lin3e15_inst.
 Import Znumtheory lin3k_phi lin3s7_blk lin3e9_unit lin3e12_cls lin3e12_cls3 lin3e12_unit3 lin3e15_psi lin3e15_ucls lin3e15_cross.
 Local Open Scope N_scope.
-Definition uc110 (b : ps) : ucl := mkU 1 [b] (outP b) 6 4.
 Definition ucfz : ucl := mkU 3 [pB; pD; pDp] [pC; pB; pB; pDp] 102 100.
 Definition ucz3 (y : ps) : ucl := mkU 3 [y; pD; pD; pD] [y; pD; pD; pD; pC] 15 12.
 Definition allcls : list ucl := [uc110 pB; uc110 pD; ucfz; ucz3 lin3k_phi.pA; ucz3 pC].
@@ -700,42 +631,13 @@ Theorem e9_child r : LandP P r ->
     forall l G2 rr, 4096 <= G2 ->
       cfgR l 2 (enc (phiO P (2 * Lp P - 2))) (tc t1 *> [S0]^^(N.to_nat r) *> [S1]^^6 *> [S0]^^(N.to_nat G2) *> rr) -[tm]->*
       cfgR l (N.to_nat (exN P r)) (enc (phiO (S P) (N.to_nat (exS P r)))) (tc t1 *> [S0]^^(N.to_nat (G2 - 4)) *> rr).
-(* The two one-digit landings are instances of the generic register
-   transition.  Once the incoming slot is identified, conservation of
-   3s+n fixes the outgoing state without a second simulation. *)
 Proof.
-  intros (H4 & Lo & Pos & Top & Mod & u & b & Word & B & In & Out).
-  set (Y:=Z.to_N (Y1 P r)) in *.
-  set (M:=4^N.of_nat (S P)).
-  set (hb:=M<=?Y).
-  assert (V:Z.of_N Y=Y1 P r) by (unfold Y;apply Z2N.id;exact Pos).
-  assert (D:Y mod 4=0) by (apply N2Z.inj;rewrite N2Z.inj_mod,V;exact Mod).
-  assert (W:LandW (uc110 b) P r u hb).
-  { refine (land_low (uc110 b) P r Y u [b] H4 _ D _ Word eq_refl eq_refl _
-               (okW_okG _ In) (okW_okG _ Out)).
-    - unfold RloG,RloN in *. change (ub (uc110 b)) with 1. lia.
-    - assert (Z.of_N M=(4^Z.of_nat (S P))%Z)
-        by (unfold M;rewrite N2Z.inj_pow,nat_N_Z;reflexivity).
-      fold M. lia.
-    - replace (uD (uc110 b)) with 0%Z by (destruct B as [->| ->];reflexivity). lia. }
-  assert (OK:uOK (uc110 b)=true) by (destruct B as [->| ->];reflexivity).
-  destruct (eG_child_w (uc110 b) OK (uc110_run b B) P HP r u hb W)
+  intro W. destruct (eG_child_w (uc110 pD) eq_refl (uc110_run pD (or_intror eq_refl))
+                      P HP r (first_prefix P r) (first_bit P r) W)
     as (S1 & N1 & Mass & Price & Run).
-  assert (Slot:slG (uc110 b) P u hb=slOf P r).
-  { unfold slG,slOf. cbv zeta. fold Y M hb. rewrite Word.
-    change (uvi (uc110 b)) with [b]. rewrite idx_okW by exact In.
-    pose proof (Tv_lowW Y P) as T. rewrite Word,D,N.add_0_r in T. fold M in T.
-    rewrite <-T,<-T_rel,N.mul_comm,N.div_mul by lia. reflexivity. }
-  assert (Count:exNG (uc110 b) P u hb=exN P r).
-  { unfold exNG,exN. rewrite Slot. change (udc (uc110 b)) with 6. lia. }
-  rewrite Count in N1,Mass,Run.
-  assert (State:exSG (uc110 b) P u hb=exS P r).
-  { pose proof (N.div_mod r 4 ltac:(lia)) as R. rewrite H4 in R.
-    unfold exS,exN,KU in *. fold Y. unfold Y1 in V. clear - R Mass N1 V. lia. }
-  rewrite State in S1,Mass,Price,Run.
-  change (ue (uc110 b)) with 4 in Price,Run.
-  split;[exact S1|]. split;[exact N1|]. split;[exact Mass|].
-  split;[clear - Price;lia|exact Run].
+  split; [exact S1|]. split; [exact N1|]. split; [exact Mass|]. split; [|exact Run].
+  change (Z.of_N (ue (uc110 pD))) with 4%Z in Price.
+  unfold exS. clear - Price. lia.
 Qed.
 Theorem e9_unit s n G G2 l0 rr : s <= 2 * LpN (S P) -> bOf (S P) s <= G -> LandP P (G - bOf (S P) s) -> 4096 <= G2 ->
   let r := G - bOf (S P) s in
@@ -803,10 +705,10 @@ Qed.
 End lin3e15_inst.
 
 Module lin3e18_inv.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3e8_arith lin3e9_unit lin3e9_inv lin3e11_inv lin3e18_geo.
+Import lin3e15_cross lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3e8_arith lin3e9_unit lin3e9_inv lin3e11_inv lin3e11_dom lin3e18_geo.
 Local Open Scope Z_scope.
 Definition TrG (P h : nat) (c cr : Z) (rs : list Z) : Prop :=
-  Forall (fun r => r mod mZ h = c) rs /\ Forall (RangeZ P) rs /\ Geo cr rs /\ Forall (fun r => 0 <= vv cr r) rs.
+  Forall (fun r => r mod mZ h = c) rs /\ Forall (RangeZ P) rs /\ Geo cr rs.
 Lemma Forall_firstn {A} (Q : A -> Prop) l : forall k, Forall Q l -> Forall Q (firstn k l).
 Proof.
   induction l as [|x l IH]; intros k H; [destruct k; constructor|]. destruct k as [|k]; [constructor|].
@@ -814,160 +716,57 @@ Proof.
 Qed.
 Theorem TrG_firstn P h c cr rs k : TrG P h c cr rs -> TrG P h c cr (firstn k rs).
 Proof.
-  intros (H1 & H2 & H3 & H4). repeat split; [apply Forall_firstn; exact H1|apply Forall_firstn; exact H2|
-    apply Geo_firstn; exact H3|apply Forall_firstn; exact H4].
+  intros (H1 & H2 & H3). repeat split; [apply Forall_firstn; exact H1|apply Forall_firstn; exact H2|
+    apply Geo_firstn; exact H3].
 Qed.
 Section Next.
 Variables (P h : nat) (c cr : Z).
 Hypothesis HP : (1 <= P)%nat.
 Hypothesis HL : (1400 <= 2 * LpN P)%N.
 Hypothesis HW : Wok P h c = true.
-Lemma next_range rs r' : TrG P h c cr rs ->
-  match rs with [] => 0 <= vv cr r' | r :: _ => r' = 256 * r + cr end ->
-  Z.of_N (RloN P) <= r' ->
-  let l := trR (KR P) r' (map (gOut (KR P)) rs) in
-  Geo cr l /\ Forall2 (fun a b => vv cr b = 256 * vv cr a) rs (removelast l) /\ 0 <= vv cr r' /\
-  match rev rs with [] => True | rl :: _ => vv cr (rAt (KR P) r' (map (gOut (KR P)) rs)) = 1021 * vv cr rl end /\
-  (forall k, (k <= length rs)%nat ->
-     1021 ^ Z.of_nat (pred k) * vv cr r' <= 256 ^ Z.of_nat (pred k) * (255 * (AP P + 1) + cr) ->
-     Forall (RangeZ P) (firstn k l) /\ Forall (fun r => 0 <= vv cr r) (firstn k l)).
+(* The extra entry is the largest. Check its ceiling and the first
+   entry's floor, then read the entire crossing in one interval. *)
+Theorem crossed rs : TrG P h c cr rs -> rs <> [] -> 0 <= cr ->
+  (cr + 255 * c) mod mZ h = 0 ->
+  1021 * vv cr (last rs 0) <= 255 * (AP P + 1) + cr ->
+  let Gs := gapsOf P rs in let v := raiseR cr (hd 0 rs) in
+  let rs' := map (raiseR cr) rs in let e := exitR cr (last rs 0) in
+  CrossZ P v Gs /\ removelast (trR (KR P) v (map gz Gs)) = rs' /\
+  rAt (KR P) v (map gz Gs) = e /\
+  TrG P h c cr (rs' ++ [e]) /\ e mod mZ h = c /\ RangeZ P e.
 Proof.
-  intros (Hres & Hrng & Hgeo & Hnn) Hr Hlo l.
-  assert (Hv : 0 <= vv cr r').
-  { destruct rs as [|r rs0]; [exact Hr|]. pose proof (Forall_inv Hnn) as H0. cbv beta in H0. unfold vv in *. lia. }
-  assert (Hr2 : match rs with [] => True | r :: _ => vv cr r' = 256 * vv cr r end).
-  { destruct rs as [|r rs0]; [exact I|]. unfold vv. lia. }
-  destruct (geo_next (KR P) cr rs r' Hgeo Hr2) as (G1 & G2 & G3). fold l in G1, G2.
-  split; [exact G1|]. split; [exact G2|]. split; [exact Hv|]. split; [exact G3|].
-  intros k Hk Hcap.
-  destruct k as [|k]; [split; constructor|].
-  destruct (trR_hd (KR P) (map (gOut (KR P)) rs) r') as [tl Etl]. fold l in Etl.
-  assert (Hlen : length l = S (length rs)) by (unfold l; rewrite trR_length, length_map; reflexivity).
-  pose proof (Geo_firstn cr l (S k) G1) as G4. rewrite Etl in G4 |- *. cbn [firstn] in G4 |- *.
-  assert (Hl2 : length (firstn k tl) = k).
-  { apply firstn_length_le. rewrite Etl in Hlen. cbn [length] in Hlen. lia. }
-  cbn [pred] in Hcap. rewrite <- Hl2 in Hcap.
-  pose proof (geo_range cr r' (firstn k tl) (Z.of_N (RloN P)) (AP P + 1) G4 Hv Hlo Hcap) as R.
-  split; eapply Forall_impl; try exact R; intros x Hx; cbv beta in Hx.
-  - apply RangeZ_of; [exact HP|lia|lia].
-  - lia.
-Qed.
-Theorem e18_trail_next rs r' : TrG P h c cr rs -> r' mod mZ h = c ->
-  match rs with [] => 0 <= vv cr r' | r :: _ => r' = 256 * r + cr end ->
-  Z.of_N (RloN P) <= r' ->
-  1021 ^ Z.of_nat (pred (length rs)) * vv cr r' <= 256 ^ Z.of_nat (pred (length rs)) * (255 * (AP P + 1) + cr) ->
-  let Gs := gapsOf P rs in
-  let rs' := removelast (trR (KR P) r' (map gz Gs)) in
-  CrossZ P r' Gs /\ TrG P h c cr rs' /\ length rs' = length rs /\
-  Forall2 (fun a b => vv cr b = 256 * vv cr a) rs rs' /\
-  rAt (KR P) r' (map gz Gs) mod mZ h = c /\
-  match rev rs with [] => True | rl :: _ => vv cr (rAt (KR P) r' (map gz Gs)) = 1021 * vv cr rl end.
-Proof.
-  intros HI Hr' Haff Hlo Hcap Gs rs'.
-  pose proof HI as (Hres & Hrng & Hgeo & Hnn).
+  intros (C & R & G) Ne Hcr Res Cap Gs v rs' e.
   assert (EG : map gz Gs = map (gOut (KR P)) rs) by (apply gz_gapsOf; assumption).
   assert (HG : Forall (GapOK P h c) Gs) by (apply GapOK_gapsOf; assumption).
-  destruct (next_range rs r' HI Haff Hlo) as (G1 & G2 & Hv & G3 & G4). cbv zeta in *.
-  rewrite <- EG in G1, G2, G3, G4. fold rs' in G2.
-  assert (Hlen : length (trR (KR P) r' (map gz Gs)) = S (length rs)).
-  { rewrite trR_length, EG, length_map. reflexivity. }
-  assert (Hlen' : length rs' = length rs) by (unfold rs'; rewrite removelast_length, Hlen; reflexivity).
-  assert (Efn : rs' = firstn (length rs) (trR (KR P) r' (map gz Gs))).
-  { unfold rs'. rewrite removelast_firstn_len, Hlen. reflexivity. }
-  destruct (G4 (length rs) (le_n _) Hcap) as [Hrng' Hnn']. rewrite <- Efn in Hrng', Hnn'.
-  assert (Hall : Forall (fun r => r mod mZ h = c) (trR (KR P) r' (map gz Gs))) by (apply res_keep; assumption).
-  split; [|split; [|split; [exact Hlen'|split; [exact G2|split; [|exact G3]]]]].
-  - apply (inv_cross P h c HW Gs r' Hr' HG). apply RangeAll_trR. exact Hrng'.
-  - split; [exact (Forall_removelast _ _ Hall)|]. split; [exact Hrng'|]. split; [|exact Hnn'].
-    apply Geo_removelast. exact G1.
-  - rewrite <- trR_last. pose proof (lin3e9_inv.trR_ne (KR P) r' (map gz Gs)) as Hne.
-    revert Hall Hne. generalize (trR (KR P) r' (map gz Gs)). intros l Hall Hne.
-    induction l as [|x l IH]; [contradiction|]. destruct l as [|y l]; [exact (Forall_inv Hall)|].
-    change (last (x :: y :: l) 0) with (last (y :: l) 0). apply IH; [exact (Forall_inv_tail Hall)|discriminate].
-Qed.
-Theorem e18_c2c rs s n G l0 rr : (s <= 2 * LpN (S P))%N ->
-  let r' := Z.of_N G - Z.of_N (bOf (S P) s) in
-  TrG P h c cr rs -> r' mod mZ h = c ->
-  match rs with [] => 0 <= vv cr r' | r :: _ => r' = 256 * r + cr end ->
-  Z.of_N (RloN P) <= r' ->
-  1021 ^ Z.of_nat (pred (length rs)) * vv cr r' <= 256 ^ Z.of_nat (pred (length rs)) * (255 * (AP P + 1) + cr) ->
-  let Gs := gapsOf P rs in
-  let rs' := removelast (trR (KR P) r' (map gz Gs)) in
-  let '(Bs, s', n', Ge) := crossSt P s n G Gs in
-  (s' <= 2 * LpN (S P))%N /\
-  TrG P h c cr rs' /\ length rs' = length rs /\ Forall2 (fun a b => vv cr b = 256 * vv cr a) rs rs' /\
-  map Z.of_N (rev Bs) ++ [Z.of_N (6 + 3 * s' + n')] = Z.of_N (6 + 3 * s + n) :: map (fun r => KR P + 6 - 3 * r) rs' /\
-  (Z.of_N Ge - Z.of_N (bOf (S P) s')) mod mZ h = c /\
-  match rev rs with [] => True | rl :: _ => vv cr (Z.of_N Ge - Z.of_N (bOf (S P) s')) = 1021 * vv cr rl end /\
-  cfgR l0 (N.to_nat n) (enc (phiO (S P) (N.to_nat s))) (tc t1 *> [S0]^^(N.to_nat G) *> trailR Gs rr) -[tm]->*
-  cfgR (ls l0 (btoks Bs)) (N.to_nat n') (enc (phiO (S P) (N.to_nat s'))) (tc t1 *> [S0]^^(N.to_nat Ge) *> rr).
-Proof.
-  intros Hs r' HI Hr' Haff Hlo Hcap Gs rs'.
-  destruct (e18_trail_next rs r' HI Hr' Haff Hlo Hcap) as (HC & HI' & Hlen & HF & Hlast & Hfin).
-  pose proof (lin3e15_inst.e9_cross P HP Gs s n G l0 rr Hs HC) as X.
-  destruct (crossSt P s n G Gs) as [[[Bs s'] n'] Ge]. destruct X as (Hs' & HR & HB & Run).
-  fold r' in HR, HB. split; [exact Hs'|]. split; [exact HI'|]. split; [exact Hlen|]. split; [exact HF|].
-  split; [rewrite HB; unfold rs'; f_equal; apply map_ext; intro a; rewrite (KR_KU P HP); reflexivity|].
-  rewrite HR. split; [exact Hlast|]. split; [exact Hfin|exact Run].
+  destruct rs as [|r rs]; [contradiction|]. unfold v. cbn [hd] in *.
+  pose proof (Forall_inv C) as Cr. pose proof (Forall_inv R) as [L _].
+  assert (V : raiseR cr r mod mZ h = c) by (change ((256 * r + cr) mod mZ h = c);
+    replace (256 * r + cr) with (r + 1 * (cr + 255 * r)) by ring;
+    apply aff_res; [apply mZ_pos|exact Cr|exact Res]).
+  pose proof (res_keep P h c Gs _ V HG) as All. rewrite EG in All.
+  destruct (geo_trace (KR P) cr rs r G) as [Trace GeoT].
+  rewrite Trace in GeoT, All. fold rs' e in Trace, GeoT, All.
+  assert (Bounds : Forall (fun z => Z.of_N (RloN P) <= z <= AP P + 1) (rs' ++ [e])).
+  { assert (Last : last (rs' ++ [e]) 0 <= AP P + 1) by (rewrite last_last; unfold e, exitR, vv in *; lia).
+    apply (geo_interval cr _ _ (map (raiseR cr) rs ++ [e]) (raiseR cr r) GeoT); [| |exact Last];
+      unfold vv, raiseR; lia. }
+  assert (Ranges : Forall (RangeZ P) (rs' ++ [e])).
+  { eapply Forall_impl; [|exact Bounds]. intros z [A B]. apply RangeZ_of; assumption. }
+  assert (AllT : TrG P h c cr (rs' ++ [e])) by exact (conj All (conj Ranges GeoT)).
+  rename All into Mods.
+  apply Forall_app in Mods as [_ M], Ranges as [R' RE].
+  split.
+  - apply (inv_cross P h c HW Gs _ V HG). apply RangeAll_trR.
+    rewrite EG, Trace, removelast_last. exact R'.
+  - rewrite <- trR_last, EG, Trace, removelast_last, last_last.
+    exact (conj eq_refl (conj eq_refl (conj AllT (conj (Forall_inv M) (Forall_inv RE))))).
 Qed.
 End Next.
 End lin3e18_inv.
 
 Module lin3e18_cycle.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3m2_ahalf lin3m1_ucert lin3e8_arith lin3e9_unit lin3e9_inv lin3e11_dom lin3e11_inv
+Import lin3e15_cross lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3m2_ahalf lin3m1_ucert lin3e8_arith lin3e9_unit lin3e9_inv lin3e11_dom lin3e11_inv
  lin3e13_turn lin3e13_cycle lin3e16_child lin3e16_turn lin3e18_geo lin3e18_inv.
-Section Cycle.
-Variables (P h : nat) (c cr : Z).
-Hypothesis HP : (1 <= P)%nat.
-Hypothesis HL : (1400 <= 2 * LpN P)%N.
-Hypothesis HW : Wok P h c = true.
-Theorem e18_cycle13 Pb Wa rhoa na Wb rhob nb sf cE U inc lb K0 Ke W0 r0 G2 g (rz : list Z) X0 Xs :
-  Forall (le 2) Ke -> lin3w_wipe.startsPO' W0 = true ->
-  rnd Wa = (blk Pb rhoa, false, true) -> rnd Wb = (blk Pb rhob, false, true) -> (rhoa < Lp Pb)%nat ->
-  ChildCertU Pb rhob (3 * rhoa + na + 2) (S P) sf cE U inc ->
-  (U <= Z.of_nat G2)%Z -> Z.of_nat g = (Z.of_nat G2 - U)%Z ->
-  (2 <= X0)%N -> N.to_nat (X0 - 2) = (4 + (usedF (FE Pb tE) rhoa rhoa + cOv Pb + (cE + G2)))%nat ->
-  map (fun X => (X - 2)%N) Xs = gapsOf P rz ->
-  (N.of_nat sf <= 2 * LpN (S P))%N ->
-  let r' := (Z.of_nat g - Z.of_N (bOf (S P) (N.of_nat sf)))%Z in
-  TrG P h c cr rz -> (r' mod mZ h = c)%Z ->
-  match rz with [] => (0 <= vv cr r')%Z | r :: _ => r' = (256 * r + cr)%Z end ->
-  (Z.of_N (RloN P) <= r')%Z ->
-  (1021 ^ Z.of_nat (pred (length rz)) * vv cr r' <= 256 ^ Z.of_nat (pred (length rz)) * (255 * (AP P + 1) + cr))%Z ->
-  let Gs := gapsOf P rz in
-  let rz' := removelast (trR (KR P) r' (map gz Gs)) in
-  let '(Bs, s', n', Ge) := crossSt P (N.of_nat sf) (N.of_nat (inc + (3 + nb))) (N.of_nat g) Gs in
-  (s' <= 2 * LpN (S P))%N /\
-  TrG P h c cr rz' /\ length rz' = length rz /\ Forall2 (fun a b => vv cr b = 256 * vv cr a)%Z rz rz' /\
-  map Z.of_N (rev Bs) ++ [Z.of_N (6 + 3 * s' + n')] =
-    Z.of_N (6 + 3 * N.of_nat sf + N.of_nat (inc + (3 + nb))) :: map (fun r => KR P + 6 - 3 * r)%Z rz' /\
-  ((Z.of_N Ge - Z.of_N (bOf (S P) s')) mod mZ h = c)%Z /\
-  match rev rz with [] => True | rl :: _ => (vv cr (Z.of_N Ge - Z.of_N (bOf (S P) s')) = 1021 * vv cr rl)%Z end /\
-  lin3w_wipe.CHr (resL (resL (ls lb K0) nb Wb) na Wa) (Ke ++ btoks (rev (X0 :: Xs))) W0 r0 -[tm]->+
-  cfgR (ls (ls lb K0) (btoks Bs)) (N.to_nat n') (enc (phiO (S P) (N.to_nat s')))
-       (tc t1 *> [S0]^^(N.to_nat Ge) *> [S1]^^6 *> rs (tl0 (lin3w_episodes.fw Ke W0)) r0).
-Proof.
-  intros HK HW0 Ha Hb Hr HC HU Hg HX0 EX0 EXs Hsf r' HI Hr' Haff Hlo Hcap Gs rz'.
-  assert (HXs : Forall (fun X => (2 <= X)%N) Xs).
-  { destruct HI as (_ & Hrng & _). exact (gaps_ge2 P rz Xs HP HL Hrng EXs). }
-  pose proof (e18_c2c P h c cr HP HL HW rz (N.of_nat sf) (N.of_nat (inc + (3 + nb))) (N.of_nat g) (ls lb K0)
-                ([S1]^^6 *> rs (tl0 (lin3w_episodes.fw Ke W0)) r0) Hsf) as X.
-  cbv zeta in X. rewrite nat_N_Z in X. specialize (X HI Hr' Haff Hlo Hcap).
-  fold Gs in X. fold r' in X. fold rz' in X.
-  destruct (crossSt P (N.of_nat sf) (N.of_nat (inc + (3 + nb))) (N.of_nat g) Gs) as [[[Bs s'] n'] Ge].
-  destruct X as (Hs' & HI' & Hlen & HF & HB & Hres & Hfin & Run).
-  split; [exact Hs'|]. split; [exact HI'|]. split; [exact Hlen|]. split; [exact HF|]. split; [exact HB|].
-  split; [exact Hres|]. split; [exact Hfin|].
-  rewrite !Nat2N.id in Run.
-  eapply progress_evstep_trans; [|exact Run].
-  apply (e13_turn Pb Wa rhoa na Wb rhob nb (S P) sf cE U inc lb K0 (Ke ++ btoks (rev (X0 :: Xs))) W0 r0 G2 g);
-    try assumption.
-  - apply Forall_app. split; [exact HK|]. apply btoks_ge2. apply Forall_rev. constructor; assumption.
-  - rewrite e13_trail by (try assumption; constructor; assumption).
-    rewrite EX0, EXs. reflexivity.
-Qed.
-End Cycle.
-Definition hideP (A : Prop) : Prop := A.
 Section Reservoir.
 Variables (P0 h : nat) (c : Z).
 Variables (c1 kp kc : Z).
@@ -977,12 +776,10 @@ Let P := (2 * P0 + 2)%nat.
 Local Open Scope Z_scope.
 Let F := FF P0.
 Hypothesis HL : (1400 <= 2 * LpN P)%N.
-Hypothesis HW : Wok P h c = true.
 Variable cr : Z.
 Hypothesis Hcr : 30 * cr = 22185 * (30 * F - 1) * (17 * c1) - 255 * R30 P0 c1 kp kc cEc 0.
-Hypothesis Hres : (cr + 255 * c) mod mZ h = 0.
 Hypothesis HU0 : 0 <= U16 P0.
-Theorem e18_cycle Wa rhoa na Wb rhob nb ct sf inc lb K0 Ke W0 r0 (rz : list Z) X0 Xs xm x0 :
+Theorem open_crossing Wa rhoa na Wb rhob nb ct sf inc lb K0 Ke W0 r0 (rz : list Z) X0 Xs xm x0 :
   Forall (le 2) Ke -> lin3w_wipe.startsPO' W0 = true ->
   Chunk P0 kp kc Wa rhoa na -> Chunk P0 kp kc Wb rhob nb -> Z.of_nat rhob = 16 * Z.of_nat rhoa + c1 ->
   Z.of_nat rhoa = 256 * x0 + 17 * c1 -> x0 = 256 * xm + 17 * c1 ->
@@ -990,30 +787,19 @@ Theorem e18_cycle Wa rhoa na Wb rhob nb ct sf inc lb K0 Ke W0 r0 (rz : list Z) X
   (sf <= 2 * LpN (S P))%N ->
   (2 <= X0)%N -> map (fun X => (X - 2)%N) Xs = gapsOf P rz -> rz <> [] ->
   TrG P h c cr rz -> 30 * hd 0 rz = R30 P0 c1 kp kc cEc xm -> 30 * (Z.of_N X0 - 6) = L30 P0 c1 kp kc x0 ->
-  Z.of_N (RloN P) <= cr + hd 0 rz ->
+  0 <= cr ->
   let gz := Z.of_N X0 - 2 - 4 - Z.of_nat (usedF (FE Pb tE) rhoa rhoa) - Z.of_nat (cOv Pb) - Z.of_nat cEc - U16 P0 in
-  let r' := gz - Z.of_N (bOf (S P) sf) in
-  1021 ^ Z.of_nat (pred (length rz)) * (255 * (256 * hd 0 rz + cr) + cr)
-    <= 256 ^ Z.of_nat (pred (length rz)) * (255 * (AP P + 1) + cr) ->
-  let g := Z.to_nat gz in
   let n0 := (N.to_nat inc + (3 + nb))%nat in
-  let Gs := gapsOf P rz in
-  let rz' := removelast (trR (KR P) r' (map lin3e9_inv.gz Gs)) in
-  r' = 256 * hd 0 rz + cr /\ r' mod mZ h = c /\ hd 0 rz' = r' /\ 30 * r' = R30 P0 c1 kp kc cEc x0 /\
+  0 <= gz /\ gz - Z.of_N (bOf (S P) sf) = raiseR cr (hd 0 rz) /\
+  30 * raiseR cr (hd 0 rz) = R30 P0 c1 kp kc cEc x0 /\
   30 * (Z.of_N (6 + 3 * sf + N.of_nat n0) - 6) = L30 P0 c1 kp kc (Z.of_nat rhoa) /\
-  let '(Bs, s', n', Ge) := crossSt P sf (N.of_nat n0) (N.of_nat g) Gs in
-  (s' <= 2 * LpN (S P))%N /\
-  TrG P h c cr rz' /\ length rz' = length rz /\ Forall2 (fun a b => vv cr b = 256 * vv cr a) rz rz' /\
-  map Z.of_N (rev Bs) ++ [Z.of_N (6 + 3 * s' + n')] =
-    Z.of_N (6 + 3 * sf + N.of_nat n0) :: map (fun r => KR P + 6 - 3 * r)%Z rz' /\
-  ((Z.of_N Ge - Z.of_N (bOf (S P) s')) mod mZ h = c)%Z /\
-  match rev rz with [] => True | rl :: _ => vv cr (Z.of_N Ge - Z.of_N (bOf (S P) s')) = 1021 * vv cr rl end /\
   lin3w_wipe.CHr (resL (resL (ls lb K0) nb Wb) na Wa) (Ke ++ btoks (rev (X0 :: Xs))) W0 r0 -[tm]->+
-  cfgR (ls (ls lb K0) (btoks Bs)) (N.to_nat n') (enc (phiO (S P) (N.to_nat s')))
-       (tc t1 *> [S0]^^(N.to_nat Ge) *> [S1]^^6 *> rs (tl0 (lin3w_episodes.fw Ke W0)) r0).
+  cfgR (ls lb K0) n0 (enc (phiO (S P) (N.to_nat sf)))
+       (tc t1 *> [S0]^^(Z.to_nat gz) *> trailR (gapsOf P rz)
+          ([S1]^^6 *> rs (tl0 (lin3w_episodes.fw Ke W0)) r0)).
 Proof.
-  intros HK HW0 Ca Cb Hrb Hx0 Hxm HC Hsf HX0 EXs Hne HI Hr30 HX30 Hlo gz r' Hcap g n0 Gs rz'.
-  apply (fun x : hideP _ => x) in Hcap.
+  intros HK HW0 Ca Cb Hrb Hx0 Hxm HC Hsf HX0 EXs Hne HI Hr30 HX30 Hcr0 gz n0.
+  set (r' := gz - Z.of_N (bOf (S P) sf)).
   destruct (arrival30 P0 c1 kp kc cEc Wa rhoa na Wb rhob nb ct (S P) sf inc Ca Cb Hrb HC Hsf) as (_ & EO & EL).
   pose proof Ca as (Ha & Hra & Hna & Hca). pose proof Cb as (Hb & Hrb' & Hnb & Hcb).
   pose proof (r0_30 P0 c1 kp kc cEc x0 rhoa sf (Z.of_N X0) gz Hx0 Hra Hca HX30 EO Hsf eq_refl) as ER. fold r' in ER.
@@ -1021,35 +807,25 @@ Proof.
   { change (30 * r' = R30 P0 c1 kp kc cEc x0) in ER. rewrite (R30_aff P0 c1 kp kc cEc x0), Hxm in ER. rewrite (R30_aff P0 c1 kp kc cEc xm) in Hr30. fold F in ER, Hr30.
     clearbody r'. clear - ER Hr30 Hcr. revert ER Hr30 Hcr. generalize (R30 P0 c1 kp kc cEc 0) (hd 0 rz) F.
     intros R0 r0 f ER Hr30 Hcr. lia. }
-  destruct rz as [|rh rz0] eqn:Erz; [congruence|]. cbn [hd] in *.
-  pose proof HI as (Hres0 & Hrng0 & _ & _).
-  assert (Hr0 : 0 <= rh) by (apply Forall_inv in Hrng0; destruct Hrng0 as [H1 _]; (clear - H1 Hres P; lia)).
-  assert (HL1 : r' mod mZ h = c).
-  { rewrite Er. apply aff_res; [apply mZ_pos| |exact Hres]. apply Forall_inv in Hres0. exact Hres0. }
-  assert (Hr'lo : Z.of_N (RloN P) <= r') by (clear - Er F HL1 Hcr Hlo Hna Hnb Hr0 Hrb Hres Hx0 Hxm P gz r'; lia).
-  assert (Hgz : 0 <= gz) by (unfold r' in Hr'lo; (clear - Er F HL1 Hcr Hlo Hna Hnb Hr'lo Hr0 Hrb Hres Hx0 Hxm P gz r'; lia)).
-  split; [exact Er|]. split; [exact HL1|].
-  assert (Hhd : hd 0 rz' = r').
-  { unfold rz', Gs. cbn [gapsOf map trR].
-    destruct (trR_hd (KR P) (map lin3e9_inv.gz (map (fun r1 => Z.to_N (KR P + 4 - 3 * r1)) rz0))
-                (lin3e9_inv.gz (Z.to_N (KR P + 4 - 3 * rh)) + 4 * r' - KR P)) as [tl Etl].
-    rewrite Etl. reflexivity. }
-  split; [exact Hhd|]. split; [exact ER|].
-  split.
-  { unfold n0. rewrite <- EL. lia. }
-  pose proof (lin3m3_child.childChk_cert _ _ _ _ _ _ _ _ _ HC) as Cert. rewrite !Nat2N.id in Cert.
+  destruct HI as (_ & Hrng & _).
+  assert (Hgz : 0 <= gz).
+  { destruct rz; [contradiction|]. cbn [hd] in Er.
+    pose proof (Forall_inv Hrng) as [Lo _]. unfold r' in Er. lia. }
+  split; [exact Hgz|]. split; [exact Er|]. split; [unfold raiseR; rewrite <- Er; exact ER|].
+  split; [unfold n0; rewrite <- EL; lia|].
+  pose proof (lin3e16_child.childChk_cert _ _ _ _ _ _ _ _ _ HC) as Cert. rewrite !Nat2N.id in Cert.
   change (lin3d25_comp.Uout P0 + lin3d27_death.Kd P0 + Z.of_nat 4) with (U16 P0) in Cert.
-  pose proof (e18_cycle13 P h c cr ltac:(unfold P; (clear - P Pb gz r'; lia)) HL HW Pb Wa rhoa na Wb rhob nb (N.to_nat sf) cEc (U16 P0)
-                (N.to_nat inc) lb K0 Ke W0 r0 (Z.to_nat (gz + U16 P0)) g (rh :: rz0) X0 Xs HK HW0 Ha Hb Hra Cert
-                ltac:((clear - Hr'lo P gz r'; lia)) ltac:(unfold g; (clear - HU0 Hr'lo P gz r'; lia)) HX0
-                ltac:(unfold gz in *; (clear - HU0 Hr'lo P Pb gz r'; lia)) EXs ltac:(rewrite N2Nat.id; exact Hsf)) as X.
-  cbv zeta in X. rewrite N2Nat.id in X.
-  assert (Eg : Z.of_nat g = gz) by (unfold g; apply Z2Nat.id; exact Hgz). rewrite Eg in X.
-  fold r' in X. unfold hideP in Hcap. rewrite <- Er in Hcap.
-  specialize (X HI HL1 Er Hr'lo Hcap).
-  fold n0 in X. fold Gs in X. fold rz' in X.
-  destruct (crossSt P sf (N.of_nat n0) (N.of_nat g) Gs) as [[[Bs s'] n'] Ge].
-  exact X.
+  pose proof (gaps_ge2 P rz Xs ltac:(unfold P; lia) HL Hrng EXs) as HXs.
+  set (G2 := Z.to_nat (gz + U16 P0)).
+  apply (e13_turn Pb Wa rhoa na Wb rhob nb (S P) (N.to_nat sf) cEc (U16 P0) (N.to_nat inc)
+           lb K0 (Ke ++ btoks (rev (X0 :: Xs))) W0 r0 G2 (Z.to_nat gz)); try assumption.
+  - apply Forall_app. split; [exact HK|]. apply btoks_ge2. apply Forall_rev. constructor; assumption.
+  - unfold G2. lia.
+  - unfold G2. lia.
+  - rewrite e13_trail by (try assumption; constructor; assumption).
+    rewrite EXs. replace (N.to_nat (X0 - 2)) with
+      (4 + (usedF (FE Pb tE) rhoa rhoa + cOv Pb + (cEc + G2)))%nat by (unfold G2, gz in *; lia).
+    reflexivity.
 Qed.
 End Reservoir.
 End lin3e18_cycle.

@@ -9,7 +9,7 @@ Unset Lia Cache. Unset Nia Cache.
 Local Open Scope Z_scope.
 
 Module lin3e108_end.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3d25_comp lin3d27_death lin3d44_partial lin3s7_blk lin3e9_unit lin3e9_inv lin3e12_place
+Import lin3e15_cross lin3e15_ucls lin3k_phi lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3d25_comp lin3d27_death lin3d44_partial lin3s7_blk lin3e9_unit lin3e9_inv lin3e12_place
  lin3e24_end lin3e24_law lin3e24_coord lin3d18_frame lin3r20_round lin3r20_jumpc lin3e35_kap lin3e35_cst Znumtheory.
 Local Open Scope Z_scope.
 Definition UKg (n : nat) : Z := Uout n + Kd n.
@@ -39,50 +39,59 @@ Proof.
   replace (Z.of_nat (S (K + j))) with (Z.of_nat (S K) + Z.of_nat j) in E by lia. rewrite Z.pow_add_r in E by lia.
   exists (q + 4 ^ Z.of_nat j). lia.
 Qed.
-Lemma Wok_down P K h c c' : Wok P h c = true -> (h <= K)%nat -> (K <= P)%nat -> c' mod 4 = 1 ->
-  (AP K - (c' - 1)) mod mZ h = (AP P - (c - 1)) mod mZ h -> Wok K h c' = true.
+Lemma WokG_down cl P K h c c' : WokG (AP P) cl P h c = true -> (h <= K)%nat -> (K <= P)%nat -> c' mod 4 = Z.of_N (ub cl) ->
+  (AP K + uD cl - (c' - c' mod 4)) mod mZ h = (AP P + uD cl - (c - c mod 4)) mod mZ h -> WokG (AP K) cl K h c' = true.
 Proof.
-  unfold Wok. cbv zeta. intros H HhK HKP Hc' E.
-  apply andb_prop in H as [H H3]. apply andb_prop in H as [H H2]. apply andb_prop in H as [H H1]. apply andb_prop in H as [H H0].
-  apply Z.eqb_eq in H1. rewrite Hc'. rewrite H1 in H2, H3. rewrite E.
-  rewrite H, H2. rewrite (proj2 (Nat.leb_le h K) HhK). cbn [andb]. change (1 =? 1) with true. cbn [andb].
-  set (om := lowW (Z.to_N ((AP P - (c - 1)) mod mZ h)) h) in *.
-  destruct (lastP om); try discriminate;
-    (destruct (okS om) as [[l1 s1]|]; [|discriminate]);
-    (destruct (okS (removelast om ++ _)) as [[l2 s2]|]; [|discriminate]);
-    apply andb_prop in H3; destruct H3 as [A B]; apply N.leb_le in A, B;
-    apply andb_true_intro; split; apply N.leb_le; (clear - A HKP B;lia).
+  unfold WokG. cbv zeta. intros H HhK HKP Hc' E. rewrite E.
+  set (Ym := Z.to_N ((AP P + uD cl - (c - c mod 4)) mod mZ h)) in *. set (om := lowW Ym h) in *.
+  set (k := (h - length (uvi cl))%nat) in *.
+  apply andb_prop in H as [H H5]. apply andb_prop in H as [H H4]. apply andb_prop in H as [H H3]. apply andb_prop in H as [H1 H2].
+  rewrite H3, H4, (proj2 (Nat.leb_le h K) HhK), (proj2 (Z.eqb_eq _ _) Hc'). cbn [andb].
+  destruct (okGS (firstn k om ++ uvi cl)) as [[l1 s1]|]; [|discriminate].
+  destruct (okGS (firstn k om ++ uvo cl)) as [[l2 s2]|]; [|discriminate].
+  apply andb_prop in H5 as [A B]. apply N.leb_le in A, B. apply andb_true_intro. split; apply N.leb_le; (first [clear - A HKP B;lia | clear - A E HKP; lia | clear - B E HKP; lia | lia]).
 Qed.
-Theorem land_down P K h c (rho : Z) : (1 <= K)%nat -> Wok P h c = true -> (h <= K)%nat -> (K <= P)%nat ->
-  rho mod mZ h = c -> RangeZ K (rho - UKg P + UKg K) -> LandP K (Z.to_N (rho - UKg P + UKg K)).
+Lemma land_word_down cl P K h c (rho : Z) : (1 <= K)%nat -> WokG (AP P) cl P h c = true -> (h <= K)%nat -> (K <= P)%nat ->
+  rho mod mZ h = c -> RangeZG cl K (rho - UKg P + UKg K) ->
+  let r:=Z.to_N (rho - UKg P + UKg K) in let y:=Z.to_N (Y1 K r + uD cl) in
+  LandW cl K r (firstn (K-length (uvi cl)) (lowW y K)) (4^N.of_nat (S K) <=? y)%N.
 Proof.
   intros HK HW HhK HKP Hres HR.
   set (rK := rho - UKg P + UKg K) in *.
   assert (HrK : 0 <= rK) by (destruct HR as [Hlo _]; lia).
-  assert (Hc4 : c mod 4 = 1).
-  { unfold Wok in HW. cbv zeta in HW. apply andb_prop in HW as [HW _]. apply andb_prop in HW as [HW _].
+  assert (Hc4 : c mod 4 = Z.of_N (ub cl)).
+  { unfold WokG in HW. cbv zeta in HW. apply andb_prop in HW as [HW _]. apply andb_prop in HW as [HW _]. apply andb_prop in HW as [HW _].
     apply andb_prop in HW as [_ HW]. apply Z.eqb_eq in HW. exact HW. }
+  pose proof (mZ_pos h) as Hm.
   destruct (Uout_mod4 P) as [u1 E1]. destruct (Kd_mod4 P) as [k1 F1]. destruct (Uout_mod4 K) as [u2 E2]. destruct (Kd_mod4 K) as [k2 F2].
-  assert (Hr4 : rK mod 4 = 1).
+  assert (Hr4 : rK mod 4 = Z.of_N (ub cl)).
   { unfold rK, UKg. rewrite E1, F1, E2, F2. replace (rho - (4 * u1 + 4 * k1) + (4 * u2 + 4 * k2)) with (rho + (u2 + k2 - u1 - k1) * 4) by lia.
     rewrite Z.mod_add by lia. rewrite <- (mod_mZ_4 h), Hres. exact Hc4. }
-  apply (Wok_land K h (rK mod mZ h) (Z.to_N rK)).
-  - apply (Wok_down P K h c (rK mod mZ h) HW HhK HKP).
+  apply (WokG_word cl K h (rK mod mZ h) (Z.to_N rK)).
+  - apply (WokG_down cl P K h c (rK mod mZ h) HW HhK HKP).
     + rewrite mod_mZ_4. exact Hr4.
     + assert (HPK : (1 <= P)%nat) by lia.
       pose proof (AP_UKg K HK) as A1. pose proof (AP_UKg P HPK) as A2.
-      destruct (LpN_diff K (P - K)) as [q Eq]. replace (K + (P - K))%nat with P in Eq by (clear - HKP;lia).
+      destruct (LpN_diff K (P - K)) as [q Eq]. replace (K + (P - K))%nat with P in Eq by (clear - HK HKP Hm;lia).
       assert (Ed : exists q', 4 ^ Z.of_nat (S K) = q' * mZ h).
-      { exists (4 ^ Z.of_nat (K - h)). unfold mZ. rewrite <- Z.pow_add_r by lia. f_equal. lia. }
+      { exists (4 ^ Z.of_nat (K - h)). unfold mZ. rewrite <- Z.pow_add_r by (clear - HK Hm;lia). f_equal. lia. }
       destruct Ed as [q' Eq'].
-      assert (X : forall a b, (a - (b mod mZ h - 1)) mod mZ h = (a - (b - 1)) mod mZ h).
+      rewrite mod_mZ_4, Hr4, Hc4.
+      assert (X : forall a b, (a - (b mod mZ h - Z.of_N (ub cl))) mod mZ h = (a - (b - Z.of_N (ub cl))) mod mZ h).
       { intros a b. rewrite (Z.mod_eq b (mZ h)) by lia.
-        replace (a - (b - mZ h * (b / mZ h) - 1)) with (a - (b - 1) + (b / mZ h) * mZ h) by lia. apply Z.mod_add. lia. }
+        replace (a - (b - mZ h * (b / mZ h) - Z.of_N (ub cl))) with (a - (b - Z.of_N (ub cl)) + (b / mZ h) * mZ h) by lia. apply Z.mod_add. lia. }
       rewrite X, <- Hres, X.
-      replace (AP K - (rK - 1)) with (AP P - (rho - 1) + (2 * q * q') * mZ h) by (unfold rK; lia).
+      replace (AP K + uD cl - (rK - Z.of_N (ub cl))) with (AP P + uD cl - (rho - Z.of_N (ub cl)) + (2 * q * q') * mZ h) by (unfold rK; lia).
       apply Z.mod_add. lia.
   - rewrite Z2N.id by exact HrK. reflexivity.
   - rewrite Z2N.id by exact HrK. exact HR.
+Qed.
+Theorem land_down P K h c (rho : Z) : (1 <= K)%nat -> Wok P h c = true -> (h <= K)%nat -> (K <= P)%nat ->
+  rho mod mZ h = c -> RangeZ K (rho - UKg P + UKg K) -> LandP K (Z.to_N (rho - UKg P + UKg K)).
+Proof.
+  intros HK HW L T E R.
+  pose proof (land_word_down (uc110 pD) P K h c rho HK HW L T E (first_range _ _ R)) as A.
+  cbv zeta in A. change (uD (uc110 pD)) with 0 in A. rewrite Z.add_0_r in A. exact A.
 Qed.
 Lemma UO_fresh Q : UO Q t1 (N.to_nat (freshN Q)) = Uout Q.
 Proof. unfold freshN, Uout, fresh. rewrite Nat2N.id. reflexivity. Qed.
@@ -187,7 +196,7 @@ Module lin3xv8_fall.
    One contact (F_step): the climber falls j levels, leaves the marker 3 d - 10 there, pays 4 d - 12 out of the next gap H, and stands again as a fresh climber with deficit 4 d - 12 - H.  d <= 0 (F_stop): it frees the dead train of L markers and stops.
    Any number of contacts; no level, no base definition. *)
 Import lin3t_round lin3m1_shed lin3k_phi lin3b1_jump lin3b2_rle lin3d25_comp lin3d27_death lin3d44_partial lin3e9_unit lin3e9_inv lin3e12_place lin3e12_ret
- lin3e24_end lin3e24_law Znumtheory lin3e20_zone lin3e26_step lin3e108_end lin3e24_coord lin3e24_law_p1.
+ lin3e24_end lin3e24_law Znumtheory lin3e20_zone lin3e26_step lin3e108_end lin3e24_coord lin3e24_law_p1 lin3d25_train.
 Local Open Scope Z_scope.
 Inductive Fall : nat -> Z -> list N -> list N -> nat -> N -> list N -> Prop :=
 | F_stop L d g Hr : (1 <= L)%nat -> d <= 0 -> Z.of_N g = - d -> Fall L d Hr [] L g Hr
@@ -195,32 +204,30 @@ Inductive Fall : nat -> Z -> list N -> list N -> nat -> N -> list N -> Prop :=
     4 * d - 12 - Z.of_N H <= UKg L ->
     Fall L (4 * d - 12 - Z.of_N H) Hs bs Lf g Hr ->
     Fall (L + j) d (H :: Hs) (bs ++ Z.to_N (3 * d - 10) :: frB L j) Lf g Hr.
-Lemma Kd_ev K : Z.even (Kd K) = true.
-Proof. destruct (Kd_mod4 K) as (x & E). rewrite E. apply Z.even_spec. exists (2 * x). ring. Qed.
-Lemma ev_sub K d : Z.even d = true -> Z.even (Kd K - d) = true.
-Proof. intro H. rewrite Z.even_sub, H, Kd_ev. reflexivity. Qed.
-Lemma Kd_ge8 P : 8 <= Kd (S P).
+(* Express the existing tape transition in the deficit coordinate.
+   The same constant twelve fixes both the next gap and the marker. *)
+Lemma contact K d G H h :
+  (1<=K)%nat -> Kd K+lin3d16_comp.Tthr K<=d -> Z.even d=true ->
+  Z.of_N G=UKg K-d -> Z.of_N h=UKg K-(4*d-12-Z.of_N H) ->
+  Comp K G H (Z.to_N (3*d-10)) h.
 Proof.
-  induction P as [|P IH]; [cbn; lia|]. rewrite (Kd_S (S P) ltac:(lia)). pose proof (Kturn_nonneg (S P) ltac:(lia)). lia.
-Qed.
-Lemma contact_step Bs P (e : Z) G H R Bs' a Rr :
-  e <= - lin3d16_comp.Tthr (S P) -> Z.even e = true -> Z.of_N G = Uout (S P) + e ->
-  let d := Kd (S P) - e in let d' := 4 * d - 12 - Z.of_N H in
-  forall h, Z.of_N h = UKg (S P) - d' ->
-  End24 (Z.to_N (3 * d - 10) :: Bs) P (freshN (S P)) 2 h R Bs' a Rr ->
-  End24 Bs P (freshN (S P)) 2 G (trailR [H] R) Bs' a Rr.
-Proof.
-  intros Hc Hev HG d d' h Hh HE. set (K := S P) in *.
-  assert (HK : (1 <= K)%nat) by (unfold K; lia).
-  assert (Hneg : e < 0) by (unfold lin3d16_comp.Tthr, lin3d14_kappa.e in Hc; lia).
-  pose proof (Kd_ge8 P) as HKd. fold K in HKd.
-  pose proof (Cdef_const K HK) as C. unfold Cdef in C.
-  assert (Em : Z.to_N (3 * d - 10) = N.of_nat (3 + Z.to_nat (mE K e))).
-  { rewrite (mE_deficit K e HK). unfold d. unfold lin3d16_comp.Tthr, lin3d14_kappa.e in Hc. lia. }
-  rewrite Em in HE.
-  apply (E_comp Bs P G H (N.of_nat (3 + Z.to_nat (mE K e))) h); [|exact HE].
-  apply (lin3e24_end_p1.comp_even K e G H h HK Hc Hev HG).
-  unfold Hblank, cA in *. change (lin3d18_comp.gterm 0) with 0. rewrite N_nat_Z, Hh. unfold d', d, UKg. lia.
+  intros HK Low Even In Out. set (e:=Kd K-d).
+  assert (Parity:Z.even e=true).
+  { destruct (Kd_mod4 K) as [a A]. apply Z.even_spec in Even as [b B].
+    apply Z.even_spec. exists (2*a-b). unfold e. lia. }
+  pose proof (window_low K HK) as W. rewrite LpN_eq in W. pose proof (lin3d18_late.Lp_ge K).
+  pose proof (Cdef_const K HK) as C.
+  unfold UKg in In,Out.
+  assert (Next:Uout K+stepm K e (N.to_nat H)=Z.of_N h).
+  { rewrite stepm_eq. unfold e. lia. }
+  split;[lia|]. intros l0 r.
+  pose proof (lin3s2_train.comp1 K l0 e (N.to_nat H) r HK ltac:(unfold e;lia) Parity
+    ltac:(unfold e;lia) ltac:(lia)) as Run.
+  rewrite Next in Run.
+  replace (Uout K+e) with (Z.of_N G) in Run by (unfold e;lia).
+  replace (3+lin3s2_train.mmem K e)%nat with (N.to_nat (Z.to_N (3*d-10))) in Run
+    by (unfold lin3s2_train.mmem,e;lia).
+  rewrite <- !N_nat_Z, !Nat2Z.id in Run. exact Run.
 Qed.
 Lemma chain_step L H R Bs' a Rr : (1 <= L)%nat -> forall j Bs d G,
   Z.of_N G = UKg (L + j) - d -> Kd L + lin3d16_comp.Tthr L <= d -> (j = 0%nat \/ d <= UKg L) -> Z.even d = true ->
@@ -230,9 +237,7 @@ Lemma chain_step L H R Bs' a Rr : (1 <= L)%nat -> forall j Bs d G,
 Proof.
   intros HL. induction j as [|j IH]; intros Bs d G HG Hlo Hhi Hev d' h Hh HE.
   - rewrite Nat.add_0_r in *. destruct L as [|P]; [lia|]. replace (S P - 1)%nat with P in * by lia. cbn [frB seq map app] in HE.
-    apply (contact_step Bs P (Kd (S P) - d) G H R Bs' a Rr ltac:(lia) (ev_sub _ _ Hev) ltac:(unfold UKg in HG; lia) h).
-    + replace (Kd (S P) - (Kd (S P) - d)) with d by ring. exact Hh.
-    + replace (Kd (S P) - (Kd (S P) - d)) with d by ring. exact HE.
+    exact (E_comp Bs P G H _ h R Bs' a Rr (contact _ _ _ _ _ HL Hlo Hev HG Hh) HE).
   - destruct Hhi as [Z0|Hhi]; [discriminate|].
     pose proof (UKg_le L HL j) as Mo.
     set (g1 := Z.to_N (UKg (L + j) - d)). assert (G1 : Z.of_N g1 = UKg (L + j) - d) by (unfold g1; lia).

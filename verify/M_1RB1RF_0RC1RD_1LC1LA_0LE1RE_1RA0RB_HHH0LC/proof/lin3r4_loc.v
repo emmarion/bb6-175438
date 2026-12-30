@@ -51,40 +51,14 @@ Proof.
   rewrite <- IH.
   destruct (pushL cs L) as [|[a n] t].
   - rewrite (Rest eq_refl). split; [exact (pushn_den b 1 [])|auto].
-  - unfold pushn. destruct (sym_eqb b a) eqn:E; [apply sym_eqb_true in E; subst a|].
+  - unfold pushn, pushAt. destruct (sym_eqb b a) eqn:E; [apply sym_eqb_true in E; subst a|].
     + split; [cbn [den]; rewrite N2Nat.inj_add; reflexivity|discriminate].
     + split; [reflexivity|discriminate].
 Qed.
 Definition lstop (c : wcfg) : bool :=
-  match c with (C, S0 :: _, S1, S0 :: _) => true | _ => false end.
+  match c with (C, S0 :: _, S1 :: S0 :: _) => true | _ => false end.
 Definition lcand (c : wcfg) : bool :=
-  match c with (B, _, S0, S1 :: _) => true | _ => false end.
-(* Remember the configuration as well as the time of the latest
-   candidate. A failed search can then return it without replaying. *)
-Fixpoint lsearch (fuel : nat) (c : wcfg) (i : nat) (best : option (wcfg * nat)) :=
-  match fuel with
-  | O => best
-  | S f =>
-    match wstep c with
-    | None => best
-    | Some d => if lstop d then Some (d, S i)
-                else lsearch f d (S i) (if lcand d then Some (d, S i) else best)
-    end
-  end.
-Lemma lsearch_sound l r start fuel :
-  let reached := fun d n => wden l r start -[tm]->> n / wden l r d in
-  let valid := fun best => match best with Some (d,n) => reached d n | None => True end in
-  forall c i best, reached c i -> valid best -> valid (lsearch fuel c i best).
-Proof.
-  intros reached valid. induction fuel as [|f IH]; intros c i best R B; cbn [lsearch]; [exact B|].
-  destruct (wstep c) as [d|] eqn:E; [|exact B].
-  assert (D:reached d (S i)).
-  { unfold reached. rewrite <- Nat.add_1_r. eapply multistep_trans; [exact R|].
-    eapply multistep_S; [exact (wstep_sound l r c d E)|apply multistep_0]. }
-  destruct (lstop d); [exact D|]. apply IH; [exact D|].
-  destruct (lcand d); [exact D|exact B].
-Qed.
-
+  match c with (B, _, S0 :: S1 :: _) => true | _ => false end.
 (* The same local motion works with bare, left-framed or doubly
    framed tapes. A nonblank frame must stay outside the window. *)
 Definition inside (bare : bool) (rest : list run) :=
@@ -94,27 +68,26 @@ Definition localMove (leftBare rightBare : bool) (c : rcfg) : option (rcfg * N) 
   let '(lw, Lr) := takeW NRW LL in
   let '(rw, Rr) := takeW NRW RR in
   if inside leftBare Lr && inside rightBare Rr then
-    match lsearch LFUEL (q, lw, s, rw) 0 None with
-    | Some ((q', lw', s', rw'), n) => Some ((q', pushL lw' Lr, s', pushL rw' Rr), N.of_nat n)
-    | None => None
+    match search lstop lcand LFUEL (q, lw, s :: rw) 0 None with
+    | Some ((q', lw', s' :: rw'), n) => Some ((q', pushL lw' Lr, s', pushL rw' Rr), N.of_nat n)
+    | _ => None
     end
   else None.
-Definition readTails l r (c : rcfg) :=
-  let '(q, LL, s, RR) := c in (q, (den LL l, s, den RR r)).
 Lemma localMove_sound a b l r c c' k :
   (a=true -> l=0inf) -> (b=true -> r=0inf) -> localMove a b c = Some (c', k) ->
-  LB (readTails l r c) (readTails l r c') k.
+  LB (denoteAt c l r) (denoteAt c' l r) k.
 Proof.
   intros A B. destruct c as [[[q LL] s] RR]. unfold localMove.
   destruct (takeW NRW LL) as [lw Lr] eqn:EL. destruct (takeW NRW RR) as [rw Rr] eqn:ER.
   destruct (inside a Lr && inside b Rr) eqn:T; [|discriminate]. apply andb_prop in T as [TL TR].
   assert (L:Lr=[] -> l=0inf) by (intros ->; apply A; exact TL).
   assert (R:Rr=[] -> r=0inf) by (intros ->; apply B; exact TR).
-  pose proof (lsearch_sound (den Lr l) (den Rr r) (q,lw,s,rw) LFUEL
-    (q,lw,s,rw) 0 None (multistep_0 _ _) I) as Run.
-  destruct (lsearch LFUEL (q,lw,s,rw) 0 None) as [[[[[q' lw'] s'] rw'] n]|]; [|discriminate].
+  set (start := (q, lw, s :: rw) : wcfg).
+  pose proof (search_sound lstop lcand (den Lr l) (den Rr r) start LFUEL
+    start 0 None (multistep_0 _ _) I) as Run.
+  destruct (search lstop lcand LFUEL start 0 None) as [[[[q' lw'] [|s' rw']] n]|]; try discriminate.
   intro H. injection H as <- <-. exists n. split; [lia|].
-  cbn [readTails]. rewrite (takeW_den _ _ _ _ _ EL L), (takeW_den _ _ _ _ _ ER R),
+  cbn [denoteAt]. rewrite (takeW_den _ _ _ _ _ EL L), (takeW_den _ _ _ _ _ ER R),
     (proj1 (pushL_den lw' _ _ L)), (proj1 (pushL_den rw' _ _ R)). exact Run.
 Qed.
 Definition chshape (c : rcfg) : bool :=

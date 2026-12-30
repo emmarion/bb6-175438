@@ -19,25 +19,19 @@ Proof.
  unfold bracket. rewrite T. unfold price,cqK,start_at.
  destruct C as [[-> ->]|[[-> ->]|[[-> ->]|[-> ->]]]];lia.
 Qed.
-Lemma seed_one c p x a :
- (1<=a)%nat -> bracket c x a ->
- known c p x a [entry c p x a].
-Proof.
- intros A B. split;[exact A|]. split;[exact B|]. split;[exists [];reflexivity|].
- intros n N. unfold entry. cbn [chkW]. replace (x+8-8) with x by lia.
- rewrite bracket_ent by exact B. unfold roomb.
- repeat rewrite andb_true_iff. repeat split;try (apply Nat.leb_le;lia);try (apply Nat.ltb_lt;lia).
- - apply orb_true_iff. left. apply Nat.ltb_lt. lia.
- - apply Z.eqb_refl.
-Qed.
+Definition initial ka y := fst (upF (cqK ka) (start_at ka y) 8 0 1).
 Theorem all_schedules ka y a k :
  (1<=a<8)%nat -> bracket (cqK ka) (start_at ka y) a ->
- let x:=start_at ka y in let p:=2*pK ka+2 in
- known (cqK ka) p (x+8*Z.of_nat k) (final_count (cqK ka) x a k)
-   (endW ka y (S k)).
+ let x:=start_at ka y in let m:=final_count (cqK ka) x a k in
+ (1<=m)%nat /\ bracket (cqK ka) (x+8*Z.of_nat k) m /\ initial ka y=a.
 Proof.
- intros A B x p. unfold endW. cbn [genR]. fold x p.
- pose proof (choose _ _ _ B 8 0 ltac:(lia)) as T.
- change (1021^Z.of_nat 0) with 1 in T. unfold start_at in T. rewrite T.
- exact (generate _ p k _ _ _ (seed_one _ _ _ _ (proj1 A) B)).
+ intros A B x. induction k as [|k IH].
+ - cbv zeta. replace (x+8*Z.of_nat 0) with x by lia.
+   split; [exact (proj1 A)|]. split; [exact B|].
+   unfold initial. pose proof (choose _ _ _ B 8 0 ltac:(lia)) as T.
+   change (1021^Z.of_nat 0) with 1 in T. rewrite T. reflexivity.
+ - destruct IH as (P & J & I). cbv zeta.
+   split; [pose proof (count_step (cqK ka) x a k); lia|]. split; [|exact I].
+   replace (x+8*Z.of_nat (S k)) with (x+8*Z.of_nat k+8) by lia.
+   exact (next_bracket _ _ _ J).
 Qed.

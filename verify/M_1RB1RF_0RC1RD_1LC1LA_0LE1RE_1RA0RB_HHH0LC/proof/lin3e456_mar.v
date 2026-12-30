@@ -3,7 +3,7 @@ From Coq Require Import Lia.
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import List Arith NArith ZArith Bool.
 From L3 Require lin3e93_sweep.
-Import lin3e116_abs lin3e140_dth lin3e196_num lin3e196_room lin3e196_train lin3e93_sweep lin3e456_cap lin3e456_land.
+Import lin3e116_abs lin3e140_dth lin3e196_num lin3e196_room lin3e196_train lin3e93_sweep lin3e456_cap.
 Import ListNotations.
 Local Open Scope nat_scope.
 Local Open Scope Z_scope.
@@ -23,17 +23,16 @@ Proof.
  ring_simplify in L. ring_simplify in U. ring_simplify in E. ring_simplify in G.
  ring_simplify in F. destruct D as [D H]. ring_simplify in H. split;ring_simplify;lia.
 Qed.
-Theorem swept_margin m b : Nat.odd m=true ->
-  4*scale m^3<=sweptI m b<=12*scale m^3.
+Theorem swept_margin m : Nat.odd m=true ->
+  4*scale m^3<=sweptI m<=12*scale m^3.
 Proof.
- intro O. pose proof (landing_sector m b O) as B.
- pose proof (gap_cap m b) as D. pose proof (train_room m b) as L.
- destruct (landing_bound m b O) as (A & _).
+ intro O. destruct (landing_bound m O) as (A & _ & _ & B).
+ pose proof (gap_cap m) as D. pose proof (train_room m) as L.
  assert (F:scale m=16*4^Z.of_nat (S (shortP m))).
  { rewrite <-scale_q. replace (Z.of_nat (S (qS m))) with (2+Z.of_nat (S (shortP m))) by (unfold qS,shortP;lia).
    rewrite Z.pow_add_r by lia. reflexivity. }
  rewrite F in A,B,D |- *. unfold sweptI.
- apply (retained_margin _ (lin3e196_num.landing m b)); [apply Z.le_trans with (4^4);[vm_compute;discriminate|apply Z.pow_le_mono_r;unfold shortP;lia]|exact B|lia|].
+ apply (retained_margin _ (lin3e196_num.landing m)); [apply Z.le_trans with (4^4);[vm_compute;discriminate|apply Z.pow_le_mono_r;unfold shortP;lia]|exact B|lia|].
  rewrite trv_closed. unfold I1of.
  rewrite (Nat2Z.inj_succ (S (shortP m))), Z.pow_succ_r by lia.
  replace 16 with (4^2) by reflexivity.

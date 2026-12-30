@@ -1,4 +1,4 @@
-(* 10 former files, each a module of its old name. *)
+(* 9 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require BB62 Helper.
@@ -110,25 +110,6 @@ Proof.
   - f_equal. lia.
 Qed.
 End lin3e30_lv2.
-
-Module lin3e28_carry.
-Import lin3t_round lin3b1_jump lin3r13_psi lin3e28_cert.
-Local Open Scope Z_scope.
-Lemma certC_intro P0 PE rhod gbc (Yz : Z) k0 j k : PE = S P0 -> (2 <= P0)%nat -> (rhod < LpN PE)%N -> (4 <= gbc)%N ->
-  psi (FE PE tE) rhod - Z.of_N gbc + (4 * Z.of_nat PE + 8) = Yz -> 0 <= Yz -> 2 * Yz <= 5 * 4 ^ Z.of_nat PE ->
-  winC PE k0 j k (Z.to_N Yz mod 4 ^ N.of_nat (S j)) = true -> certC P0 rhod gbc k0 j k = true.
-Proof.
-  intros EPE HP Hr Hg EY HY0 HY5 HW. unfold certC. cbv zeta. rewrite <- EPE, EY.
-  apply andb_true_intro; split; [apply andb_true_intro; split; [apply andb_true_intro; split; [apply andb_true_intro; split; [apply andb_true_intro; split|]|]|]|].
-  - apply Z.leb_le. exact HY0.
-  - apply Nat.leb_le. exact HP.
-  - apply N.leb_le. lia.
-  - apply N.leb_le. exact Hg.
-  - apply N.leb_le. apply N2Z.inj_le. rewrite !N2Z.inj_mul, Z2N.id by exact HY0.
-    rewrite N2Z.inj_pow, nat_N_Z. exact HY5.
-  - exact HW.
-Qed.
-End lin3e28_carry.
 
 Module lin3e32_val.
 Import lin3t_round lin3k_phi lin3b1_jump lin3r13_psi lin3r20_round lin3r20_jumpc lin3s7_blk lin3e9_unit lin3e15_psi lin3e15_cross lin3e16_turn
@@ -361,7 +342,7 @@ Definition lst : Type := (list Z * N * option N * option N)%type.
 Definition MRof (P : nat) (M : Z) : Z :=
   128 * 4 ^ Z.of_nat P * M + PEc (S P) (KR P) true - psi (FE (2 * S P + 2) tE) 0 + Z.of_nat (cOv (2 * S P + 2)).
 Section LvI.
-Variables (P h:nat) (c lam kap lo M:Z).
+Variables (P:nat) (M:Z).
 Let L6 := (6 * lin3e0_fastphi.LpF P)%N.
 Let K := KR P.
 Let UKv := lin3d25_window.UoN P + lin3s6_kd.KdC P.
@@ -377,8 +358,6 @@ Definition GI (s : lst) : Prop :=
   | Some g, None => Gx = L6 /\ (4100 <= g)%N /\ MR + 4 <= Z.of_N g
   | Some g, Some _ => Gx = L6 /\ (4100 <= g)%N
   end.
-Definition capS (r : Z) (rs : list Z) : Prop :=
-  muL lam ^ Z.of_nat (length rs) * vL lam kap r <= lam ^ Z.of_nat (length rs) * vL lam kap M.
 Definition newL (r : Z) (rs : list Z) : list Z := trR K r (map (gOut K) rs).
 End LvI.
 End lin3e34_tr.

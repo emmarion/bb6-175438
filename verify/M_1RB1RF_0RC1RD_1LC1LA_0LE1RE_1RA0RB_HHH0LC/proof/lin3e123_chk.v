@@ -20,5 +20,3 @@ Lemma bneed_Z p : (Z.of_N (bneed p) = 8 * Z.of_N (lin3e0_fastphi.LpF p) + 1 - 3 
 Proof. unfold bneed. pose proof (LpF_Z p) as E. pose proof (pow4_lin p) as L. lia. Qed.
 Lemma bneedV_Z p : 1 <= p -> (Z.of_N (bneedV p) = 8 * Z.of_N (lin3e0_fastphi.LpF (p - 1)) + 1 - 3 * Z.of_nat p)%Z.
 Proof. intro H. unfold bneedV. pose proof (LpF_Z (p - 1)) as E. pose proof (pow4_lin (p - 1)) as L. lia. Qed.
-Inductive kob := KA (ss0 : list seg) (g : N) | KB (p : nat) (g2 : N).
-Definition toS (x : kob) : sobj := match x with KA ss0 g => OA (expand ss0) g | KB p g2 => OB p g2 end.

@@ -1,8 +1,8 @@
 From L3 Require Import e17_to_e54_endl e51_to_e107_sweep e54_to_e90_res r_to_t_count.
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Lia List Arith NArith ZArith Bool.
-From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3e15_psi lin3e82_tok lin3e82_word lin3e90_dig lin3e90_inv.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3e15_psi lin3e17_any lin3e82_tok lin3e82_word lin3e88_dec lin3e90_dig lin3e90_inv lin3e90_pair
+From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3e15_psi lin3e82_word lin3e90_dig lin3e90_inv.
+Import lin3s7_blk lin3r_rules lin3r_round lin3t_round lin3k_phi lin3e15_psi lin3e17_any lin3e82_word lin3e88_dec lin3e90_dig lin3e90_inv lin3e90_pair
  lin3e90_v1 lin3e90_endd lin3e93_hd0 lin3e107_frzv.
 Import ListNotations.
 Local Open Scope nat_scope.
@@ -66,13 +66,13 @@ Lemma frz_coreN B P0 : Inv (B ++ [0]) -> potD 1 (B ++ [0]) <= P0 -> 1 <= length 
                   cfgR l (3 * j + n) (enc (2 :: rev K3)) ([S0]^^(N - 3) *> Beh r).
 Proof.
   intros HS1 HS2 LB HS3 HS4.
-  destruct (preP_core [] B 0 P0 t1 ltac:(constructor) (or_introl eq_refl) HS1 HS2) as (j & K2 & D' & _ & B1 & B2 & B3 & B4 & B6 & R1).
+  destruct (preP_core [] B 0 P0 t1 ltac:(constructor) eq_refl HS1 HS2) as (j & K2 & D' & _ & B1 & B2 & B3 & B4 & B6 & R1).
   cbn [app rev] in B6, R1. rewrite app_nil_r in B6.
   rewrite <- B2 in HS3, HS4.
   destruct K2 as [|b K3]; [cbn [length] in B3; lia|]. cbn [length] in B3.
   destruct (dn_k12 e b K3 P0 He B1 HS3 HS4 B4) as (I1 & I2 & I3).
   set (m1 := 2 * (length K3 + 1) * (P0 + 1) + 2 * length K3 * P0 + 4 * (length K3 + 5)) in *.
-  destruct (preP_core [] (rev K3 ++ [e + b; e; 0; 0]) 2 m1 t1 ltac:(constructor) (or_intror eq_refl) I1 I3) as (j3 & K4 & D3 & _ & E1 & E2 & E3 & E4 & E5 & R3).
+  destruct (preP_core [] (rev K3 ++ [e + b; e; 0; 0]) 2 m1 t1 ltac:(constructor) eq_refl I1 I3) as (j3 & K4 & D3 & _ & E1 & E2 & E3 & E4 & E5 & R3).
   cbn [app rev] in E5, R3. rewrite app_nil_r in E5.
   destruct (dn_vC K4 m1 E1 E4) as (F1 & F2 & F3).
   assert (LK4 : length K4 = length B + 3) by (rewrite E3, length_app, length_rev; cbn [length]; lia).
@@ -111,7 +111,7 @@ Proof.
   split; [unfold Eh, hv; rewrite A3, !p4S; rewrite ?p4S in A4; h01 h; h01 h'; (clear - A4 F2 S3;lia)|]. split; [lia|].
   intros l0 n r. change (regP [h] X) with (enc (2 :: ([h] ++ dg X) ++ [0])).
   eapply evstep_trans; [exact (R1 l0 n r)|].
-  replace (N - 3) with (c + (N - 3 - c)) at 1 by (clear - A3 A5 F4 HR LB M;lia). rewrite zsplit.
+  replace (N - 3) with (c + (N - 3 - c)) at 1 by (clear - A3 A5 F4 HR LB M;lia). rewrite lin3b1_jump.zeros_add.
   replace (3 * (k + j) + n) with (3 * k + (3 * j + n)) by lia. apply (R l0 (3 * j + n) _).
 Qed.
 Theorem frozen_t1_law_nilN X : 1 <= length X -> (8 * Z.of_nat e <= Ew X)%Z ->
@@ -133,7 +133,7 @@ Proof.
   split; [unfold Eh, hv; lia|]. split; [lia|].
   intros l0 n r. change (regP [] X) with (enc (2 :: dg X ++ [0])).
   eapply evstep_trans; [exact (R1 l0 n r)|].
-  replace (N - 3) with (c + (N - 3 - c)) at 1 by lia. rewrite zsplit.
+  replace (N - 3) with (c + (N - 3 - c)) at 1 by lia. rewrite lin3b1_jump.zeros_add.
   replace (3 * (k + j) + n) with (3 * k + (3 * j + n)) by (clear;lia). apply (R l0 (3 * j + n) _).
 Qed.
 End CellN.

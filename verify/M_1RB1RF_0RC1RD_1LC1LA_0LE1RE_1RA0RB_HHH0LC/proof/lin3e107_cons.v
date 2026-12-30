@@ -14,23 +14,23 @@ Lemma ntl_add {A} (y : Stream A) i j : Str_nth_tl (i + j) y = Str_nth_tl i (Str_
 Proof. symmetry. apply Str_nth_tl_plus. Qed.
 Lemma len_p1 (x : Sym) n : length ([x]^^n) = n.
 Proof. induction n as [|n IH]; [reflexivity|]. cbn [lpow]. rewrite length_app, IH. cbn [length]. lia. Qed.
-Lemma far tm k : forall c c', c -[tm]->> k / c' ->
-  exists a b, a + b = 2 * k /\ Str_nth_tl k (fst (fst (snd c))) = Str_nth_tl a (fst (fst (snd c'))) /\
-                               Str_nth_tl k (snd (snd c)) = Str_nth_tl b (snd (snd c')).
+(* A step pops one side and pushes the other. The two tapes therefore
+   have common tails after removing equal total lengths on both sides. *)
+Lemma common_tails tm c c' : c -[tm]->* c' ->
+  exists x y a b, x + y = a + b /\
+    Str_nth_tl x (fst (fst (snd c))) = Str_nth_tl a (fst (fst (snd c'))) /\
+    Str_nth_tl y (snd (snd c)) = Str_nth_tl b (snd (snd c')).
 Proof.
-  induction k as [|k IH]; intros c c' H.
-  - inversion H; subst. exists O, O. repeat split.
-  - inversion H as [|k0 c0 c1 c2 H1 H2]; subst. destruct (IH _ _ H2) as (a & b & E & EL & ER).
-    inversion H1 as [q q' s s' l r HT|q q' s s' l r HT]; subst; cbn [move_left move_right fst snd] in *.
-    + exists a, (S (S b)). split; [lia|]. split.
-      * cbn [Str_nth_tl]. exact EL.
-      * change (S (S b)) with (2 + b)%nat. rewrite (ntl_add _ (S (S O)) b), <- ER, <- ntl_add. reflexivity.
-    + exists (S (S a)), b. split; [lia|]. split.
-      * change (S (S a)) with (2 + a)%nat. rewrite (ntl_add _ (S (S O)) a), <- EL, <- ntl_add. reflexivity.
-      * cbn [Str_nth_tl]. exact ER.
+  induction 1 as [c|c c1 c' H _ (x & y & a & b & E & L & R)].
+  - exists O, O, O, O. repeat split.
+  - destruct H; cbn [move_left move_right fst snd] in *.
+    + exists (S x), y, a, (S b). split; [lia|]. split; [exact L|].
+      change (S b) with (1 + b). rewrite (ntl_add _ (S O) b), <- R, <- ntl_add. reflexivity.
+    + exists x, (S y), (S a), b. split; [lia|]. split; [|exact R].
+      change (S a) with (1 + a). rewrite (ntl_add _ (S O) a), <- L, <- ntl_add. reflexivity.
 Qed.
-Lemma evstep_multi tm c c' : c -[tm]->* c' -> exists k, c -[tm]->> k / c'.
-Proof. induction 1 as [c|c c1 c2 H1 H2 [k IH]]; [exists O; constructor|exists (S k); econstructor; eassumption]. Qed.
+(* Mark the squares. The gaps grow without bound, so equality of two
+   tails identifies the exact offset. *)
 Definition sqb (n : nat) : Sym := if Nat.sqrt n * Nat.sqrt n =? n then s1 else s0.
 CoFixpoint sq (n : nat) : Stream Sym := Cons (sqb n) (sq (S n)).
 Lemma sq_ntl i : forall n, Str_nth_tl i (sq n) = sq (n + i).
@@ -62,21 +62,35 @@ Theorem conserve tm q q' (La Lb Ra Rb : list Sym) s s' :
   (forall l r : side, (q, (La *> l, s, Ra *> r)) -[tm]->* (q', (Lb *> l, s', Rb *> r))) ->
   length La + length Ra = length Lb + length Rb.
 Proof.
-  intro H. destruct (evstep_multi _ _ _ (H (sq O) (sq O))) as [k Hk].
-  destruct (far tm k _ _ Hk) as (a & b & E & EL & ER). cbn [fst snd] in EL, ER.
+  intro H. destruct (common_tails _ _ _ (H (sq O) (sq O))) as (x & y & a & b & E & EL & ER).
+  cbn [fst snd] in EL, ER.
   apply align in EL. apply align in ER. lia.
 Qed.
-Lemma cfgR_tape l n X (A : list Sym) r :
-  cfgR l n X (A *> r) = (C, (([0; 0] ++ [1]^^n) *> l, 1, ([0] ++ flat X ++ A) *> r)).
+Lemma kc_app K J : kc (K ++ J) = kc K + kc J.
+Proof. induction K as [|x K IH]; [reflexivity|]. cbn [app kc]. rewrite IH. lia. Qed.
+Lemma stack_cells K : exists A : list Sym, length A = kc K /\ forall l, ls l K = A *> l.
 Proof.
-  unfold cfgR, CHr, base. cbn [ls]. rewrite rs_flat, !Str_app_assoc. reflexivity.
+  induction K as [|x K (A & L & E)].
+  - exists (@nil Sym). split; reflexivity.
+  - exists ([S0] ++ [S1]^^x ++ A). split.
+    + rewrite !length_app, len_p1. change Sym with sym in *. rewrite L. reflexivity.
+    + intro l. cbn [ls]. rewrite E, !Str_app_assoc. reflexivity.
+Qed.
+Theorem conserve_CHr K X (A : list Sym) K' X' (B : list Sym) :
+  (forall l r, CHr l K X (A *> r) -[tm]->* CHr l K' X' (B *> r)) ->
+  kc K' + rl X' + length B = kc K + rl X + length A.
+Proof.
+  intro H. destruct (stack_cells K) as (L & EL & S), (stack_cells K') as (L' & EL' & S').
+  assert (W : forall l r : side, (C, (L *> l, 1, ([0] ++ flat X ++ A) *> r)) -[tm]->*
+                              (C, (L' *> l, 1, ([0] ++ flat X' ++ B) *> r))).
+  { intros l r. specialize (H l r). unfold CHr in H.
+    rewrite !rs_flat, S, S' in H. rewrite !Str_app_assoc. exact H. }
+  apply conserve in W. rewrite EL, EL', !length_app, !flat_len in W. cbn [length] in W. lia.
 Qed.
 Theorem conserve_R n X (A : list Sym) n' X' (B : list Sym) :
   (forall l r, cfgR l n X (A *> r) -[tm]->* cfgR l n' X' (B *> r)) ->
   n' + rl X' + length B = n + rl X + length A.
 Proof.
-  intro H. assert (H' : forall l r : side, (C, (([0; 0] ++ [1]^^n) *> l, 1, ([0] ++ flat X ++ A) *> r)) -[tm]->*
-                                           (C, (([0; 0] ++ [1]^^n') *> l, 1, ([0] ++ flat X' ++ B) *> r))).
-  { intros l r. rewrite <- !cfgR_tape. apply H. }
-  apply conserve in H'. rewrite !length_app, !flat_len, !len_p1 in H'. cbn [length] in H'. lia.
+  intro H. pose proof (conserve_CHr [O;n] X A [O;n'] X' B H) as E.
+  cbn [kc] in E. lia.
 Qed.

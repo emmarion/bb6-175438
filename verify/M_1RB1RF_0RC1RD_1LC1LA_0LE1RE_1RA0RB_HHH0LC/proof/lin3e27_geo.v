@@ -6,8 +6,6 @@ Definition muL (lam : Z) : Z := 4 * lam - 3.
 Section Lam.
 Variable lam : Z.
 Hypothesis Hlam : 2 <= lam.
-Lemma vL_mono' kap a b : a <= b -> vL lam kap a <= vL lam kap b.
-Proof. unfold vL. intro H. assert ((lam - 1) * a <= (lam - 1) * b) by (apply Z.mul_le_mono_nonneg_l; lia). lia. Qed.
 Lemma vL_aff kap r r' : r' = lam * r + kap <-> vL lam kap r' = lam * vL lam kap r.
 Proof.
   unfold vL. split; intro H; [subst r'; ring|].

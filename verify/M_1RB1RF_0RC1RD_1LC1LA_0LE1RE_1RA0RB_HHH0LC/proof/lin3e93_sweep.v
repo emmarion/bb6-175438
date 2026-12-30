@@ -2,8 +2,8 @@ From L3 Require Import b2_to_s3_walk d25_to_s5_absorb e0_to_e0_fastphi e15_to_e1
 From BusyCoq Require BB62 Helper.
 From Coq Require Import Lia.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3k_phi lin3b1_jump lin3e15_psi lin3e82_tok lin3e82_word lin3e86_obj.
-Import lin3t_round lin3k_phi lin3b1_jump lin3c3_marker lin3d28_dd lin3e50_btrain lin3e15_psi lin3e17_val lin3e17_any lin3e82_tok lin3e82_word lin3e86_obj
+From L3 Require lin3k_phi lin3b1_jump lin3e15_psi lin3e82_word lin3e86_obj.
+Import lin3s7_blk lin3t_round lin3k_phi lin3b1_jump lin3c3_marker lin3d28_dd lin3e50_btrain lin3e15_psi lin3e17_val lin3e17_any lin3e82_word lin3e86_obj
  lin3e86_ogo lin3e88_pure lin3e51_wake lin3e51_wakef lin3e51_sweepv lin3e90_v1 lin3e90_endd lin3e90_res lin3e93_frz.
 From Coq Require Import List Arith NArith ZArith Bool.
 Import ListNotations.
@@ -97,8 +97,8 @@ Proof. intro H. injection H as H. exact H. Qed.
 Lemma pure_mk k Hd X g x l n r : inOK (isV k) (kT k) X -> pureC (isV k) (kT k) g = Some x ->
   cfgK k Hd X l n ([S0]^^g *> mk6 *> r) = cfgK k Hd (X ++ [x]) l n r.
 Proof.
-  intros HI HP. pose proof (mabs_run _ _ _ _ _ _ _ l n r (mabs_pure (isV k) (kT k) Hd X g x HP HI)) as RM.
-  cbn [lpow Str_app] in RM. destruct RM as [[_ E1]|[E1 _]]; [|lia]. exact E1.
+  intros HI HP. destruct (idw_pure (isV k) (kT k) Hd X g x HP HI) as (z & E & H).
+  unfold cfgK. rewrite (mark_ident _ _ _ _ _ l n r E), H. reflexivity.
 Qed.
 Lemma pure_end Hd X g o S vo l n r : pureO o g = Some (S, vo) ->
   cfgR l n (regP Hd X) (tc tE *> [S0]^^g *> ocells o *> r) = cfgR l n (rin vo Hd (X ++ S)) (tc (tin vo t1 (X ++ S)) *> r).
@@ -106,8 +106,6 @@ Proof.
   intro HP. destruct (oid_pure Hd X g o S vo HP) as (Zr & T' & EO & ER & ET & HS).
   rewrite (lin3e86_ogo.oid_ident (regP Hd X) g o Zr T' l n r EO), ER, ET. reflexivity.
 Qed.
-Lemma len_ne (Z X : list ps) j : length Z = j + length X -> X <> [] -> Z <> [].
-Proof. intros LZ HX E. subst Z. destruct X; [congruence|cbn [length] in LZ; lia]. Qed.
 Fixpoint vtrain (s : sst) (hs : list N) : option sst :=
   match hs with [] => Some s | h :: t => match vmk s h with Some s1 => vtrain s1 t | None => None end end.
 Definition endc (o : bool) : list Sym := if o then Dd else Db.
@@ -153,35 +151,11 @@ Lemma Eh_app3 Hd X x y z : (Eh Hd (X ++ [x; y; z]) = 64 * Eh Hd X + 64 * edg x +
 Proof. replace (X ++ [x; y; z]) with ((X ++ [x; y]) ++ [z]) by (rewrite <- app_assoc; reflexivity). rewrite Eh_snoc, Eh_app2. lia. Qed.
 Lemma app_ne (X S : list ps) : X <> [] -> X ++ S <> [].
 Proof. intros H E. apply app_eq_nil in E. tauto. Qed.
-Lemma dts_dtsN p : map N.to_nat (dtsN p) = dts p.
-Proof. induction p as [|p IH]; [reflexivity|]. cbn [dtsN dts map]. rewrite IH, lin3e0_fastphi.LpF_eq, LpN_eq. f_equal. lia. Qed.
-Definition vfrz (s : sst) (p : nat) (g2 : N) : option sst :=
-  let '(k, Hd, q, Iv) := s in
-  let L := lval Hd q Iv in let qz := Z.of_nat q in let bz := Z.of_nat (bres Iv) in let room := Z.of_N (6 * LpN p) in
-  match k with
-  | KE => if (bchk p g2 && Nat.odd (bres Iv))%bool then
-            match Hd with
-            | [hd] => if ((Z.of_nat hd <=? 1) && (4 * (bz - 1) <=? L)
-                          && (2 * L + 4 * (mfZ (Z.of_nat q) + 1) + 12 * qz + 14 <=? 8 * p4 q * (Z.of_nat hd + 1))
-                          && (4 * (mfZ (Z.of_nat q) + 1) + 12 * qz + 12 <=? room))%Z
-                      then Some (KE, [], S q, -2 * Iv - 4 + 8 * p4 q - room)%Z else None
-            | _ => let F := (-2 * Iv - 4 + 4 * p4 q)%Z in let cb := (4 * (mfZ (Z.of_nat q) + 1) + 32 * qz + 8)%Z in
-                   if ((1 <=? qz) && (4 * (bz - 1) <=? L) && (2 * L + 4 * (mfZ (Z.of_nat q) + 1) + 32 * qz + 10 <=? 8 * p4 q) && (cb <=? room))%Z
-                   then (if (0 <=? F - cb)%Z then Some (KE, [0%nat], q, F - room)%Z
-                         else if (F <? -5 * qz)%Z then Some (KE, [1%nat], q, F - room)%Z else None)
-                   else None
-            end
-          else None
-  | _ => None
-  end.
+Definition dts_dtsN := lin3e51_wakef.dts_dtsN.
 Definition vobj (s : sst) (o : sobj) : option sst :=
   match o with
   | OA gs g => match vtrain s gs with Some s1 => vend s1 true g | None => None end
   | OT hs g => match vtrain s hs with Some s1 => vend s1 false g | None => None end
-  | OB p g2 => match vfrz s p g2 with
-               | Some s1 => match vtrain s1 (dtsN p) with Some s2 => vend s2 false (g2 - bneed p) | None => None end
-               | None => None
-               end
   end.
 Lemma vtrain_app a : forall s b, vtrain s (a ++ b) = match vtrain s a with Some s1 => vtrain s1 b | None => None end.
 Proof. induction a as [|h a IH]; intros s b; [reflexivity|]. cbn [app vtrain]. destruct (vmk s h); [apply IH|reflexivity]. Qed.

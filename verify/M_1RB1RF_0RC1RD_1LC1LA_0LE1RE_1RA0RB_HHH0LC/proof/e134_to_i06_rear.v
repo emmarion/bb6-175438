@@ -1,55 +1,14 @@
-(* 10 former files, each a module of its old name. *)
+(* 9 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From Coq Require Znumtheory Zpow_facts.
 From L3 Require Import e0_to_e0_fastphi e107_to_e472_return e108_to_xv8_fall e111_conv_to_int e15_to_e17_bval e17_to_e54_endl e35_to_e702_origin
  e37_to_e127_toti e51_to_e107_sweep e83_to_e105_model e89_to_e493_accept e89_to_e701_range e94_to_e134_era e9_to_e16_pi.
-From L3 Require lin3e108_l1s lin3e134_pat.
+From L3 Require Import e131_to_f79_base e93_to_e191_boundary.
+From L3 Require lin3e108_l1s lin3e134_pat lin3e131_frzt1 lin3e131_tgw.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 Local Open Scope Z_scope.
-
-Module lin3e707_guard.
-Import lin3e105_skel lin3e111_marg lin3e123_tg lin3e93_sweep.
-Definition cushion k : Z := if isV k then 2048 else 256.
-Definition safeFold X k h q b s :=
- fits s (k,h,q,b) /\ exists m, Mg s m /\ zl s + cushion k*X <= 8*m.
-Lemma safe_start X q b s :
- fitsT s ((K1,0%nat,q,b),1000000000) -> p4 q=256*X -> 0<=X ->
- safeFold X K1 0 q b s.
-Proof.
- intros (F & m & H & D) E P. split;[exact F|]. exists m. split;[exact H|].
- rewrite (zl_fits _ _ F) in D |- *. unfold UU in D. change (2^32) with 4294967296 in D.
- change (1000000000*(2*p4 q)<=4294967296*m) in D.
- change (2*p4 q+256*X<=8*m). lia.
-Qed.
-Lemma safe_bound X k h q b s :
- 64<=X -> (64<=q)%nat -> safeFold X k h q b s ->
- exists m,Mg s m /\ BQ q<=m /\ zl s + cushion k*X <= 8*m.
-Proof.
- intros A Q (F & m & M & B). exists m. split;[exact M|]. split;[|exact B].
- rewrite (zl_fits _ _ F) in B.
- pose proof (zlK_ge (k,h,q,b)) as R. cbn [qK] in R.
- pose proof (BQ_UU q Q) as V. unfold UU in V. change (2^32) with 4294967296 in V.
- pose proof (BQ_nn q). unfold cushion in B. destruct (isV k);lia.
-Qed.
-Theorem safe_marker X k h q b s g :
- 64<=X -> (64<=q)%nat -> k<>KV -> safeFold X k h q b s ->
- mkGc k b q<=Z.of_N g -> Z.of_N g<=64*X ->
- exists d,vmk s g=Some d /\ safeFold X k h (S q) (rN g) d.
-Proof.
- intros A Q K F L U.
- destruct (safe_bound _ _ _ _ _ _ A Q F) as (m & M & B & C).
- destruct F as (F & _). destruct s as [[[j Hd] p] I].
- pose proof F as (-> & _ & -> & R).
- destruct (vmk_mgR k Hd q I g m ltac:(lia) M B
-    (Z.le_trans _ _ _ (mkGc_ok k b _ q R) L)) as (d & E & H & D).
- exists d. split;[exact E|]. split.
- - eapply vmk_sk;[exact E|exact F|]. destruct k;[reflexivity|reflexivity|contradiction].
- - eexists. split;[exact H|].
-   unfold mkR,mkM,cushion in *. destruct k;[| |contradiction];cbn [isV] in *;lia.
-Qed.
-End lin3e707_guard.
 
 Module lin3xs6_rel.
 Import lin3e105_skel lin3e111_marg lin3e123_tg lin3e93_sweep lin3e35_kap lin3e82_word.
@@ -188,15 +147,19 @@ Proof. intro H. exists a. split;[reflexivity|exact H]. Qed.
 End lin3xs6_rel.
 
 Module lin3e714_reserve.
-Import lin3e105_skel lin3e111_marg lin3e707_guard lin3e93_sweep.
+Import lin3e105_skel lin3e111_marg lin3e123_tg lin3e93_sweep.
 Notation keep := lin3xs6_rel.keep.
 Definition margin r X k h q b s := lin3xs6_rel.marginF r X k h q b s.
-Theorem margin_start X k h q b s :
- safeFold X k h q b s -> margin 8 X k h q b s.
+(* The very first fold already has the reserve used by its route. *)
+Lemma fold_start X q b s :
+ fitsT s ((K1,0%nat,q,b),1000000000) -> p4 q=256*X -> 0<=X ->
+ margin 8 X K1 0 q b s.
 Proof.
- intros (F & m & H & A). apply lin3xs6_rel.marginF_low;[lia|].
+ intros (F & m & H & D) E P. apply lin3xs6_rel.marginF_low;[lia|].
  split;[exact F|]. exists m. split;[exact H|].
- unfold cushion,keep in *. destruct (isV k);lia.
+ rewrite (zl_fits _ _ F) in D |- *. unfold UU in D. change (2^32) with 4294967296 in D.
+ change (1000000000*(2*p4 q)<=4294967296*m) in D.
+ change (2*p4 q<=8*(m-32*X)). lia.
 Qed.
 Lemma lift_reserve r X Y k h q b s :
  1<=r -> 0<=X -> 0<=Y ->
@@ -213,65 +176,78 @@ Proof.
  destruct F as (F & _). destruct s as [[[j Hd] v] I]. pose proof F as (-> & L & -> & H).
  exists Hd,I,m. repeat (split;[first [reflexivity|assumption]|]). exact D.
 Qed.
-Ltac shut H := eexists;split;[exact H|];unfold keep,endM,endR,frzM,frzroom,mkM,mkR in *;cbn [isV] in *;lin3xs6_rel.resc.
+Ltac shut H := eexists;split;[exact H|];unfold keep,endM,endR,mkM,mkR in *;cbn [isV] in *;lin3xs6_rel.resc.
 End lin3e714_reserve.
 
 Module lin3e134_end.
 Import lin3e35_kap lin3e9_unit lin3e83_law lin3e35_wok lin3e92_crossz Znumtheory Zpow_facts lin3e17_law lin3e37_lean lin3e92_inv lin3e108_l1s
  lin3e108_l1b lin3e134_tok lin3e134_era lin3e134_pat.
 Local Open Scope Z_scope.
-Definition oeq (o o' : option nat) : bool :=
-  match o, o' with None, None => true | Some a, Some b => Nat.eqb a b | _, _ => false end.
-Lemma oeq_ok o o' : oeq o o' = true -> o = o'.
-Proof. destruct o, o'; cbn; intro H; try discriminate; [apply Nat.eqb_eq in H; subst|]; reflexivity. Qed.
-Fixpoint chkS (c PKz x : Z) (n : nat) (ms : list (nat * option nat)) : bool :=
-  match ms with
-  | [] => true
-  | (m, o) :: tl =>
-      let x' := x - 8 in
-      (1 <=? m)%nat && (m <? n)%nat && cB c (x' + 8 * Z.of_nat m) m && negb (cB c (x' + 8 * Z.of_nat (m + 1)) (m + 1)) &&
-      oeq o (vS c PKz (x' + 8 * Z.of_nat (m + 1)) (m + 1)) &&
-      ((S m <? n)%nat || match o with None => true | Some K => Z.of_nat K + 2 <=? PKz end) &&
-      chkS c PKz x' (m + 1) tl
-  end.
 Section H.
 Variable ka : nat.
 Hypothesis Hk : (3 <= ka)%nat.
 Notation A := (2 ^ pK ka).
 Notation Y := (Yq ka).
 Notation p := (pK ka).
-Lemma head_ok i n Gx m tl : (1 <= m < n)%nat -> expOK i (n + 1) ->
-  5 * Y (i + 2) (m + 2) < A -> A <= 5 * Y (i + 2) (m + 3) ->
-  ((S m < n)%nat \/ vdT ka (i + 2) (m + 3) = None \/
-   exists K, vdT ka (i + 2) (m + 3) = Some K /\ Z.of_nat K + 2 <= 2 * p + 2 /\ (L6K ka <= Gx)%N) ->
-  trlOK ka (i + 2) (m + 1) (L6K ka) tl -> trlOK ka i n Gx ((m, vdT ka (i + 2) (m + 3)) :: tl).
+(* An entry consists of the two consecutive prices bracketing the
+   crossing, its full or lean head, and a valid tail. Its room in the
+   receiving register can be checked separately. *)
+Definition head_info i m o ms : Prop :=
+  let t := tokJ ka (i + 2) (m + 3) in
+  (1 <= m)%nat /\ t < capK ka <= tokJ ka (i + 2) (m + 2) /\ trlOK ka (i + 2) (m + 1) (L6K ka) ms /\
+  (o = None /\ t <= 14 \/
+   exists K, o = Some K /\ (1 <= K < PK ka)%nat /\ (lin3e35_wok.hK ka <= K)%nat /\ 2 * 4 ^ Z.of_nat (S K) + 27 <= t <= 3 * (lin3e108_end.UKg K - Z.of_N (RloN K)) + 14).
+Lemma read_head i m o ms : (1 <= m)%nat -> expOK i (m+2) ->
+  5 * Y (i+2) (m+2) < A -> A <= 5 * Y (i+2) (m+3) ->
+  o = vdT ka (i+2) (m+3) -> trlOK ka (i+2) (m+1) (L6K ka) ms ->
+  head_info i m o ms.
 Proof.
-  intros B1 He B2 B3 HR Htl.
-  pose proof He as He'. unfold expOK in He'.
+  intros H1 He B2 B3 EV Htl. unfold head_info. cbv zeta.
+  set (t := tokJ ka (i+2) (m+3)).
+  unfold expOK in He.
   assert (X2 : 0 <= expZ (i + 2) (m + 2)) by (unfold expZ; lia).
   assert (X3 : 0 <= expZ (i + 2) (m + 3)) by (unfold expZ; lia).
   pose proof (proj2 (cross_Y ka Hk (i + 2) (m + 2) ltac:(lia) X2) B2) as Hcap.
-  unfold vdT, fullB in *. destruct (Z.leb_spec (4 * A) (15 * Y (i + 2) (m + 3))) as [F|NF].
-  - cbn [trlOK]. split; [lia|]. split; [exact Hcap|]. split; [|exact Htl].
-    apply (full_Y ka Hk (i + 2) (m + 3) ltac:(lia) X3). exact F.
-  - destruct (lean_Y ka Hk (i + 2) (m + 3) ltac:(lia) X3 B3 NF) as (W1 & W2 & K1 & K2).
-    set (K := Klean ka (i + 2) (m + 3)) in *. cbn [trlOK].
+  assert (Hlt : t < capK ka) by (pose proof (proj1 (cross_Y ka Hk (i + 2) (m + 3) ltac:(lia) X3)) as Q; fold t in Q; lia).
+  split; [exact H1|]. split; [exact (conj Hlt Hcap)|]. split; [exact Htl|]. rewrite EV.
+  unfold vdT, fullB. destruct (Z.leb_spec (4 * A) (15 * Y (i + 2) (m + 3))) as [F|NF].
+  - left. split; [reflexivity|]. apply (full_Y ka Hk (i + 2) (m + 3) ltac:(lia) X3). exact F.
+  - right. destruct (lean_Y ka Hk (i + 2) (m + 3) ltac:(clear - H1;lia) X3 B3 NF) as (W1 & W2 & K1 & K2).
+    set (K := Klean ka (i + 2) (m + 3)) in *. exists K. fold t in W1, W2.
     pose proof (p_big ka Hk) as Hp. pose proof (pK_big ka ltac:(lia)) as Hpk.
-    assert (HK1 : (1 <= K)%nat) by lia.
-    pose proof (UKg_lo K HK1) as HU.
-    split; [lia|]. split; [lia|]. split; [unfold hK; destruct (Nat.odd ka); lia|]. split; [unfold PK, pK in *; lia|].
-    split; [exact Hcap|]. split; [exact W1|]. split; [unfold RloN; clear - W2 HU; lia|]. split; [|exact Htl].
+    assert (HK1 : (1 <= K)%nat) by (clear - H1 Hp K K1 K2;lia). pose proof (UKg_lo K HK1) as HU.
+    split; [reflexivity|]. split; [split; [exact HK1|unfold PK, pK in *; lia]|].
+    split; [unfold lin3e35_wok.hK; destruct (Nat.odd ka); (clear - H1 HK1 Hp Hpk K K1;lia)|]. split; [exact W1|unfold RloN; clear - W2 HU; lia].
+Qed.
+Lemma head_ok i n Gx m o tl :
+  head_info i m o tl -> (m < n)%nat -> expOK i (n+1) -> (L6K ka <= Gx)%N ->
+  ((S m < n)%nat \/ match o with
+    | None => True
+    | Some K => Z.of_nat K + 2 <= 2*p+2 \/
+                4*((tokJ ka (i+2) (m+3)-14)/3)+12 <= Z.of_N Gx
+    end) ->
+  trlOK ka i n Gx ((m,o)::tl).
+Proof.
+  intros (Hm & (Low & Hcap) & Htl & [(-> & F)|(K & -> & (HK1 & HK) & Hh & W1 & W2)]) B He HG HR.
+  - cbn [trlOK]. split; [lia|]. split; [exact Hcap|]. split; [exact F|exact Htl].
+  - cbn [trlOK]. split; [lia|]. split; [lia|]. split; [exact Hh|]. split; [lia|].
+    split; [exact Hcap|]. split; [exact W1|]. split; [exact W2|]. split; [|exact Htl].
+    assert (B1 : (1 <= m < n)%nat) by lia. pose proof He as He'. unfold expOK in He'.
+    assert (X3 : 0 <= expZ (i+2) (m+3)) by (unfold expZ; lia).
+    assert (B3 : A <= 5 * Y (i+2) (m+3)).
+    { pose proof (proj2 (cross_Y ka Hk (i+2) (m+3) ltac:(lia) X3)). lia. }
     assert (Hd0 : 0 <= (tokJ ka (i + 2) (m + 3) - 14) / 3) by (apply Z.div_pos; lia).
     destruct (Nat.ltb_spec (S m) n) as [Hlt|Hge].
     + destruct (lean_tok ka Hk i n m Gx ltac:(lia) Hlt He) as [E1 E2]. rewrite E1.
-      assert (X4 : 0 <= expZ (i + 2) (m + 4)) by (unfold expZ; (clear - B1 HK1 He' Hlt Hp K; lia)).
-      pose proof (Yq_j1 ka Hk (i + 2) (m + 3) ltac:(clear - B1;lia) ltac:(unfold expZ in *; (clear - B1 HK1 Hlt Hp K X4;lia))) as EJ. replace (S (m + 3)) with (m + 4)%nat in EJ by (clear;lia).
-      assert (F4 : tokJ ka (i + 2) (m + 4) <= 14) by (apply (full_Y ka Hk (i + 2) (m + 4) ltac:(clear - B1;lia) X4); (clear - B1 B3 EJ HK1 Hlt Hp K;lia)).
+      assert (X4 : 0 <= expZ (i + 2) (m + 4)) by (unfold expZ; (clear - B1 HK1 He' Hlt K; lia)).
+      pose proof (Yq_j1 ka Hk (i + 2) (m + 3) ltac:(clear - B1;lia) ltac:(unfold expZ in *; (clear - B1 HK1 Hlt K X4;lia))) as EJ. replace (S (m + 3)) with (m + 4)%nat in EJ by (clear;lia).
+      assert (F4 : tokJ ka (i + 2) (m + 4) <= 14) by (apply (full_Y ka Hk (i + 2) (m + 4) ltac:(clear - B1;lia) X4); (clear - B1 B3 EJ HK1 Hlt K;lia)).
       assert (0 <= (14 - tokJ ka (i + 2) (m + 4)) / 3) by (apply Z.div_pos; (clear - F4;lia)).
       rewrite Z2N.id by lia. lia.
-    + destruct HR as [HR|[HR|(K' & HR & HK2 & HG)]]; [lia|discriminate|].
-      injection HR as HR. rewrite <- HR in HK2. clear HR K'.
-      assert (En : S m = n) by (clear - B1 Hge; lia). rewrite En, lean_last by exact Hk.
+    + assert (En : S m = n) by lia.
+      rewrite En, lean_last by exact Hk.
+      destruct HR as [L|[HK2|Room]]; [lia| |exact Room].
+      rewrite (lin3e108_end.UKg_gen K HK1) in W2. unfold RloN in W2.
       pose proof (lin3e17_law.LpN_Z K) as EL. pose proof (lin3e17_law.LpN_Z (PK ka)) as ELP.
       rewrite lin3e0_fastphi.LpF_eq in HG.
       assert (EPK : Z.of_nat (S (PK ka)) = Z.of_nat (S K) + (2 * p + 2 - Z.of_nat K)) by (unfold PK, pK; lia).
@@ -282,33 +258,6 @@ Proof.
       assert (MW : 16 * w <= w * W) by (clear - M;nia).
       lia.
 Qed.
-Theorem chkS_ok : forall ms i n Gx, chkS (cqK ka) (2 * p + 2) (p + 6 - 4 * Z.of_nat i) n ms = true ->
-  expOK i (n + 1) -> (L6K ka <= Gx)%N -> trlOK ka i n Gx ms.
-Proof.
-  induction ms as [|[m o] ms IH]; intros i n Gx H He HG; [exact I|].
-  cbn [chkS] in H. cbv zeta in H.
-  apply andb_prop in H as [H H7]. apply andb_prop in H as [H H6]. apply andb_prop in H as [H H5]. apply andb_prop in H as [H H4].
-  apply andb_prop in H as [H H3]. apply andb_prop in H as [H1 H2].
-  apply Nat.leb_le in H1. apply Nat.ltb_lt in H2. apply oeq_ok in H5. apply negb_true_iff in H4.
-  pose proof He as He'. unfold expOK in He'.
-  assert (X2 : 0 <= expZ (i + 2) (m + 2)) by (unfold expZ; lia).
-  assert (X3 : 0 <= expZ (i + 2) (m + 3)) by (unfold expZ; lia).
-  assert (Ex : p + 6 - 4 * Z.of_nat i - 8 = p + 6 - 4 * Z.of_nat (i + 2)) by lia. rewrite Ex in *.
-  assert (B2 : 5 * Y (i + 2) (m + 2) < A).
-  { pose proof (crossB_s ka Hk (i + 2) (m + 2) X2) as E. unfold crossB in E.
-    replace (xiZ ka (i + 2) (m + 2)) with (p + 6 - 4 * Z.of_nat (i + 2) + 8 * Z.of_nat m) in E by (unfold xiZ; lia).
-    replace (m + 2 - 2)%nat with m in E by lia. rewrite H3 in E. apply Z.ltb_lt in E. exact E. }
-  assert (B3 : A <= 5 * Y (i + 2) (m + 3)).
-  { pose proof (crossB_s ka Hk (i + 2) (m + 3) X3) as E. unfold crossB in E.
-    replace (xiZ ka (i + 2) (m + 3)) with (p + 6 - 4 * Z.of_nat (i + 2) + 8 * Z.of_nat (m + 1)) in E by (unfold xiZ; lia).
-    replace (m + 3 - 2)%nat with (m + 1)%nat in E by lia. rewrite H4 in E. apply Z.ltb_ge in E. exact E. }
-  assert (EV : o = vdT ka (i + 2) (m + 3)).
-  { rewrite (vdT_s ka Hk (i + 2) (m + 3) X3). rewrite H5. f_equal; [unfold xiZ; lia|lia]. }
-  rewrite EV. apply head_ok; [lia|exact He|exact B2|exact B3| |].
-  - apply orb_prop in H6 as [H6|H6]; [left; apply Nat.ltb_lt in H6; exact H6|right].
-    rewrite <- EV. destruct o as [K|]; [right|left; reflexivity]. exists K. split; [reflexivity|]. split; [apply Z.leb_le in H6; exact H6|exact HG].
-  - apply (IH (i + 2)%nat (m + 1)%nat (L6K ka)); [exact H7|unfold expOK; lia|lia].
-Qed.
 End H.
 End lin3e134_end.
 
@@ -318,84 +267,18 @@ Local Open Scope Z_scope.
 Definition vSW (c PKz x W' : Z) : option nat :=
   if p2 (x + 2) <=? 22185 * c * W' then None
   else Some (Z.to_nat (PKz - (x - Elean (p2 (x + 2) - 22185 * c * W') + 1) / 2)).
-Definition entB (c PKz x' : Z) (m : nat) (o : option nat) (W : Z) : bool :=
-  (7395 * c * W <? p2 (x' + 8 * Z.of_nat m)) && negb (7395 * c * (1021 * W) <? p2 (x' + 8 * Z.of_nat (m + 1))) &&
-  oeq o (vSW c PKz (x' + 8 * Z.of_nat (m + 1)) (1021 * W)).
 Definition roomb (PKz : Z) (n m : nat) (o : option nat) : bool :=
   (S m <? n)%nat || match o with None => true | Some K => Z.of_nat K + 2 <=? PKz end.
-Fixpoint chkW (c PKz x : Z) (n : nat) (l : list (nat * option nat * Z)) : bool :=
-  match l with
-  | [] => true
-  | (m, o, W) :: tl =>
-      (1 <=? m)%nat && (m <? n)%nat && entB c PKz (x - 8) m o W && roomb PKz n m o &&
-      match tl with
-      | [] => W =? 1021 ^ Z.of_nat m
-      | (m2, _, W2) :: _ => (m2 <=? m)%nat && (W =? W2 * 1021 ^ Z.of_nat (m - m2))
-      end && chkW c PKz (x - 8) (m + 1) tl
-  end.
-Lemma entB_eq c PKz x' m o W : W = 1021 ^ Z.of_nat m ->
-  entB c PKz x' m o W = cB c (x' + 8 * Z.of_nat m) m && negb (cB c (x' + 8 * Z.of_nat (m + 1)) (m + 1)) &&
-                        oeq o (vS c PKz (x' + 8 * Z.of_nat (m + 1)) (m + 1)).
-Proof.
-  intro EW. assert (EW' : 1021 * W = 1021 ^ Z.of_nat (m + 1)).
-  { rewrite EW. replace (Z.of_nat (m + 1)) with (Z.of_nat m + 1) by lia. rewrite Z.pow_add_r by lia. ring. }
-  unfold entB, vSW, cB, vS, fB, dep. rewrite !p2_pow, EW'. rewrite EW. reflexivity.
-Qed.
-Theorem chkW_ok c PKz : forall l x n, chkW c PKz x n l = true ->
-  chkS c PKz x n (map fst l) = true /\ match l with (m, _, W) :: _ => W = 1021 ^ Z.of_nat m | [] => True end.
-Proof.
-  induction l as [|[[m o] W] tl IH]; intros x n H; [split; [reflexivity|exact I]|].
-  cbn [chkW] in H.
-  apply andb_prop in H as [H H6]. apply andb_prop in H as [H H5]. apply andb_prop in H as [H H4]. apply andb_prop in H as [H H3].
-  apply andb_prop in H as [H1 H2].
-  destruct (IH _ _ H6) as [IH1 IH2].
-  assert (EW : W = 1021 ^ Z.of_nat m).
-  { destruct tl as [|[[m2 o2] W2] tl']; [apply Z.eqb_eq in H5; exact H5|].
-    apply andb_prop in H5 as [H5a H5b]. apply Nat.leb_le in H5a. apply Z.eqb_eq in H5b. rewrite H5b, IH2, <- Z.pow_add_r by lia.
-    f_equal. lia. }
-  split; [|exact EW].
-  rewrite (entB_eq c PKz (x - 8) m o W EW) in H3.
-  apply andb_prop in H3 as [H3 H3c]. apply andb_prop in H3 as [H3a H3b].
-  cbn [map fst chkS]. cbv zeta. rewrite H1, H2, H3a, H3b, H3c. cbn [andb]. unfold roomb in H4. rewrite H4. cbn [andb]. exact IH1.
-Qed.
 Fixpoint upF (c x' : Z) (fuel a : nat) (W : Z) : nat * Z :=
   match fuel with
   | O => (a, W)
   | S f => if 7395 * c * (1021 * W) <? p2 (x' + 8 * Z.of_nat (S a)) then upF c x' f (S a) (1021 * W) else (a, W)
   end.
-Fixpoint genR (c PKz x' : Z) (k a : nat) (W : Z) (acc : list (nat * option nat * Z)) : list (nat * option nat * Z) :=
-  match k with
-  | O => acc
-  | S k' => let mW := upF c x' 8 a W in
-            genR c PKz (x' + 8) k' (fst mW) (snd mW)
-                 ((fst mW, vSW c PKz (x' + 8 * Z.of_nat (fst mW + 1)) (1021 * snd mW), snd mW) :: acc)
-  end.
-Definition endW (ka : nat) (ylast : Z) (k : nat) : list (nat * option nat * Z) :=
-  genR (cqK ka) (2 * pK ka + 2) (2 * Z.of_nat ka + ylast) k 0 1 [].
 End lin3e134_fast.
 
 Module lin3e134_inst.
 Import lin3e83_law Znumtheory Zpow_facts lin3e37_lean lin3e92_inv lin3e108_l1s lin3e134_tok lin3e134_end lin3e134_fast.
 Local Open Scope Z_scope.
-Lemma chkS_mono c PKz x n n' ms : (n <= n')%nat -> chkS c PKz x n ms = true -> chkS c PKz x n' ms = true.
-Proof.
-  intros Hn H. destruct ms as [|[m o] tl]; [reflexivity|]. cbn [chkS] in *. cbv zeta in *.
-  apply andb_prop in H as [H H7]. apply andb_prop in H as [H H6]. apply andb_prop in H as [H H5]. apply andb_prop in H as [H H4].
-  apply andb_prop in H as [H H3]. apply andb_prop in H as [H1 H2].
-  rewrite H1, H3, H4, H5, H7. apply Nat.ltb_lt in H2.
-  assert (E2 : (m <? n')%nat = true) by (apply Nat.ltb_lt; lia). rewrite E2. cbn [andb].
-  apply orb_prop in H6 as [H6|H6].
-  - apply Nat.ltb_lt in H6. assert (E6 : (S m <? n')%nat = true) by (apply Nat.ltb_lt; lia). rewrite E6. reflexivity.
-  - rewrite H6, orb_true_r. reflexivity.
-Qed.
-Lemma trl_of_chkW ka : (3 <= ka)%nat -> forall l X i n n' Gx,
-  chkW (cqK ka) (2 * pK ka + 2) X n l = true -> X = pK ka + 6 - 4 * Z.of_nat i -> (n <= n')%nat ->
-  expOK i (n' + 1) -> (L6K ka <= Gx)%N -> trlOK ka i n' Gx (map fst l).
-Proof.
-  intros Hk l X i n n' Gx Hc EX Hn He HG. subst X.
-  apply (chkS_ok ka Hk); [|exact He|exact HG].
-  apply (chkS_mono _ _ _ n n' _ Hn). exact (proj1 (chkW_ok _ _ _ _ _ Hc)).
-Qed.
 Theorem gap_m4a ka i j : (2 <= j)%nat -> 0 <= expZ i j -> (tokJ ka i j - 2) mod 4 = 1.
 Proof.
   intros Hj He. pose proof (lin3e105_model.tokJ_m12 ka i j Hj ltac:(unfold expZ in He; lia)) as H.
@@ -458,26 +341,54 @@ Proof. intros R A Q U F. rewrite (Nat.add_comm q). exact (end_any r X KE h q s f
 Lemma end_K1 r X h q s g : (1<=r)%Z -> (64<=X)%Z -> 64<=q -> (BQ q<=Z.of_N g<=64*X)%Z -> margin r X K1 h q 2 s ->
  exists a,vend s false g=Some a /\ margin r X KV h (q+3) (rN g) a.
 Proof. intros R A Q U F. rewrite (Nat.add_comm q). exact (end_any r X K1 h q s false g _ R A Q ltac:(discriminate) F U eq_refl). Qed.
-Definition rejoin_two r X h q s g (R:(1<=r)%Z) A B Q := turn_any r X h q 2 s g R A Q (or_intror B) (or_introl eq_refl).
 Definition rejoin_any r X h q s g (R:(1<=r)%Z) A B Q := turn_any r X h q 3 s g R A Q (or_intror B) (or_intror eq_refl).
 End lin3e714_step.
 
 Module lin3e734_hold.
-(* into a frozen word by the plain step *)
-Import Individual62 lin3e51_wakef lin3e51_vbf lin3e105_skel lin3e107_skel lin3e107_sweep lin3e111_marg lin3e123_tg lin3e714_reserve lin3e93_sweep.
+Import lin3e51_wakef lin3e105_skel lin3e111_marg lin3e714_reserve lin3e93_sweep
+  lin3e17_val lin3e107_cfold lin3e131_frzt1 lin3e131_tgw lin3f79_base.
 Local Open Scope nat_scope.
-Local Opaque BQ vfrzX.
-Theorem frozen_any r X k h q b p s g K' : (1<=r)%Z -> (64<=X)%Z -> 64<=q -> margin r X k h q b s -> (BQ q<=frzroom k p)%Z -> (frzroom k p+(if isV k then 0 else 40)<=(if isV k then 64 else 32)*X)%Z ->
- (if isV k then bchkV p g else bchk p g)=true -> kfrzX (k,h,q,b)=Some K' -> exists a,vfrzX s p g=Some a /\ let '(k',h',q',b'):=K' in margin r X k' h' q' b' a.
+Local Opaque BQ.
+Theorem contact_margin r X t h q b s N c :
+ (1<=r)%Z -> (64<=X)%Z -> 64<=q -> margin r X (sourceK t) h q b s ->
+ (BQ q<=Z.of_nat N)%Z ->
+ (Z.of_nat N+(if isV (sourceK t) then 0 else 40)<=(if isV (sourceK t) then 64 else 32)*X)%Z ->
+ contactResidue t b c (Z.of_nat N) ->
+ exists a, prepared t b N s a /\ margin r X (nextK t) (nextH t h) (nextQ t h q) c a.
 Proof.
- intros R A Q F L U G K. destruct (open_any _ _ _ _ _ _ _ R A (or_introl Q) F) as (Hd & I & m & -> & _ & J & Fi & M & B & D).
- destruct (vfrzX_mg k Hd q I p g m ltac:(lia) M B L G (kfrzX_law _ _ _ _ _ _ K J)) as (a & E & H & Z0). exists a. split;[exact E|].
- destruct K' as [[[k' h'] q'] b']. assert (V:isV k'=false) by (destruct k;cbn in K;repeat match type of K with (if ?c then _ else _)=_ => destruct c end;try discriminate K;injection K;intros;subst;reflexivity).
- split;[eapply vfrzX_sk;[exact E|exact Fi|exact K]|]. eexists. split;[exact H|]. unfold keep in *. rewrite V. generalize dependent (frzroom k p). intros. destruct k;unfold frzM in *;cbn [isV] in *;lin3xs6_rel.resc.
+ intros R A Q F L U C.
+ destruct (open_any _ _ _ _ _ _ _ R A (or_introl Q) F) as (Hd & I & m & -> & <- & J & _ & M & B & D).
+ exists (reaction t Hd q I (Z.of_nat N)). split.
+ - exists Hd,q,I,m. repeat (split;[first [reflexivity|lia|exact J|exact M|exact (proj1 (C I J))]|]). exact L.
+ - split.
+   + refine (reaction_fit t Hd q I b c _ ltac:(lia) C J _).
+     destruct Hd as [|d [|d' Hd]]; cbn [length Mg] in *; [lia|lia|contradiction].
+   + destruct (reaction_mg t Hd q I m (Z.of_nat N) ltac:(lia) M B ltac:(lia)) as [H Z0].
+     destruct t; cbn [nextK sourceK isV contactMargin contactScale] in *; shut H.
 Qed.
-Lemma frozen_KV r X h q p s g : (1<=r)%Z -> (64<=X)%Z -> 64<=q -> (BQ q<=frzroom KV p<=64*X)%Z -> bchkV p g=true -> margin r X KV h q 1 s ->
- exists a,vfrzX s p g=Some a /\ margin r X KE (flipH h) (if Nat.eqb h 1 then q else q-1) 5 a.
-Proof. intros R A Q [L U] G F. exact (frozen_any r X KV h q 1 p s g _ R A Q F L ltac:(change (frzroom KV p+0<=64*X)%Z;lia) G eq_refl). Qed.
+Theorem frozen_any r X t h q b p s g n :
+ let u:=train_size t p in let z:=Z.of_N (6*lin3b1_jump.LpN u) in
+ (1<=r)%Z -> (64<=X)%Z -> 64<=q -> margin r X (sourceK t) h q b s ->
+ (BQ q<=z)%Z ->
+ (z+(if isV (sourceK t) then 0 else 40)<=(if isV (sourceK t) then 64 else 32)*X)%Z ->
+ charge p u n g -> (forall d,bokP b d -> accepts t d) ->
+ exists a, frozen_contact s p u g n a /\ margin r X (nextK t) (nextH t h) (nextQ t h q) (nextB t) a.
+Proof.
+ intros u z R A Q F L U G C.
+ pose proof (ordinary_residue t b u C) as V. unfold z in *. rewrite room_Z in L,U,V.
+ destruct (contact_margin r X t h q b s _ _ R A Q F L U V) as (a & E & M).
+ exists a. exact (conj (frozen_first _ _ _ _ _ _ _ G E) M).
+Qed.
+Definition reads_word s p g a :=
+ StepOKL s (fun r=>fzB p ([S0]^^(N.to_nat g) *> r)) (length (fzBL p (N.to_nat g))) a.
+Definition Bword p g (r:side) := fzB (2*p+3) ([S0]^^(N.to_nat g) *> r).
+Definition BRead s p g a := StepOKL s (Bword p g) (length (fzBL (2*p+3) (N.to_nat g))) a.
+Lemma finish_contact s p u g n a d y :
+ frozen_contact s p u g n a ->
+ vtrain a (dtsN u)=Some d -> vend d false (g-n)=Some y -> reads_word s p g y.
+Proof.
+ intros F V E. exact (first_join _ _ _ _ _ _ _ F (fbL_okL _ _ _ _ _ V E)).
+Qed.
 End lin3e734_hold.
 
 Module lin3e478_ratio.

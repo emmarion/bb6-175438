@@ -8,11 +8,6 @@ Import ListNotations.
 Local Open Scope N_scope.
 Unset Lia Cache.
 Unset Nia Cache.
-(* the word map of the tape register in two passes over the base-4 digits of the index.
-   The letters of phi(P, rho) are the base-4 digits of T = 3 rho + 1 (lin3z04_blk).  Here T is never built: the digits of 3 q + c are read from the bits
-   of q with a carry c (cnt, bld, bldD).  Range test and the split of the odd family (s <= L or s > L, L = LpN P) are read off the digit left over at the
-   top, because 3 L + 1 = 4 ^ (P + 1); so no copy of L is built either. *)
-Notation capC := 1073741824.
 (* ---------- unary to binary, sixteen at a time ---------- *)
 Fixpoint ofn16 (n : nat) (a : N) {struct n} : N :=
   match n with
@@ -28,311 +23,203 @@ Qed.
 Lemma ofn_eq n : ofn n = N.of_nat n.
 Proof. unfold ofn. rewrite ofn16_ok. lia. Qed.
 
-(* ---------- digits of a number, lowest first ---------- *)
-Fixpoint digs (n : nat) (t : N) : list N := match n with O => [] | S n' => let '(d, t') := dsplit t in d :: digs n' t' end.
-Fixpoint lft (n : nat) (t : N) : N := match n with O => t | S n' => let '(_, t') := dsplit t in lft n' t' end.
-Lemma dsplit_uniq d t' : d < 4 -> dsplit (4 * t' + d) = (d, t').
-Proof.
-  intro H. pose proof (dsplit_ok (4 * t' + d)) as E. destruct (dsplit _) as [a b]. destruct E as [E Ha]. f_equal; lia.
-Qed.
-Lemma digs_S n d t' : d < 4 -> digs (S n) (4 * t' + d) = d :: digs n t'.
-Proof. intro H. cbn [digs]. rewrite (dsplit_uniq _ _ H). reflexivity. Qed.
-Lemma lft_S n d t' : d < 4 -> lft (S n) (4 * t' + d) = lft n t'.
-Proof. intro H. cbn [lft]. rewrite (dsplit_uniq _ _ H). reflexivity. Qed.
-Lemma digs0 n : digs n 0 = repeat 0 n.
-Proof. induction n as [|n IH]; [reflexivity|]. cbn [digs dsplit repeat]. rewrite IH. reflexivity. Qed.
-Lemma lft0 n : lft n 0 = 0.
-Proof. induction n as [|n IH]; [reflexivity|exact IH]. Qed.
-Lemma mk_val cap n : forall t w low acc,
-  val (mk cap n t w low acc) + 4 ^ N.of_nat (n + length acc) * lft n t = val acc + 4 ^ N.of_nat (length acc) * t.
-Proof.
-  induction n as [|n IH]; intros t w low acc; [reflexivity|]. cbn [mk lft]. pose proof (dsplit_ok t) as E. destruct (dsplit t) as [d t'].
-  destruct E as [E Hd]. specialize (IH t' (N.min cap (4 * w)) (N.min cap (low + d * w)) ((d, low) :: acc)). cbn [length val] in IH.
-  replace (n + S (length acc))%nat with (S n + length acc)%nat in IH by lia. rewrite IH, E, Nat2N.inj_succ, N.pow_succ_r'. lia.
-Qed.
-
-(* ---------- the saturated letters ---------- *)
-Definition ltr (d : N) : ps := match d with 0 => pD | 1 => pC | 2 => pB | _ => pA end.
-Definition wt (d : N) : N := match d with 1 => 2 | 2 => 4 | _ => 3 end.
-Fixpoint wts (l : list N) : N := match l with [] => 0 | d :: l' => wt d + wts l' end.
-Lemma wt_le d : 2 <= wt d <= 4.
-Proof. destruct d as [|[[]|[]|]]; cbn [wt]; lia. Qed.
-Lemma wts_le l : 2 * N.of_nat (length l) <= wts l <= 4 * N.of_nat (length l).
-Proof. induction l as [|d l IH]; [cbn; lia|]. cbn [wts length]. pose proof (wt_le d). lia. Qed.
-Definition satl (cap : N) (l : list N) (acc : list (N * N)) : list (N * N) := rev_append (map (fun d => (d, cap)) l) acc.
-Lemma mk_satl cap n : forall t w acc, mk cap n t w cap acc = satl cap (digs n t) acc.
-Proof.
-  induction n as [|n IH]; intros t w acc; [reflexivity|]. cbn [mk digs]. destruct (dsplit t) as [d t'].
-  rewrite (N.min_l cap (cap + _)) by lia. rewrite IH. reflexivity.
-Qed.
-Lemma digs_len n : forall t, length (digs n t) = n.
-Proof. induction n as [|n IH]; intro t; [reflexivity|]. cbn [digs]. destruct (dsplit t). cbn [length]. rewrite IH. reflexivity. Qed.
-Lemma digs_lt n : forall t, Forall (fun d => d < 4) (digs n t).
-Proof. induction n as [|n IH]; intro t; [constructor|]. cbn [digs]. pose proof (dsplit_ok t) as E. destruct (dsplit t). constructor; [apply E|apply IH]. Qed.
-Lemma xw_step cap k d l o : d < 4 -> o + 8 <= cap -> xwalk (S k) ((d, cap) :: l) o = ltr d :: xwalk k l (o + wt d).
-Proof.
-  intros Hd H. cbn [xwalk]. replace (cap <? o) with false by (symmetry; apply N.ltb_ge; lia). cbv zeta.
-  replace (cap - o =? 1) with false by (symmetry; apply N.eqb_neq; lia). replace (cap - o =? 0) with false by (symmetry; apply N.eqb_neq; lia).
-  replace (cap - o =? 2) with false by (symmetry; apply N.eqb_neq; lia).
-  assert (C : d = 0 \/ d = 1 \/ d = 2 \/ d = 3) by lia. destruct C as [-> |[-> |[-> | ->]]]; reflexivity.
-Qed.
-Lemma xw_satl cap l : forall k acc o, Forall (fun d => d < 4) l -> o + 4 * N.of_nat (length l) + 8 <= cap ->
-  xwalk (length l + k) (satl cap l acc) o = rev_append (map ltr l) (xwalk k acc (o + wts l)).
-Proof.
-  induction l as [|d l IH] using rev_ind; intros k acc o HF H.
-  - cbn [length Nat.add satl map rev_append wts]. rewrite N.add_0_r. reflexivity.
-  - apply Forall_app in HF. destruct HF as [HF Hd]. inversion Hd as [|? ? Hd1 _]; subst. rewrite app_length in *. cbn [length] in *.
-    unfold satl. rewrite !map_app, !rev_append_rev, !rev_app_distr. cbn [map rev app]. replace (length l + 1 + k)%nat with (S (length l + k)) by lia.
-    rewrite xw_step by (assumption || lia). f_equal.
-    pose proof (IH k acc (o + wt d) HF) as E. unfold satl in E. rewrite !rev_append_rev in E. rewrite E by (pose proof (wt_le d); lia).
-    do 2 f_equal. assert (W : forall a, wts (a ++ [d]) = wts a + wt d) by (induction a as [|x a IA]; cbn [app wts]; [|rewrite IA]; lia). rewrite W. lia.
-Qed.
-Lemma cells_wts l : cellsW (map ltr l) + 2 * N.of_nat (length l) = wts l.
-Proof.
-  induction l as [|d l IH]; [reflexivity|]. cbn [map cellsW length wts]. assert (ccl (ltr d) + 2 = wt d) by (destruct d as [|[[]|[]|]]; reflexivity). lia.
-Qed.
-Lemma cellsW_rev a b : cellsW (rev_append a b) = cellsW a + cellsW b.
-Proof. revert b. induction a as [|x a IH]; intro b; [reflexivity|]. cbn [rev_append cellsW]. rewrite IH. cbn [cellsW]. lia. Qed.
-
-(* ---------- one pass over the bits of q: the digits of 3 q + c ---------- *)
-Inductive cr := c0 | c1 | c2.
-Definition crN (c : cr) : N := match c with c0 => 0 | c1 => 1 | c2 => 2 end.
-Inductive sdf := Pp (n : nat) | Mm (n : nat).
-Definition sdZ (d : sdf) : Z := match d with Pp n => Z.of_nat n | Mm n => (- Z.of_nat n)%Z end.
-Notation inc d := (match d with Pp n => Pp (S n) | Mm O => Pp 1 | Mm (S n) => Mm n end).
-Notation dec d := (match d with Mm n => Mm (S n) | Pp O => Mm 1 | Pp (S n) => Pp n end).
-Definition crd (n : nat) (c : cr) (d : sdf) : sdf * option cr :=
-  match n with O => (d, Some c) | S _ => (match c with c0 => d | c1 => dec d | c2 => inc d end, Some c0) end.
-Fixpoint cnt (n : nat) (q : positive) (c : cr) (d : sdf) {struct n} : sdf * option cr :=
+(* Save the low part until it covers every possible letter cost,
+   or until there are no more digits. The low m digits have value v. *)
+Fixpoint lower (budget : N) (n : nat) (q : N) (m : nat) (w v : N) :=
   match n with
-  | O => (d, None)
+  | O => (O,m,q,v)
   | S n' =>
-    match q with
-    | xO (xO q') => match c with c0 => cnt n' q' c0 d | c1 => cnt n' q' c0 (dec d) | c2 => cnt n' q' c0 (inc d) end
-    | xI (xO q') => match c with c0 => cnt n' q' c0 d | c1 => cnt n' q' c1 d | c2 => cnt n' q' c1 (dec d) end
-    | xO (xI q') => match c with c0 => cnt n' q' c1 (inc d) | c1 => cnt n' q' c1 d | c2 => cnt n' q' c2 d end
-    | xI (xI q') => match c with c0 => cnt n' q' c2 (dec d) | c1 => cnt n' q' c2 (inc d) | c2 => cnt n' q' c2 d end
-    | xH => match c with c0 => crd n' c0 d | c1 => crd n' c1 d | c2 => crd n' c1 (dec d) end
-    | xO xH => match c with c0 => crd n' c1 (inc d) | c1 => crd n' c1 d | c2 => crd n' c2 d end
-    | xI xH => match c with c0 => crd n' c2 (dec d) | c1 => crd n' c2 (inc d) | c2 => crd n' c2 d end
-    end
+    if budget <? v then (n,m,q,v) else
+    let '(d,q') := dsplit q in
+    lower budget n' q' (S m) (4*w) (v+d*w)
   end.
-Fixpoint zers {A} (x : A) (n : nat) (a : list A) : list A := match n with O => a | S n' => zers x n' (x :: a) end.
-Definition brd (n : nat) (c : cr) (a : list ps) : list ps :=
-  match n with O => a | S n' => zers pD n' (match c with c0 => pD | c1 => pC | c2 => pB end :: a) end.
-Fixpoint bld (n : nat) (q : positive) (c : cr) (a : list ps) {struct n} : list ps :=
-  match n with
-  | O => a
-  | S n' =>
-    match q with
-    | xO (xO q') => match c with c0 => bld n' q' c0 (pD :: a) | c1 => bld n' q' c0 (pC :: a) | c2 => bld n' q' c0 (pB :: a) end
-    | xI (xO q') => match c with c0 => bld n' q' c0 (pA :: a) | c1 => bld n' q' c1 (pD :: a) | c2 => bld n' q' c1 (pC :: a) end
-    | xO (xI q') => match c with c0 => bld n' q' c1 (pB :: a) | c1 => bld n' q' c1 (pA :: a) | c2 => bld n' q' c2 (pD :: a) end
-    | xI (xI q') => match c with c0 => bld n' q' c2 (pC :: a) | c1 => bld n' q' c2 (pB :: a) | c2 => bld n' q' c2 (pA :: a) end
-    | xH => match c with c0 => brd n' c0 (pA :: a) | c1 => brd n' c1 (pD :: a) | c2 => brd n' c1 (pC :: a) end
-    | xO xH => match c with c0 => brd n' c1 (pB :: a) | c1 => brd n' c1 (pA :: a) | c2 => brd n' c2 (pD :: a) end
-    | xI xH => match c with c0 => brd n' c2 (pC :: a) | c1 => brd n' c2 (pB :: a) | c2 => brd n' c2 (pA :: a) end
-    end
-  end.
-(* the same, digit pairs of dg in place of letters *)
-Fixpoint zerD (n : nat) (a : list nat) : list nat := match n with O => a | S n' => zerD n' (0%nat :: 1%nat :: a) end.
-Definition brdD (n : nat) (c : cr) (a : list nat) : list nat :=
-  match n with O => a | S n' => zerD n' (match c with c0 => 0%nat :: 1%nat :: a | c1 => 0%nat :: 0%nat :: a | c2 => 1%nat :: 1%nat :: a end) end.
-Local Notation D0 a := (0%nat :: 1%nat :: a).
-Local Notation D1 a := (0%nat :: 0%nat :: a).
-Local Notation D2 a := (1%nat :: 1%nat :: a).
-Local Notation D3 a := (1%nat :: 0%nat :: a).
-Fixpoint bldD (n : nat) (q : positive) (c : cr) (a : list nat) {struct n} : list nat :=
-  match n with
-  | O => a
-  | S n' =>
-    match q with
-    | xO (xO q') => match c with c0 => bldD n' q' c0 (D0 a) | c1 => bldD n' q' c0 (D1 a) | c2 => bldD n' q' c0 (D2 a) end
-    | xI (xO q') => match c with c0 => bldD n' q' c0 (D3 a) | c1 => bldD n' q' c1 (D0 a) | c2 => bldD n' q' c1 (D1 a) end
-    | xO (xI q') => match c with c0 => bldD n' q' c1 (D2 a) | c1 => bldD n' q' c1 (D3 a) | c2 => bldD n' q' c2 (D0 a) end
-    | xI (xI q') => match c with c0 => bldD n' q' c2 (D1 a) | c1 => bldD n' q' c2 (D2 a) | c2 => bldD n' q' c2 (D3 a) end
-    | xH => match c with c0 => brdD n' c0 (D3 a) | c1 => brdD n' c1 (D0 a) | c2 => brdD n' c1 (D1 a) end
-    | xO xH => match c with c0 => brdD n' c1 (D2 a) | c1 => brdD n' c1 (D3 a) | c2 => brdD n' c2 (D0 a) end
-    | xI xH => match c with c0 => brdD n' c2 (D1 a) | c1 => brdD n' c2 (D2 a) | c2 => brdD n' c2 (D3 a) end
-    end
-  end.
-Definition sdOK (l : list N) (d d' : sdf) : Prop := (sdZ d' = sdZ d + Z.of_N (wts l) - 3 * Z.of_nat (length l))%Z.
-Definition lfOK (u : N) (o : option cr) : Prop := match o with Some c => u = crN c | None => 3 <= u end.
-Lemma wts_rep n : wts (repeat 0 n) = 3 * N.of_nat n.
-Proof. induction n as [|n IH]; [reflexivity|]. cbn [repeat wts wt]. rewrite IH. lia. Qed.
-(* one digit: 3 q + c = 4 (3 q' + c') + d *)
-
-Lemma crd_ok n c d : sdOK (digs n (crN c)) d (fst (crd n c d)) /\ lfOK (lft n (crN c)) (snd (crd n c d)).
+Lemma lower_ok b n : forall q m v, v < 4^N.of_nat m ->
+  let '(n',m',q',v') := lower b n q m (4^N.of_nat m) v in
+  (n'+m' = n+m)%nat /\ v' < 4^N.of_nat m' /\ (n' = O \/ b < v') /\
+  v' + 4^N.of_nat m' * q' = v + 4^N.of_nat m * q.
 Proof.
-  destruct n as [|n]; [split; [unfold sdOK; cbn; lia|reflexivity]|].
-  assert (E : crN c = 4 * 0 + crN c) by lia. rewrite E, digs_S, lft_S, digs0, lft0 by (destruct c; reflexivity).
-  split; [|reflexivity]. unfold sdOK. cbn [wts length]. rewrite wts_rep, repeat_length. destruct c, d as [[|m]|[|m]]; cbn [crd fst crN wt sdZ]; lia.
-Qed.
-Lemma sd_cons x l d d1 d2 : (sdZ d1 = sdZ d + Z.of_N (wt x) - 3)%Z -> sdOK l d1 d2 -> sdOK (x :: l) d d2.
-Proof. unfold sdOK. cbn [wts length]. lia. Qed.
-Lemma cnt_ok n : forall q c d, sdOK (digs n (3 * Npos q + crN c)) d (fst (cnt n q c d)) /\ lfOK (lft n (3 * Npos q + crN c)) (snd (cnt n q c d)).
-Proof.
-  induction n as [|n IH]; intros q c d; [split; [unfold sdOK; cbn; lia|cbn [cnt snd lfOK lft]; destruct c; cbn [crN]; lia]|].
-  assert (F : forall x c' d1, x < 4 -> (sdZ d1 = sdZ d + Z.of_N (wt x) - 3)%Z -> 3 * Npos q + crN c = 4 * crN c' + x ->
-    sdOK (digs (S n) (3 * Npos q + crN c)) d (fst (crd n c' d1)) /\ lfOK (lft (S n) (3 * Npos q + crN c)) (snd (crd n c' d1))).
-  { intros x c' d1 Hx Hd E. rewrite E, digs_S, lft_S by exact Hx. destruct (crd_ok n c' d1) as [A B]. split; [exact (sd_cons _ _ _ _ _ Hd A)|exact B]. }
-  assert (G : forall x q' c' d1, x < 4 -> (sdZ d1 = sdZ d + Z.of_N (wt x) - 3)%Z -> 3 * Npos q + crN c = 4 * (3 * Npos q' + crN c') + x ->
-    sdOK (digs (S n) (3 * Npos q + crN c)) d (fst (cnt n q' c' d1)) /\ lfOK (lft (S n) (3 * Npos q + crN c)) (snd (cnt n q' c' d1))).
-  { intros x q' c' d1 Hx Hd E. rewrite E, digs_S, lft_S by exact Hx. destruct (IH q' c' d1) as [A B]. split; [exact (sd_cons _ _ _ _ _ Hd A)|exact B]. }
-  clear IH. cbn [cnt].
-  destruct q as [[q|q|]|[q|q|]|]; destruct c.
-  1: apply (G 1). 4: apply (G 2). 7: apply (G 3).
-  10: apply (G 3). 13: apply (G 0). 16: apply (G 1).
-  19: apply (F 1). 22: apply (F 2). 25: apply (F 3).
-  28: apply (G 2). 31: apply (G 3). 34: apply (G 0).
-  37: apply (G 0). 40: apply (G 1). 43: apply (G 2).
-  46: apply (F 2). 49: apply (F 3). 52: apply (F 0).
-  55: apply (F 3). 58: apply (F 0). 61: apply (F 1).
-  all: try reflexivity. all: try (cbn [crN]; lia). all: destruct d as [[|m]|[|m]]; cbn [sdZ wt]; clear;lia.
-Qed.
-Lemma zers_ok {A} (x : A) n : forall a, zers x n a = rev_append (repeat x n) a.
-Proof. induction n as [|n IH]; intro a; [reflexivity|]. cbn [zers repeat rev_append]. apply IH. Qed.
-Lemma brd_ok n c a : brd n c a = rev_append (map ltr (digs n (crN c))) a.
-Proof.
-  destruct n as [|n]; [reflexivity|]. assert (E : crN c = 4 * 0 + crN c) by lia. rewrite E, digs_S, digs0 by (destruct c; reflexivity).
-  cbn [brd]. rewrite zers_ok. cbn [map rev_append]. replace (map ltr (repeat 0 n)) with (repeat pD n) by (induction n as [|n IH]; [reflexivity|cbn [repeat map]; rewrite <- IH; reflexivity]).
-  destruct c; reflexivity.
-Qed.
-Lemma bld_ok n : forall q c a, bld n q c a = rev_append (map ltr (digs n (3 * Npos q + crN c))) a.
-Proof.
-  induction n as [|n IH]; intros q c a; [reflexivity|].
-  assert (F : forall x c', x < 4 -> 3 * Npos q + crN c = 4 * crN c' + x ->
-    brd n c' (ltr x :: a) = rev_append (map ltr (digs (S n) (3 * Npos q + crN c))) a).
-  { intros x c' Hx E. rewrite E, digs_S by exact Hx. apply brd_ok. }
-  assert (G : forall x q' c', x < 4 -> 3 * Npos q + crN c = 4 * (3 * Npos q' + crN c') + x ->
-    bld n q' c' (ltr x :: a) = rev_append (map ltr (digs (S n) (3 * Npos q + crN c))) a).
-  { intros x q' c' Hx E. rewrite E, digs_S by exact Hx. apply IH. }
-  clear IH. cbn [bld].
-  destruct q as [[q|q|]|[q|q|]|]; destruct c.
-  1: apply (G 1). 3: apply (G 2). 5: apply (G 3).
-  7: apply (G 3). 9: apply (G 0). 11: apply (G 1).
-  13: apply (F 1). 15: apply (F 2). 17: apply (F 3).
-  19: apply (G 2). 21: apply (G 3). 23: apply (G 0).
-  25: apply (G 0). 27: apply (G 1). 29: apply (G 2).
-  31: apply (F 2). 33: apply (F 3). 35: apply (F 0).
-  37: apply (F 3). 39: apply (F 0). 41: apply (F 1).
-  all: try reflexivity. all: cbn [crN]; lia.
-Qed.
-Lemma zerD_ok n : forall w z, zerD n (dg w ++ z) = dg (zers pD n w) ++ z.
-Proof. induction n as [|n IH]; intros w z; [reflexivity|]. cbn [zerD zers]. exact (IH (pD :: w) z). Qed.
-Lemma brdD_ok n c w z : brdD n c (dg w ++ z) = dg (brd n c w) ++ z.
-Proof. destruct n as [|n]; [reflexivity|]. cbn [brdD brd]. destruct c; [exact (zerD_ok n (pD :: w) z)|exact (zerD_ok n (pC :: w) z)|exact (zerD_ok n (pB :: w) z)]. Qed.
-Lemma bldD_ok n : forall q c w z, bldD n q c (dg w ++ z) = dg (bld n q c w) ++ z.
-Proof.
-  induction n as [|n IH]; intros q c w z; [reflexivity|]. cbn [bldD bld].
-  pose proof (fun q c x => IH q c (x :: w) z) as G. pose proof (fun c x => brdD_ok n c (x :: w) z) as F. clear IH.
-  destruct q as [[q|q|]|[q|q|]|]; destruct c; first [exact (G q _ pA)|exact (G q _ pB)|exact (G q _ pC)|exact (G q _ pD)|exact (F _ pA)|exact (F _ pB)|exact (F _ pC)|exact (F _ pD)].
+  induction n as [|n IH]; intros q m v H; cbn [lower].
+  - auto.
+  - destruct (N.ltb_spec b v); [auto|].
+    pose proof (dsplit_ok q) as E. destruct (dsplit q) as [d q']. destruct E as [E Hd].
+    rewrite <- pow4_S. specialize (IH q' (S m) (v+d*4^N.of_nat m) ltac:(rewrite pow4_S; nia)).
+    destruct (lower _ _ _ _ _ _) as [[[n' m'] a] y].
+    destruct IH as (A & B & C & D). split; [lia|]. split; [exact B|]. split; [exact C|].
+    rewrite D, pow4_S, E. ring.
 Qed.
 
-(* ---------- the lowest digits, until the value reaches the cap ---------- *)
-Fixpoint lo (n : nat) (q : N) (c : cr) (w low : N) (acc : list (N * N)) : nat * N * cr * list (N * N) :=
+(* The remaining digits are ordinary letters, with no borrow. *)
+Fixpoint upper (n : nat) (q : N) (acc : list ps) :=
   match n with
-  | O => (O, q, c, acc)
-  | S n' =>
-    if (capC <=? low) && negb (q =? 0) then (n, q, c, acc) else
-    let '(e, q') := dsplit q in let '(d, x) := dsplit (3 * e + crN c) in
-    lo n' q' (match x with 0 => c0 | 1 => c1 | _ => c2 end) (N.min capC (4 * w)) (N.min capC (low + d * w)) ((d, low) :: acc)
+  | O => (acc,q)
+  | S n' => let '(d,q') := dsplit q in upper n' q' (pairOf d :: acc)
   end.
-Lemma lo_ok n : forall q c w low acc n1 q1 c' a1, low <= capC -> lo n q c w low acc = (n1, q1, c', a1) ->
-  mk capC n (3 * q + crN c) w low acc = satl capC (digs n1 (3 * q1 + crN c')) a1 /\ lft n (3 * q + crN c) = lft n1 (3 * q1 + crN c') /\ (n1 + length a1 = n + length acc)%nat.
+Lemma upper_ok n : forall q acc w, NF acc -> upper n q acc = (w,0) ->
+  NF w /\ length w = (n + length acc)%nat /\
+  Tv w = Tv acc + 4^N.of_nat (S (length acc))*q.
 Proof.
-  induction n as [|n IH]; intros q c w low acc n1 q1 c' a1 Hl H; cbn [lo] in H.
-  - injection H as <- <- <- <-. repeat split.
-  - destruct ((capC <=? low) && negb (q =? 0))%bool eqn:E0.
-    + apply andb_true_iff in E0 as [H1 _]. apply N.leb_le in H1.
-      injection H as <- <- <- <-. assert (low = capC) by lia. subst low. rewrite mk_satl. repeat split.
-    + pose proof (dsplit_ok q) as E. destruct (dsplit q) as [e q']. destruct E as [E He].
-      pose proof (dsplit_ok (3 * e + crN c)) as E2. destruct (dsplit (3 * e + crN c)) as [d x]. destruct E2 as [E2 Hd].
-      assert (Hx : crN (match x with 0 => c0 | 1 => c1 | _ => c2 end) = x).
-      { assert (Hc : crN c < 3) by (destruct c; reflexivity). assert (C : x = 0 \/ x = 1 \/ x = 2) by lia. destruct C as [-> |[-> | ->]]; reflexivity. }
-      apply IH in H; [|lia]. rewrite Hx in H. destruct H as (A & B & C).
-      assert (T : 3 * q + crN c = 4 * (3 * q' + x) + d) by lia. rewrite T. cbn [mk]. rewrite lft_S, (dsplit_uniq _ _ Hd) by exact Hd.
-      split; [exact A|]. split; [exact B|]. cbn [length] in C. lia.
+  induction n as [|n IH]; intros q acc w HA H; cbn [upper] in H.
+  - injection H as <- ->. split; [exact HA|]. split; [reflexivity|lia].
+  - pose proof (dsplit_ok q) as E. destruct (dsplit q) as [d q']. destruct E as [E Hd].
+    assert (A : nfz (pairOf d) = true /\ tdg (pairOf d) = d).
+    { assert (d = 0 \/ d = 1 \/ d = 2 \/ d = 3) by lia.
+      destruct H0 as [->|[->|[->| ->]]]; split; reflexivity. }
+    destruct (IH _ _ _ ltac:(constructor; [exact (proj1 A)|exact HA]) H) as (HN & L & T).
+    cbn [length Tv] in L, T. split; [exact HN|]. split; [lia|].
+    rewrite T, (proj2 A), (pow4_S (S (length acc))), E. ring.
 Qed.
 
-(* ---------- the reading of an index: lowest letters, offset, digit left over ---------- *)
-Inductive rdw := RD (n : nat) (q : positive) (c : cr) (base : list ps) (e : N) (u : option cr).
-Definition sdN (n : N) (d : sdf) : N := match d with Pp m => n + ofn m | Mm m => n - ofn m end.
-(* NP = 0 when P is outside the range of the fast path *)
-Definition rngC (P : nat) (NP : N) : bool := if Nat.ltb K0 P then 4 * NP + 64 <=? capC else false.
-Definition rd (P : nat) (NP rho : N) (c : cr) : option rdw :=
-  if rngC P NP then
-    let '(n, q, c', acc) := lo (S P) rho c 1 0 [] in
-    match q with
-    | Npos p =>
-      let m := length acc in
-      if Nat.leb 16 m then
-        let '(d, u) := cnt n p c' (Pp 0) in
-        let nn := NP + 1 - N.of_nat m in
-        let e := sdN nn d in
-        Some (RD n p c' (xwalk (m - 16) acc (2 * nn + e)) e u)
-      else None
-    | N0 =>
-      (* All digits are already in acc when the carry is the only part left. *)
-      match n with
-      | O => Some (RD O xH c0 (xwalk (P - K0) acc 0) 0 (Some c'))
-      | S _ => None
-      end
-    end
-  else None.
-Definition wdR (r : rdw) : list ps := match r with RD n q c b _ _ => bld n q c b end.
-Definition dgR (r : rdw) (z : list nat) : list nat := match r with RD n q c b _ _ => bldD n q c (dg b ++ z) end.
-Definition ceR (r : rdw) : N := match r with RD _ _ _ b e _ => e + cellsW b end.
-Definition luR (r : rdw) : option cr := match r with RD _ _ _ _ _ u => u end.
-Lemma dgR_ok r z : dgR r z = dg (wdR r) ++ z.
-Proof. destruct r. apply bldD_ok. Qed.
-Theorem rd_ok P rho c r : rd P (N.of_nat P) rho c = Some r ->
-  (K0 < P)%nat /\ lfOK (lft (S P) (3 * rho + crN c)) (luR r) /\
-  forall rho', 3 * rho' + 1 + 4 ^ N.of_nat (S P) * lft (S P) (3 * rho + crN c) = 3 * rho + crN c -> wdR r = blkN P rho' /\ ceR r = cellsW (blkN P rho').
+(* Ignoring the final base-four digit gives the same window as lowW. *)
+Lemma lowW_drop q d h : d < 4 ->
+  lowW (4*q+d) (S h) = lowW q h ++ [pairOf (q mod 4)].
 Proof.
-  unfold rd, rngC. destruct (Nat.ltb_spec K0 P) as [HP|]; [|discriminate]. destruct (N.leb_spec (4 * N.of_nat P + 64) capC) as [Hc|]; [|discriminate].
-  destruct (lo (S P) rho c 1 0 []) as [[[n q] c'] acc] eqn:El.
-  assert (H0c : 0 <= capC) by lia. destruct (lo_ok _ _ _ _ _ _ _ _ _ _ H0c El) as (A & B & C). cbn [length] in C.
-  set (t := 3 * rho + crN c) in *.
-  assert (X : forall rho', 3 * rho' + 1 + 4 ^ N.of_nat (S P) * lft (S P) t = t ->
-    xwalk (P - K0) (mk capC (S P) t 1 0 []) 0 = blkN P rho').
-  { intros rho' Hr.
-    pose proof (mk_val capC (S P) t 1 0 []) as HV. cbn [length val] in HV. rewrite Nat.add_0_r in HV. change (4 ^ N.of_nat 0) with 1 in HV.
-    destruct (mk_ok capC (S P) t 1 0 []) as (O1 & O2 & _); [exact I|cbn; lia|reflexivity|]. cbn [length] in O2. rewrite Nat.add_0_r in O2.
-    pose proof (val_lt capC _ O1) as HL. rewrite O2 in HL.
-    set (l := mk capC (S P) t 1 0 []) in *.
-    assert (Hv : val l = 3 * rho' + 1) by lia.
-    assert (EP : P = (P - K0 + K0)%nat) by lia.
-    rewrite EP at 2. apply (xwalk_ok capC); [exact O1|rewrite O2; lia|rewrite Hv; lia| |lia|change (2 ^ 30) with capC; lia].
-    rewrite <- EP. rewrite pow_L in HL. lia. }
-  rewrite B in X. destruct q as [|p].
-  - destruct n; [|discriminate]. intro H. injection H as <-. split; [exact HP|].
-    rewrite B. split; [reflexivity|]. intros rho' Hr. specialize (X rho' Hr). rewrite A in X.
-    cbn [digs satl map rev_append] in X. cbn [wdR ceR bld]. rewrite X. split; reflexivity.
-  - cbv zeta. destruct (Nat.leb_spec 16 (length acc)) as [Hm|]; [|discriminate].
-    destruct (cnt n p c' (Pp 0)) as [d u] eqn:Ec. intro H.
-    apply (f_equal (fun o => match o with Some x => x | None => r end)) in H. cbv beta iota in H. subst r. cbv beta iota delta [luR wdR ceR].
-    pose proof (cnt_ok n p c' (Pp 0)) as [S1 S2]. rewrite Ec in S1, S2. cbn [fst snd] in S1, S2. set (t1 := 3 * Npos p + crN c') in *.
-    split; [exact HP|]. rewrite B. split; [exact S2|]. intros rho' Hr. specialize (X rho' Hr).
-    assert (Lk : (P - K0 = length (digs n t1) + (length acc - 16))%nat) by (rewrite digs_len; unfold K0 in *; lia).
-    pose proof (wts_le (digs n t1)) as WL. rewrite digs_len in WL.
-    assert (E : sdN (N.of_nat P + 1 - N.of_nat (length acc)) d + 2 * N.of_nat n = wts (digs n t1)).
-    { replace (N.of_nat P + 1 - N.of_nat (length acc)) with (N.of_nat n) by lia. unfold sdOK in S1. rewrite digs_len in S1. cbn [sdZ] in S1.
-      destruct d as [m|m]; cbn [sdN sdZ] in *; rewrite ofn_eq; lia. }
-    rewrite <- X, A, Lk. rewrite xw_satl by (first [apply digs_lt|rewrite digs_len; lia]).
-    replace (2 * (N.of_nat P + 1 - N.of_nat (length acc)) + sdN (N.of_nat P + 1 - N.of_nat (length acc)) d) with (0 + wts (digs n t1)) by lia.
-    split; [apply bld_ok|]. rewrite cellsW_rev. f_equal. pose proof (cells_wts (digs n t1)) as CW. rewrite digs_len in CW. lia.
+  intro Hd. assert (E : (4*q+d)/4 = q) by (symmetry; apply (N.div_unique _ _ _ d); lia).
+  induction h as [|h IH]; rewrite lowW_S, pow4_S, <- N.Div0.div_div, E.
+  - change (4^N.of_nat 0) with 1. rewrite N.div_1_r. reflexivity.
+  - rewrite IH, (lowW_S q h). reflexivity.
 Qed.
-Lemma lft_rng n t : 4 ^ N.of_nat n * lft n t <= t /\ t < 4 ^ N.of_nat n * (lft n t + 1).
+(* Read h digits above the units place and retain the entire higher quotient. *)
+Lemma upper_digits h : forall T acc, upper h (snd (dsplit T)) acc =
+  (lowW T h ++ acc, T / 4 ^ N.of_nat (S h)).
 Proof.
-  pose proof (mk_val capC n t 1 0 []) as H. destruct (mk_ok capC n t 1 0 []) as (O1 & O2 & _); [exact I|cbn; lia|reflexivity|].
-  pose proof (val_lt capC _ O1) as HL. rewrite O2 in HL. cbn [length val] in H, HL. rewrite Nat.add_0_r in H, HL. change (4 ^ N.of_nat 0) with 1 in H.
-  rewrite N.mul_add_distr_l. lia.
+  induction h as [|h IH]; intros T acc;
+    pose proof (dsplit_ok T) as E; destruct (dsplit T) as [d q]; destruct E as [-> Hd].
+  - change (4 ^ N.of_nat 1) with 4. cbn [snd upper lowW app].
+    f_equal. apply (N.div_unique _ _ _ d); lia.
+  - cbn [snd upper]. pose proof (dsplit_ok q) as F. destruct (dsplit q) as [x r] eqn:D.
+    destruct F as [F Hx]. assert (M : q mod 4 = x) by (symmetry; apply (N.mod_unique _ _ r); lia).
+    specialize (IH q (pairOf x :: acc)). rewrite D in IH. cbn [snd] in IH.
+    rewrite IH, lowW_drop, M, <- app_assoc, (pow4_S (S h)), <- N.Div0.div_div by assumption.
+    replace ((4*q+d)/4) with q by (apply (N.div_unique _ _ _ d); lia). reflexivity.
 Qed.
-(* the word of rho < LpN P *)
-Lemma rd_E P rho r : rd P (ofn P) rho c1 = Some r -> luR r = Some c0 -> wdR r = blkN P rho /\ ceR r = cellsW (blkN P rho) /\ rho < LpN P.
+Definition digits T h := upper h (snd (dsplit T)) [].
+Lemma digits_eq T h : digits T h = (lowW T h, T / 4 ^ N.of_nat (S h)).
+Proof. unfold digits. rewrite upper_digits, app_nil_r. reflexivity. Qed.
+Definition lowDigits T h := fst (digits T h).
+Lemma lowDigits_eq T h : lowDigits T h = lowW T h.
+Proof. unfold lowDigits. rewrite digits_eq. reflexivity. Qed.
+
+Lemma scaled_bound w m v : v < 4^N.of_nat (S m) ->
+  Tv w * 4^N.of_nat m + v < 4^N.of_nat (S (length w + m)).
 Proof.
-  intros H U. rewrite ofn_eq in H. destruct (rd_ok _ _ _ _ H) as (_ & L & W). rewrite U in L. cbn [lfOK crN] in L.
-  cbn [crN] in W, L. destruct (W rho) as [W1 W2]; [rewrite L; lia|]. split; [exact W1|]. split; [exact W2|].
-  pose proof (lft_rng (S P) (3 * rho + crN c1)) as R. cbn [crN] in R, W, L. rewrite L, pow_L in R. lia.
+  intro H. rewrite pow4_S in H. change (S (length w + m)) with (S (length w) + m)%nat.
+  rewrite Nat2N.inj_add, N.pow_add_r. pose proof (Tv_bnd w). nia.
+Qed.
+(* In 3*rho+1, the low value v pays the correction sD of the
+   displayed prefix. Since every suffix keeps a positive balance,
+   the leading digit always selects the ordinary letter. *)
+Lemma high_block w m : forall v rho, NF w -> sD w < v -> v < 4^N.of_nat (S m) ->
+  Tv w * 4^N.of_nat m + v = 3*rho+1 ->
+  blkN (length w + m) rho = w ++ blkN m ((v-sD w-1)/3).
+Proof.
+  induction w as [|x w IH]; intros v rho HN H Hv E.
+  - cbn [Tv sD length Nat.add app] in *.
+    replace (v-0-1) with (rho*3) by lia. rewrite N.div_mul by lia. reflexivity.
+  - apply Forall_cons_iff in HN as [Hx HN].
+    pose proof (scaled_bound w m v Hv) as B. rewrite pow_L in B.
+    cbn [sD] in H. cbn [Tv] in E. rewrite N.mul_add_distr_r, <- N.mul_assoc in E.
+    rewrite <- N.pow_add_r, <- Nat2N.inj_add in E. cbn [Nat.add] in E. rewrite pow_L in E.
+    set (L := LpN (length w + m)) in *.
+    assert (R : blkN (length w + m) (rho - offp x L) = w ++ blkN m ((v-sD (x::w)-1)/3)).
+    { cbn [sD]. rewrite N.sub_add_distr. apply IH; [exact HN|lia|lia|].
+      pose proof (off3 x (length w + m)) as A. rewrite pow_L in A. fold L in A. lia. }
+    cbn [length Nat.add app blkN]. fold L. rewrite <- R.
+    destruct x; try discriminate; cbn [tdg offp dlt] in *; ncases; rewrite ?N.sub_add_distr; reflexivity.
+Qed.
+
+(* A long run of zero digits can leave the low index very close to
+   either endpoint. Count from that endpoint until only twelve
+   letters remain. The distance grows by at most one per letter. *)
+Definition endIndex p (high : bool) d := if high then LpN p - d else d.
+Fixpoint endWord k (high : bool) (d : N) :=
+  match k with
+  | O => blkFast 12 (endIndex 12 high d)
+  | S j =>
+    if high then pA :: endWord j true (d+1)
+    else if d =? 0 then pDp :: endWord j true 1
+    else pD :: endWord j false (d-1)
+  end.
+Lemma endWord_eq k : forall high d, d + N.of_nat k < LpN 12 ->
+  endWord k high d = blkN (k+12) (endIndex (k+12) high d).
+Proof.
+  induction k as [|k IH]; intros high d H; [apply blkFast_eq|].
+  assert (L : LpN 12 <= LpN (k+12)).
+  { clear. induction k; [reflexivity|]. cbn [Nat.add]. rewrite (LpN_S (k+12)). lia. }
+  destruct high; cbn [endIndex endWord Nat.add LpN blkN].
+  - rewrite IH by lia. cbn [endIndex]. ncases. f_equal. f_equal. lia.
+  - destruct (N.eqb_spec d 0); rewrite IH by lia; cbn [endIndex]; ncases; reflexivity.
+Qed.
+Definition atEnd p L r :=
+  if Nat.leb 12 p then
+    let k := (p-12)%nat in let n := ofn k in
+    if r+n <? LpN 12 then endWord k false r
+    else if (r <=? L) && (L-r+n <? LpN 12) then endWord k true (L-r)
+    else blkFast p r
+  else blkFast p r.
+Lemma atEnd_eq p r : atEnd p (LpN p) r = blkN p r.
+Proof.
+  unfold atEnd. destruct (Nat.leb_spec 12 p); [|apply blkFast_eq]. cbv zeta.
+  rewrite ofn_eq. destruct (N.ltb_spec (r + N.of_nat (p-12)) (LpN 12)).
+  - rewrite endWord_eq by assumption. replace (p-12+12)%nat with p by lia. reflexivity.
+  - destruct (N.leb_spec r (LpN p)); cbn [andb]; [|apply blkFast_eq].
+    destruct (N.ltb_spec (LpN p-r+N.of_nat (p-12)) (LpN 12)); [|apply blkFast_eq].
+    rewrite endWord_eq by assumption. replace (p-12+12)%nat with p by lia.
+    unfold endIndex. f_equal. lia.
+Qed.
+Definition lowWord m r :=
+  match m with
+  | O => []
+  | S p =>
+    let L := lin3e0_fastphi.LpF p in
+    if r =? 0 then pDp :: atEnd p L (L-1)
+    else if r <=? L then pD :: atEnd p L (r-1)
+    else if r <=? 2*L then pC :: atEnd p L (r-L-1)
+    else if r =? 2*L+1 then pBp :: atEnd p L (L-1)
+    else if r <=? 3*L+1 then pB :: atEnd p L (r-2*L-2)
+    else pA :: atEnd p L (r-3*L-2)
+  end.
+Lemma lowWord_eq m r : lowWord m r = blkN m r.
+Proof.
+  destruct m; [reflexivity|]. cbn [lowWord].
+  rewrite lin3e0_fastphi.LpF_eq, !atEnd_eq. reflexivity.
+Qed.
+
+(* At most four units per letter cover sD w. The consumer can
+   use the cell count or concatenate the two words. An index beyond
+   this register's range goes through the unmodified decoder. *)
+Definition readWord {A : Type} (use : list ps -> list ps -> N -> A) P rho :=
+  let NP := ofn P in
+  let '(n,m,q,v) := lower (4*NP) (S P) (3*rho+1) 0 1 0 in
+  match m, upper n q [] with
+  | S k, (w,0) =>
+      let e := cellsW w in
+      let D := e + 2*(NP-ofn k) in
+      use w (lowWord k ((v-D-1)/3)) e
+  | _, _ => use [] (blkFast P rho) 0
+  end.
+Theorem readWord_ok {A : Type} (use : list ps -> list ps -> N -> A) (K : list ps -> A) P rho :
+  (forall w b, use w b (cellsW w) = K (w++b)) ->
+  readWord use P rho = K (blkN P rho).
+Proof.
+  intro F. assert (B : use [] (blkFast P rho) 0 = K (blkN P rho)).
+  { rewrite <- blkFast_eq. apply (F []). }
+  unfold readWord. cbv zeta. rewrite ofn_eq.
+  pose proof (lower_ok (4*N.of_nat P) (S P) (3*rho+1) 0 0 ltac:(reflexivity)) as L.
+  change (4^N.of_nat 0) with 1 in L.
+  destruct (lower _ _ _ _ _ _) as [[[n [|k]] q] v]; [exact B|].
+  destruct L as (Len & Hv & Hc & T). destruct (upper n q []) as [w [|p]] eqn:E; [|exact B].
+  destruct (upper_ok _ _ _ _ (Forall_nil _) E) as (HN & Hw & Ew).
+  cbn [length Tv] in Hw, Ew. change (4^N.of_nat 1) with 4 in Ew.
+  assert (HP : (length w + k = P)%nat) by lia.
+  assert (V : Tv w * 4^N.of_nat k + v = 3*rho+1) by (rewrite pow4_S in T; nia).
+  assert (D : sD w < v).
+  { destruct Hc as [H|H].
+    - destruct w; [cbn [Tv sD] in *; lia|cbn [length] in Hw; lia].
+    - assert (sD w <= 4*N.of_nat (length w)).
+      { clear -HN. induction HN as [|x w _ IH]; [reflexivity|].
+        cbn [length sD]. destruct x; cbn [dlt]; lia. }
+      lia. }
+  pose proof (high_block w k v rho HN D Hv V) as W. rewrite HP in W.
+  rewrite W, lowWord_eq, ofn_eq. replace (N.of_nat P-N.of_nat k) with (N.of_nat (length w)) by lia.
+  rewrite cellsW_nf by exact HN. apply F.
 Qed.
