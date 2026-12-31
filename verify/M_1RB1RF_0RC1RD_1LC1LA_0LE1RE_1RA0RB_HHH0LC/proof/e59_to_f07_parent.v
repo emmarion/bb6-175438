@@ -1,10 +1,9 @@
 (* 2 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
-From Coq Require Znumtheory Zpow_facts.
-From BusyCoq Require BB62 Helper TM.
-From L3 Require Import e136_to_e608_balance b2_to_d1_level2 b2_to_s3_walk d18_to_d26_hand e126_to_e133_vlife e12_to_e12_place e17_to_e54_endl e22_to_e57_ev e50_to_e87_run
- e52_to_e52_e2 e93_to_e191_boundary r2_to_r6_sym r_to_t_count.
+From L3 Require Import e131_to_f79_base e136_to_e608_balance b2_to_s3_walk d18_to_d26_hand e107_to_e472_return e111_conv_to_int e17_to_e54_endl
+ e22_to_e57_ev e52_to_e52_e2 e93_to_e191_boundary r2_to_r6_sym r_to_t_count.
+From L3 Require lin3e126_frz2 e54_to_e90_res lin3e131_tgw lin3e51_vbf.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 
@@ -15,136 +14,87 @@ Proof. intro H. rewrite <- fzcellsW_eq. apply Fin_app. exact H. Qed.
 End lin3e59_chain.
 
 Module lin3f07_parent.
-Import lin3e12_place Znumtheory Zpow_facts lin3r_rules lin3r_round lin3t_round lin3k_phi lin3d24_leftend lin3d25_train lin3d27_death lin3d38_level0
- lin3e25_body lin3c3_marker lin3b1_jump lin3e107_cfold lin3e136_fs lin3e52_even lin3e51_blife lin3e59_chain lin3e23_body lin3e51_wakef lin3w_wipe
- lin3w_episodes lin3e93_sweep.
+Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3c1_entry lin3b1_jump lin3e17_any lin3e82_word lin3e90_dig lin3e51_wakef lin3e58_hand
+ lin3e93_sweep lin3e107_cfold lin3e123_tg lin3e136_fs lin3e136_gap lin3e111_marg lin3d25_train lin3d28_dd.
 Local Open Scope nat_scope.
-Definition parentOK (Kp:list nat) (q sp:nat) (U:list nat) : Prop :=
- Forall (le 2) Kp /\ 2<=q /\ sp<=2*Lp q /\ Forall (fun x=>x<=1) U /\
- lin3e52_even.fwK Kp=enc (2::U++[1]) /\ phiO q sp=2::U++[0].
-Definition lowL (KK:list nat) : side := ls 0inf (KK++lin3d24_leftend.KA).
-Definition pinched (q sp np:nat) (KK:list nat) (g:nat) (X:side) : Q*tape :=
- lin3d38_level0.Barr0 (retS (lin3e51_blife.dstk (q-1)++[2;6+3*sp+(3+np)]++KK)
-   (rs [T0] ([S1] *> [S0]^^g *> X))).
-Definition gapEq (q sp GG g:nat) : Prop :=
- GG+lin3e51_blife.clO q sp=3*sp+21+8*Lp (q-1)+4*(q-1)+g.
-Lemma parent_run Kp q sp np U KK GG g X :
- parentOK Kp q sp U -> Forall (le 2) KK -> gapEq q sp GG g ->
- cfgR (lowL KK) np (lin3e52_even.fwK Kp) ([S0]^^(2+GG) *> X) -[tm]->+ pinched q sp np KK g X.
+(* A frozen word wakes when a register reaches it. Its own register then
+   runs on what lies behind, above the stack of the first one. *)
+Lemma wake_own p Y D K : 2<=p -> Tp::T1::Y=enc (phiO (p-1) (2*Lp (p-1)-2)) ->
+ sweepE [3] (enc D)=End (stkL (0::K)) -> forall l n r,
+ cfgR l n (enc (2::D)) (tc t1 *> rs (T1::Y) (tc t1 *> [S0]^^(hcost p) *> r)) -[tm]->+
+ cfgR (ls l (stkL K++[O;3+n])) 2 (enc (phiO (p-1) (2*Lp (p-1)-3))) (tc t1 *> r).
 Proof.
- intros (HKp & Hq & Hsp & HU & EX & EPh) HKK HG. unfold pinched,lowL.
- rewrite EX.
- replace ([S0]^^(2+GG) *> X) with ([S0;S0] *> [S0]^^GG *> X) by reflexivity.
- eapply evstep_progress_trans;[exact (last_round U _ np _ HU)|].
- rewrite <-EPh.
- eapply evstep_progress_trans;[exact (parent_life q sp (3+np) _ GG g X Hq Hsp HG)|].
- set (m:=6+3*sp+(3+np)).
- unfold lin3w_wipe.CHr. rewrite <-!lin3s3_vdesc.ls_app4.
- replace ((lin3e51_blife.dstk (q-1)++[2;m])++KK++lin3d24_leftend.KA)
-   with ([]++((lin3e51_blife.dstk (q-1)++[2;m])++KK)++lin3d24_leftend.KA)
-   by (cbn [app];rewrite <-!app_assoc;reflexivity).
- replace (lin3e51_blife.dstk (q-1)++[2;m]++KK) with ([]++(lin3e51_blife.dstk (q-1)++[2;m])++KK)
-   by (cbn [app];rewrite <-!app_assoc;reflexivity).
- rewrite lin3s3_vdesc.ls_app4.
- apply (walk_outX [] ((lin3e51_blife.dstk (q-1)++[2;m])++KK) [T1]);[|reflexivity].
- cbn [app]. rewrite <-app_assoc. apply Forall_app. split;[apply lin3e52_even.dstk_ge2|].
- constructor;[lia|]. constructor;[unfold m;lia|exact HKK].
+ intros Hp EY HS l n r. apply (touch_walk _ _ _ _ _ _ HS).
+ eapply evstep_trans;[exact (base2 (base l (3+n)) (stkL K) Y (tc t1 *> [S0]^^(hcost p) *> r))|].
+ pose proof (woken_round p Hp) as HR. rewrite <-EY in HR.
+ rewrite lin3w_wipe.ls_append. exact (after_gadget _ _ _ _ _ _ r HR).
 Qed.
-Theorem parent_resumes Kp q sp np U KK Ktop W V r GG g :
- parentOK Kp q sp U -> Forall (le 2) KK -> gapEq q sp GG g ->
- Forall (le 2) Ktop -> lin3w_wipe.startsPO' W=true ->
- fold_left (fun W t=>wstep t W) Ktop W=repeat Tp (3+GG)++V ->
- lin3w_wipe.CHr (lowL KK) (Ktop++Kp++[O;np]) W r -[tm]->+ pinched q sp np KK g (rs V r).
-Proof.
- intros OK HKK HG HT HW EF.
- eapply evstep_progress_trans;
-   [exact (lin3w_wipe.resume_parent (lowL KK) np Kp Ktop W r HT (proj1 OK) HW)|].
- rewrite fold_left_app,EF.
- change (repeat Tp (3+GG)++V) with ([Tp]++(repeat Tp (2+GG)++V)).
- rewrite lin3e52_even.fw_tail by discriminate. fold (lin3e52_even.fwK Kp).
- assert (E:lin3w_wipe.cfgr (lowL KK) np (lin3e52_even.fwK Kp++repeat Tp (2+GG)++V) r=
-           cfgR (lowL KK) np (lin3e52_even.fwK Kp) ([S0]^^(2+GG) *> rs V r)).
- { unfold lin3w_wipe.cfgr,cfgR,lin3w_wipe.CHr,lin3t_round.CHr.
-   rewrite !rs_app,lin3w_episodes.rs_rep_nil. reflexivity. }
- rewrite E. exact (parent_run Kp q sp np U KK GG g (rs V r) OK HKK HG).
-Qed.
-Lemma blank_return Kp q sp np U KK X GG g :
- parentOK Kp q sp U -> Forall (le 2) KK -> gapEq q sp GG g ->
- lin3w_wipe.CHr (lowL KK) (Kp++[O;np]) (repeat Tp (3+GG)) X -[tm]->+ pinched q sp np KK g X.
-Proof.
- intros OK HKK HG.
- exact (parent_resumes Kp q sp np U KK [] (repeat Tp (3+GG)) [] X GG g OK HKK HG
-   (Forall_nil _) eq_refl (eq_sym (app_nil_r _))).
-Qed.
-Definition deadTail (w:nat) (r:side) : side := rs (T1::T0::repeat Tp w) r.
-Lemma death_return Kp q sp np U KK Y w r GG g :
- parentOK Kp q sp U -> Forall (le 2) KK -> gapEq q sp GG g -> Y=5+GG ->
- ls (ls (lowL KK) (Kp++[O;np])) [2;Y] {{C}}> [S1;S0] *> [S0]^^(S w) *> r -[tm]->+
- pinched q sp np KK g (deadTail w r).
-Proof.
- intros OK HKK HG ->.
- assert (E:ls (ls (lowL KK) (Kp++[O;np])) [2;5+GG] {{C}}> [S1;S0] *> [S0]^^(S w) *> r=
-   lin3w_wipe.CHr (lowL KK) ([2;5+GG]++Kp++[O;np]) (repeat Tp (S w)) r).
- { unfold lin3w_wipe.CHr. rewrite (lin3s3_vdesc.ls_app4 (lowL KK) [2;5+GG] (Kp++[O;np])),lin3w_episodes.rs_rep_nil. reflexivity. }
- rewrite E.
- apply (parent_resumes Kp q sp np U KK [2;5+GG] (repeat Tp (S w)) (T1::T0::repeat Tp w) r GG g OK HKK HG).
- - constructor;[lia|]. constructor;[lia|constructor].
- - reflexivity.
- - reflexivity.
-Qed.
-Lemma Fin_deadTail w r : lin3e25_body.Fin r -> lin3e25_body.Fin (deadTail w r).
-Proof. intro F. unfold deadTail. rewrite rs_flat. apply lin3e25_body.Fin_app. exact F. Qed.
-Definition endOK (st:sst) : Prop :=
- match st with
- | (_,[],q,Fv) => 2<=q /\ (12*Z.of_nat q<=Fv)%Z
- | (_,[h],q,Fv) => 2<=q /\ (12*Z.of_nat q<=Fv+Z.of_nat h*p4 (S q))%Z
- | _ => False
- end.
-Definition endGap (st:sst) : Z :=
- match st with
- | (k,[],q,Fv) => lin3e136_frz.freeze_count k (Fv-4*Z.of_nat q)
- | (k,_,q,Fv) => Fv+p4 (S q)-4*Z.of_nat q+lin3e136_gap.tofs k-2
- end%Z.
+(* The tape behind a register that has ended on blank tape, from the place where it ended: a dead one leaves one more zero. *)
 Definition endTail (st:sst) : side :=
- match st with
- | (k,[],q,_) => lin3e136_frz.freeze_tape k q 0inf
- | (k,_,q,_) => deadTail (6*Lp (q-1)) (lin3e136_gap.last_train k (q-1) 0inf)
- end.
-Lemma Fin_endTail st : lin3e25_body.Fin (endTail st).
+ let '(k,Hd,q,_) := st in [S0]^^(length Hd) *> lin3e136_frz.leftBy k (length Hd) (q-2) 0inf.
+(* When that register is gone, the first one takes up its stack. *)
+Theorem child_ends s obj len st V H K l np GG :
+ Rep s V H -> lin3f79_base.StepOKL s obj len st -> endOK st ->
+ (Z.of_nat (S GG)=Z.of_nat (2+clS s V+N.to_nat H+len)+endGap st)%Z ->
+ cfgS s V (ls l (stkL K++[O;np])) 2 ([S0]^^(N.to_nat H) *> obj 0inf) -[tm]->+
+ cfgR l np (enc (2::rev K)) ([S0]^^GG *> endTail st).
 Proof.
- destruct st as [[[k H] q] Fv].
- assert (A:lin3e25_body.Fin (lin3e51_wakef.fzB (q-1) (tc (kT k) *> 0inf))).
- { apply lin3e59_chain.Fin_fzB. apply lin3e25_body.Fin_app. exact (lin3e25_body.Fin_den []). }
- assert (B:forall T D,lin3e25_body.Fin (deadTail (6*Lp (q-1)) (trainR T (D *> 0inf)))).
- { intros T D. apply Fin_deadTail. apply lin3e25_body.Fin_trainR.
-   apply lin3e25_body.Fin_app. exact (lin3e25_body.Fin_den []). }
- assert (B1:lin3e25_body.Fin (deadTail (6*Lp (q-1))
-     (trainR (lin3e12_place.dtr (q-1)) (mk6 *> [S0]^^6 *> lin3d27_death.Ddeath *> 0inf)))).
- { apply Fin_deadTail. apply lin3e25_body.Fin_trainR. apply (lin3e25_body.Fin_app mk6).
-   apply lin3e25_body.Fin_pow. apply lin3e25_body.Fin_app. exact (lin3e25_body.Fin_den []). }
- destruct k,H as [|h H];cbn [endTail lin3e136_frz.freeze_tape isV lin3e136_gap.last_train];
-  try exact A;try apply B;try exact B1;apply lin3e53_q3.Fin_fzV.
+ intros HR HS HE EZ.
+ assert (Go:forall r,lin3t_round.CHr (ls l (stkL K++[O;np])) [] (repeat Tp (S GG)) r -[tm]->* cfgR l np (enc (2::rev K)) ([S0]^^GG *> r)).
+ { intro r. rewrite lin3w_wipe.ls_append. unfold lin3t_round.CHr. rewrite lin3w_episodes.rs_rep_nil.
+   exact (lin3t_round.walk_soundr _ _ _ (base l np) ([S0]^^GG *> r) (e54_to_e90_res.lin3e90_pair.walk_Tp K) (lin3w_wipe.starts_sPO [Tp] eq_refl)). }
+ destruct (blank_end s obj len st HS HE V H HR l (stkL K++[O;np]) 2) as (g & Run & E).
+ replace g with GG in Run by lia. eapply progress_evstep_trans;[exact Run|].
+ assert (Q:exists p,snd (fst st)=S (S p)) by (destruct st as [[[k [|h [|h2 Hd]]] q] F];cbn in HE |- *;[| |contradiction];exists (q-2);lia).
+ destruct Q as (p & Q). destruct st as [[[k Hd] q] F]. cbn [fst snd] in Q. subst q. cbn [endTail]. replace (S (S p)-2) with p by lia.
+ destruct Hd as [|h [|h2 Hd]];[exact (Go _)| |contradiction].
+ eapply evstep_trans;[exact (lin3t_round.walk_soundr [2;3+GG] (repeat Tp (S (6*Lp (S p)))) (repeat Tp (S GG)++T1::T0::repeat Tp (6*Lp (S p))) _ _ eq_refl
+   (lin3w_wipe.starts_sPO (repeat Tp (S _)) eq_refl))|].
+ change (lin3e136_frz.leftBy k (length [h]) p 0inf) with (lin3c3_marker.mk6 *> [S0]^^(6*Lp (S p)) *> train (lin3e136_gap.endBy k) (S p) 0 0inf).
+ rewrite <-(lin3w_episodes.rs_rep_nil (6*Lp (S p))). unfold lin3t_round.CHr. rewrite rs_app. exact (Go _).
 Qed.
-Theorem end_return s obj len st W G n Kp q sp np U KK GG g :
- Rep s W G -> StepOKC s obj len st -> endOK st ->
- parentOK Kp q sp U -> Forall (le 2) KK -> gapEq q sp GG g ->
- (Z.of_nat (3+GG)=Z.of_nat (n+clS s W+N.to_nat G+len)+endGap st)%Z ->
- cfgS s W (ls (lowL KK) (Kp++[O;np])) n ([S0]^^(N.to_nat G) *> obj 0inf) -[tm]->+
- pinched q sp np KK g (endTail st).
+(* A contact with a frozen word whose wake is the whole life of the child:
+   the woken register runs to blank tape and leaves GG blanks. The parent
+   then reads one digit pair more and dies. *)
+Theorem parent_dies q I W G p s obj len st V H n l (GG g:nat) :
+ let P0:=phiO (p-1) (2*Lp (p-1)-3) in
+ 2<=p -> Rep (K1,[0],q,I) W G -> bres I=0 -> 2<=q -> (BQ q<=I)%Z ->
+ (forall l r,cfgS s V l 2 ([S0]^^(N.to_nat H) *> r)=cfgR l 2 (enc P0) (tc t1 *> [S0]^^(N.to_nat H) *> r)) ->
+ Rep s V H -> lin3f79_base.StepOKL s obj len st -> endOK st ->
+ (Z.of_nat (S GG)=Z.of_nat (2+clS s V+N.to_nat H+len)+endGap st)%Z ->
+ (Z.of_nat GG=4*I+10+p4 (S (S q))+8*Z.of_nat (Lp q)+Z.of_nat g)%Z ->
+ exists X, cfgK K1 [0] W l n ([S0]^^(N.to_nat G) *> fzB p (tc t1 *> [S0]^^(hcost p) *> [S0]^^(N.to_nat H) *> obj 0inf)) -[tm]->+
+  ls l [2;X] {{C}}> [S1;S0] *> [S0]^^(S (6*Lp q)) *> train Short q g (endTail st) /\
+  (Z.of_nat X=Z.of_nat (n+cl K1 [0%nat] W+N.to_nat G)+4*I+p4 (S (S q))-4*Z.of_nat q+8)%Z.
 Proof.
- intros HR HS HE OK HKK HG EZ.
- destruct st as [[[k H] qc] Fv]. destruct H as [|h [|h2 H]];cbn [endOK] in HE;[| |contradiction].
- - destruct HE as [Hq HF].
-   destruct (freeze_blank s obj len qc Fv Hq k HS HF W G HR
-       (lowL KK) (Kp++[O;np]) n) as (X & Run & Eq).
-   assert (X=3+GG) by (destruct k;cbn [endGap lin3e136_frz.freeze_count isV] in EZ,Eq;lia).
-   subst X. eapply progress_trans;[exact Run|].
-   exact (blank_return Kp q sp np U KK _ GG g OK HKK HG).
- - destruct HE as [Hq HF].
-   destruct (death_blank s obj len qc Fv Hq k h HS HF W G HR (ls (lowL KK) (Kp++[O;np])) n)
-     as (Y & Run & Eq).
-   cbn [endGap] in EZ.
-   eapply progress_trans;[exact Run|].
-   exact (death_return Kp q sp np U KK Y (6*Lp (qc-1)) _ GG g OK HKK HG ltac:(lia)).
+ intros P0 Hp HR0 B0 Hq Low Small HR HS HE EZ EG.
+ pose proof (BQ_ge q) as Big. pose proof (p4_eq q) as Eq4. pose proof (four_pos q) as Pos. pose proof (four_pos (S (S q))) as Pos2.
+ assert (Room:(4*(Z.of_nat (lin3e93_sweep.passes q)+1)+32*Z.of_nat q+46<=BQ q)%Z) by (unfold BQ;rewrite lin3e93_sweep.passes_Z;lia).
+ destruct (landingC K1 [0] q I W G HR0 ltac:(unfold lval;rewrite B0;cbn [hv];lia)) as (X0 & NX & LX & EX & EL & j0 & R0).
+ unfold lval in EL. rewrite B0 in EX,EL,R0. cbn [hv] in EL.
+ destruct (lin3e51_vbf.fzr_split p Hp) as (Y & EY & EF).
+ set (child:=tc t1 *> [S0]^^(hcost p) *> [S0]^^(N.to_nat H) *> obj 0inf).
+ assert (Life:forall D K l n (r:side),sweepE [3] (enc D)=End (stkL (0::K)) ->
+   cfgR l n (enc (2::D)) (tc t1 *> rs (T1::Y) child) -[tm]->+ cfgR l (3+n) (enc (2::rev K)) ([S0]^^(GG+3-3) *> endTail st)).
+ { intros D K l0 n0 _ HD. rewrite Nat.add_sub. eapply progress_trans;[exact (wake_own p Y D K Hp EY HD l0 n0 _)|].
+   fold P0. rewrite <-Small. exact (child_ends s obj len st V H K l0 (3+n0) GG HR HS HE EZ). }
+ destruct (lin3e126_frz2.frozen_t1_law 0 (Nat.le_0_l 1) Y (GG+3) (fun _=>child) (fun _=>endTail st) Life [0] X0 eq_refl ltac:(cbn [length];lia)
+   ltac:(lia) ltac:(cbn [length hv];rewrite LX,<-Eq4;lia) ltac:(rewrite LX;lia)) as (Hd1 & Z & k & c & Hh & LH & OZ & LZ & VZ & (Hc & Cells) & Run).
+ destruct Hd1 as [|h [|? ?]];[discriminate LH| |discriminate Hh]. apply Nat.leb_le in Hh.
+ rewrite LX in LZ,Hc.
+ pose proof (R0 l n (fzB p child)) as R0'. pose proof (conserve_K _ _ _ _ _ _ _ _ _ _ (fun l0 r0=>R0 l0 n r0)) as C0. rewrite !lin3e107_cons.len_p1 in C0. set (n1:=j0+n) in *.
+ assert (HRZ:Rep (KE,[h],S q,(Eh [h] Z-Z.of_nat (GG-c))%Z) Z (N.of_nat (GG-c))).
+ { split;[intro Z1;rewrite Z1 in LZ;discriminate|]. split;[exact LZ|].
+   split;[destruct h as [|[|h]];[reflexivity|reflexivity|lia]|lia]. }
+ assert (Eg:gdead (S q) (Eh [h] Z-Z.of_nat (GG-c))=Z.of_nat g).
+ { unfold gdead. replace (S q-1) with q by lia. lia. }
+ destruct (death KE h (S q) _ Z _ ltac:(lia) HRZ ltac:(clear - VZ Hc Low Room Big EX Pos2 Hh EG;nia) ltac:(rewrite Eg;lia) l (3*k+n1) (endTail st)) as (X & RD & EXc).
+ rewrite Eg,!Nat2Z.id,Nat2N.id in RD. replace (S q-1) with q in RD by lia.
+ exists X. split.
+ - eapply evstep_progress_trans;[exact R0'|]. rewrite cfgK_P by discriminate. unfold fzB. rewrite EF.
+   eapply evstep_progress_trans;[exact (Run l n1 0inf)|]. rewrite Nat.add_sub. exact RD.
+ - unfold cl in EXc,C0 |- *. cbn [isV rin tin kT tofs] in EXc,C0 |- *.
+   change (tlen tE) with 0 in *. change (tlen t1) with 1 in *.
+   clear - EXc C0 Cells VZ EX EG Hc LZ Big Low Room. lia.
 Qed.
 End lin3f07_parent.

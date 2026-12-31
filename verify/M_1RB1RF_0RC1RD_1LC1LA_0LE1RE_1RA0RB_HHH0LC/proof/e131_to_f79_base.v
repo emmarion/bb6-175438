@@ -1,58 +1,14 @@
-(* 4 former files, each a module of its old name. *)
+(* 3 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
-From BusyCoq Require BB62 Helper TM.
-From L3 Require Import b2_to_s3_walk c2_to_c9_glue d18_to_d26_hand e126_to_e133_vlife e126_to_e402_gate e15_to_e17_bval e17_to_e54_endl e50_to_e87_run
- e51_to_e107_sweep e51_to_z07_low e54_to_e90_res e93_to_e191_boundary r2_to_r6_sym r_to_t_count.
+From L3 Require Import d18_to_d26_hand e126_to_e402_gate e17_to_e54_endl e111_conv_to_int e93_to_e191_boundary.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 Local Open Scope nat_scope.
 
-Module lin3e133_vcell.
-Import lin3s7_blk lin3r_rules lin3r_round lin3t_round lin3k_phi lin3e15_psi lin3e17_any lin3e82_word lin3c2_coll lin3e51_blife lin3e93_frz lin3s3_vdesc
- lin3e52_odd lin3e131_frzv3 lin3e133_vlife lin3zg_touch.
-Section VCell.
-Variables (p : nat) (Y : list rt).
-Hypothesis Hp : 1 <= p.
-Hypothesis EY : Tp :: T1 :: Y = XV p (2 * Lp p - 1).
-Variable g : nat.
-Lemma v_wakes : Wakes Y (fun r => tc (vTl p) *> [S0]^^(NV p + g) *> r) (fbehindV p g) (6 * Lp p).
-Proof. intros [|[|c]] D l m r Hc HD; [exact (life_walk0V p Y Hp EY D l m g r HD)|exact (life_walkV p Y Hp EY D l m g r HD)|lia]. Qed.
-Lemma v_dies : Dies Y (fun r => tc (vTl p) *> [S0]^^(NV p + g) *> r) (fbehindV p g) (6 * Lp p).
-Proof.
-  intros L r. eapply evstep_trans; [exact (contact7 L [] Y _)|].
-  eapply evstep_trans; [apply (VlifeC p Y Hp EY)|].
-  exact (lin3e51_wake.result_digit _ _ _ _ L [] 1 (result_V p ([S0]^^g *> r) Hp)).
-Qed.
-End VCell.
-End lin3e133_vcell.
-
-Module lin3e133_foldv.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3e17_val lin3e82_word lin3e51_wake lin3e93_sweep lin3e107_cons lin3e107_cfold lin3e126_dv
- lin3e126_foldz lin3s3_vdesc lin3e133_vlife lin3e133_vcell.
-Section FoldV.
-Variables (p : nat) (Y : list rt).
-Hypothesis Hp : 1 <= p.
-Hypothesis EY : Tp :: T1 :: Y = XV p (2 * Lp p - 1).
-Definition fzWL (x : nat) : list sym := [S1]^^7 ++ flat (T1 :: Y) ++ tc (vTl p) ++ [S0]^^x.
-Lemma fzW_L x r : fzW p Y ([S0]^^x *> r) = fzWL x *> r.
-Proof. unfold fzW, fzWL. rewrite rs_flat, !Str_app_assoc. reflexivity. Qed.
-Definition fbVL (g : nat) : list sym := trainL (dts p) ++ Dv ++ [S0]^^g.
-Lemma fbehindV_L g r : fbehindV p g r = fbVL g *> r.
-Proof. unfold fbehindV, fbVL. rewrite trainR_L, !Str_app_assoc. reflexivity. Qed.
-Lemma fbVL_len g : length (fbVL g) = tlenN (dtsN p) + (10 + g).
-Proof. unfold fbVL. rewrite !length_app, len_p1, <- dts_dtsN, trainL_len. reflexivity. Qed.
-Lemma fzWL_len g : length (fzWL (NV p + g)) = 8 * Lp p + 4 * p + 14 + g.
-Proof.
-  unfold fzWL. rewrite !length_app, !len_p1, flat_len. pose proof (NV_closed p Hp) as E. unfold clV, vTl in *. rewrite <- EY in E.
-  unfold tlen in E. cbn [rl rtl] in *. lia.
-Qed.
-End FoldV.
-End lin3e133_foldv.
 
 Module lin3f79_pot.
-Import lin3k_phi lin3b1_jump lin3e17_val lin3e17_any lin3e82_word lin3e51_blife lin3e51_wakef lin3e51_vbf lin3e93_sweep lin3e107_sweep lin3e107_cons
- lin3e107_cfold lin3e126_foldz lin3e133_foldv.
+Import lin3e17_any lin3e82_word lin3e93_sweep.
 Local Open Scope nat_scope. Local Open Scope Z_scope.
 Local Opaque p4 lval.
 Definition ivS (s:sst) : Z := let '(_,_,_,Iv) := s in Iv.
@@ -60,14 +16,6 @@ Definition szS (s:sst) : nat := let '(_,_,q,_) := s in q.
 Definition rho (s:sst) : nat := let '(k,Hd,q,_) := s in (2*q+length Hd+(if isV k then 0 else 2))%nat.
 Definition Phi (s:sst) : Z := 16384*2^(Z.of_nat (rho s)).
 Definition Law (s:sst) (len:nat) (s':sst) : Prop := 16*ivS s'+Z.of_nat len<=16*ivS s+Phi s'-Phi s.
-Lemma Law_refl s : Law s 0 s.
-Proof. unfold Law. lia. Qed.
-Lemma Law_trans s a s1 b s2 : Law s a s1 -> Law s1 b s2 -> Law s (a+b) s2.
-Proof. unfold Law. lia. Qed.
-Lemma p4_gt q : 0<p4 q.
-Proof. rewrite p4_eq. apply Z.pow_pos_nonneg;lia. Qed.
-Lemma p4_suc q : p4 (S q)=4*p4 q.
-Proof. rewrite !p4_eq. rewrite Nat2Z.inj_succ,Z.pow_succ_r by lia. reflexivity. Qed.
 Lemma phi_ge s : 16384*p4 (szS s)<=Phi s.
 Proof.
  destruct s as [[[k Hd] q] Iv]. unfold Phi. cbn [szS rho].
@@ -92,18 +40,10 @@ Qed.
 Lemma law_key s s' c : (rho s+1<=rho s')%nat -> 16*ivS s'+c-16*ivS s<=16384*p4 (szS s) ->
  16*ivS s'+c<=16*ivS s+Phi s'-Phi s.
 Proof. intros H A. pose proof (phi_step s s' H). pose proof (phi_ge s). lia. Qed.
-Lemma Ew_ub W : Ew W<=4^Z.of_nat (S (length W))-4.
-Proof.
- induction W as [|x v IH].
- - cbn [Ew length]. change (4^Z.of_nat 1) with 4. lia.
- - cbn [Ew length]. rewrite (p4S (S (length v))).
-   assert (0<4^Z.of_nat (S (length v))) by (apply Z.pow_pos_nonneg;lia).
-   destruct x;cbn [edg];lia.
-Qed.
 Lemma rep_up k Hd q Iv W G : Rep (k,Hd,q,Iv) W G -> hok Hd=true /\ Iv<=4*p4 q.
 Proof.
  intros (Hne & LW & HH & HE). split;[exact HH|].
- pose proof (Ew_ub W) as U. unfold Eh in HE. rewrite LW in *. rewrite p4_eq.
+ pose proof (lin3c1_entry.Ew_ub W) as U. unfold Eh in HE. rewrite LW in *. rewrite p4_eq.
  rewrite (p4S q) in *. assert (0<4^Z.of_nat q) by (apply Z.pow_pos_nonneg;lia).
  assert (0<=hv Hd) by (destruct Hd as [|a [|b t]];cbn [hv];lia).
  assert (0<=hv Hd*(4*4^Z.of_nat q)) by nia. lia.
@@ -112,107 +52,134 @@ Lemma low_iv Hd q Iv : hok Hd=true -> -4<=lval Hd q Iv -> -7-4*p4 q<=Iv.
 Proof.
 Local Transparent lval.
 unfold lval,bres. intros HH L.
- pose proof (p4_gt q) as P. rewrite p4_suc in L.
+ pose proof (lin3e93_sweep.four_pos q) as P. rewrite lin3e93_sweep.fourS in L.
  destruct Hd as [|a [|c t]];cbn [hok hv] in *;[lia| |discriminate].
  apply Nat.leb_le in HH. assert (Z.of_nat a*(4*p4 q)<=4*p4 q) by nia. lia.
-Local Opaque lval.
-Qed.
-Ltac brk H :=
- repeat (match type of H with context[match ?x with _ => _ end] => destruct x eqn:? end;try discriminate H).
-Ltac props :=
- repeat match goal with
- | E:(_ && _)%bool=true |- _ => apply andb_prop in E;destruct E
- | E:(_ <=? _)%Z=true |- _ => apply Z.leb_le in E
- | E:(_ <? _)%Z=true |- _ => apply Z.ltb_lt in E
- | E:(_ <=? _)%nat=true |- _ => apply Nat.leb_le in E
- | E:(_ <? _)%nat=true |- _ => apply Nat.ltb_lt in E
- end.
-Ltac getS H s' := apply (f_equal (fun o => match o with Some x => x | None => s' end)) in H;cbv beta iota in H;subst s'.
-Ltac fin HH q :=
- first [cbn [hok] in HH;discriminate HH
- |apply law_key;[cbn [rho isV length];lia|cbn [ivS szS];pose proof (p4_gt q);try rewrite !p4_suc;lia]].
-Lemma vmk_law s h s' W G : vmk s h=Some s' -> Rep s W G -> Law s (6+N.to_nat h) s'.
-Proof.
- destruct s as [[[k Hd] q] Iv]. intros H HR. destruct (rep_up _ _ _ _ _ _ HR) as [HH UP].
- pose proof (low_iv Hd q Iv HH) as LO. unfold Law. unfold vmk in H. cbv zeta in H.
- brk H;props;getS H s';fin HH q.
-Qed.
-Lemma vend_law s o g s' W G : vend s o g=Some s' -> Rep s W G -> Law s (length (endc o)+N.to_nat g) s'.
-Proof.
- destruct s as [[[k Hd] q] Iv]. intros H HR. destruct (rep_up _ _ _ _ _ _ HR) as [HH UP].
- pose proof (low_iv Hd q Iv HH) as LO. unfold Law. unfold vend in H. cbv zeta in H.
- assert (EL:(length (endc o)<=15)%nat) by (destruct o;cbv;lia). revert EL. generalize (length (endc o)). intros c EL.
- brk H;props;getS H s';fin HH q.
 Qed.
 End lin3f79_pot.
 
 Module lin3f79_base.
-(* One sweep counts the cells traversed and bounds the change in potential. *)
-Import lin3r_rules lin3c3_marker lin3d25_train lin3e17_val lin3e51_sweepv lin3e93_sweep lin3e107_sweep lin3e107_cfold lin3e126_dv lin3e126_foldz
- lin3e133_vlife lin3e133_foldv lin3f79_pot.
-Definition StepOKL (s : sst) (obj : side -> side) (len : nat) (s' : sst) : Prop :=
-  forall W G, Rep s W G -> forall l n r, exists W' G' n', Rep s' W' G' /\
-    cfgS s W l n ([S0]^^(N.to_nat G) *> obj r) -[tm]->* cfgS s' W' l n' ([S0]^^(N.to_nat G') *> r) /\
-    (n' + clS s' W' + N.to_nat G' = n + clS s W + N.to_nat G + len /\ Law s len s').
-Lemma StepOKL_intro s obj len s' : StepOKC s obj len s' -> (forall W G, Rep s W G -> Law s len s') -> StepOKL s obj len s'.
-Proof.
-  intros A B W G HR l n r. destruct (A W G HR l n r) as (W1 & G1 & n1 & HR1 & R1 & E1).
-  exists W1, G1, n1. exact (conj HR1 (conj R1 (conj E1 (B W G HR)))).
-Qed.
-Lemma StepOKL_weak s obj len s' : StepOKL s obj len s' -> StepOKC s obj len s'.
-Proof.
-  intros A W G HR l n r. destruct (A W G HR l n r) as (W1 & G1 & n1 & HR1 & R1 & E1 & _).
-  exists W1, G1, n1. exact (conj HR1 (conj R1 E1)).
-Qed.
-Lemma StepOKL_law s obj len s' W G : StepOKL s obj len s' -> Rep s W G -> Law s len s'.
-Proof. intros A HR. destruct (A W G HR (const S0) 0 (const S0)) as (W1 & G1 & n1 & _ & _ & _ & L). exact L. Qed.
-Lemma StepOKL_trans s o1 a1 s1 o2 a2 s2 : StepOKL s o1 a1 s1 -> StepOKL s1 o2 a2 s2 -> StepOKL s (fun r => o1 (o2 r)) (a1 + a2) s2.
-Proof.
-  intros A B W G HR l n r. destruct (A W G HR l n (o2 r)) as (W1 & G1 & n1 & HR1 & R1 & E1 & L1).
-  destruct (B W1 G1 HR1 l n1 r) as (W2 & G2 & n2 & HR2 & R2 & E2 & L2). exists W2, G2, n2. split; [exact HR2|]. split; [|split;[lia|exact (Law_trans _ _ _ _ _ L1 L2)]].
-  eapply evstep_trans; [exact R1|exact R2].
-Qed.
-Lemma StepOKL_mk s h s' : vmk s h = Some s' -> StepOKL s (fun r => mk6 *> [S0]^^(N.to_nat h) *> r) (6 + N.to_nat h) s'.
-Proof. intro H. exact (StepOKL_intro _ _ _ _ (StepOKC_mk s h s' H) (fun W G HR => vmk_law s h s' W G H HR)). Qed.
-Lemma vendC_okL s o g s' : vend s o g = Some s' -> StepOKL s (fun r => endc o *> [S0]^^(N.to_nat g) *> r) (length (endc o) + N.to_nat g) s'.
-Proof. intro H. exact (StepOKL_intro _ _ _ _ (vendC_ok s o g s' H) (fun W G HR => vend_law s o g s' W G H HR)). Qed.
-Lemma StepOKL_id s : StepOKL s (fun r => r) 0 s.
-Proof. refine (StepOKL_intro _ _ _ _ _ (fun _ _ _ => Law_refl s)). intros W G HR l n r. exists W, G, n. split; [exact HR|]. split; [apply evstep_refl|lia]. Qed.
-Lemma vtrainC_okL hs : forall s s', vtrain s hs = Some s' -> StepOKL s (trainR (map N.to_nat hs)) (tlenN hs) s'.
-Proof.
-  induction hs as [|h t IH]; intros s s' H; cbn [vtrain] in H; [apply Some_inj in H; subst s'; exact (StepOKL_id s)|].
-  destruct (vmk s h) as [s1|] eqn:E; [|discriminate]. exact (StepOKL_trans s _ _ s1 _ _ s' (StepOKL_mk s h s1 E) (IH s1 s' H)).
-Qed.
-(* an event that turns one object into another, and its composition with the step over what it leaves *)
+(* A step of a register over an object. The object is a word, so the cells of a run are counted by conserve_K. The step
+   bounds the change in potential as well. *)
+Import lin3r_rules lin3e93_sweep lin3e107_cfold lin3f79_pot.
+(* An event turns the object obj into beh; a step leaves nothing behind it. *)
 Definition First (s : sst) (obj : side -> side) (A : nat) (beh : side -> side) (B : nat) (a : sst) : Prop :=
-  before_word s obj A beh B a /\
-  (16 * ivS a + Z.of_nat A <= 16 * ivS s + Z.of_nat B + Phi a - Phi s)%Z.
+  isWord obj A /\ forall W G, Rep s W G ->
+  (16 * ivS a + Z.of_nat A <= 16 * ivS s + Z.of_nat B + Phi a - Phi s)%Z /\
+  forall n, exists W' G' n', Rep a W' G' /\
+    forall l r, cfgS s W l n ([S0]^^(N.to_nat G) *> obj r) -[tm]->* cfgS a W' l n' ([S0]^^(N.to_nat G') *> beh r).
+Definition StepOKL s obj len s' := First s obj len (fun r => r) 0 s'.
 Theorem first_join s obj A beh B a t : First s obj A beh B a -> StepOKL a beh B t -> StepOKL s obj A t.
 Proof.
-  intros [R L] S W G HR l n r. destruct (R W G HR l n r) as (W1 & G1 & n1 & HR1 & R1 & Q1).
-  destruct (S W1 G1 HR1 l n1 r) as (W2 & G2 & n2 & HR2 & R2 & Q2 & L2). exists W2, G2, n2. split; [exact HR2|]. split.
-  - eapply evstep_trans; [exact R1|exact R2].
-  - unfold Law in *. split; lia.
+  intros [O R] [_ S]. split; [exact O|]. intros W G HR. destruct (R W G HR) as [L Run]. split.
+  - destruct (Run 0) as (W1 & G1 & _ & HR1 & _). destruct (S W1 G1 HR1) as [M _]. lia.
+  - intro n. destruct (Run n) as (W1 & G1 & n1 & HR1 & R1). destruct (S W1 G1 HR1) as [_ Next]. destruct (Next n1) as (W2 & G2 & n2 & HR2 & R2).
+    exists W2, G2, n2. split; [exact HR2|]. intros l r. exact (evstep_trans _ _ _ _ (R1 l r) (R2 l r)).
 Qed.
-(* what a frozen word leaves: a train and an end *)
-Lemma fbL_okL p g u v a : vtrain u (dtsN p) = Some v -> vend v false g = Some a ->
-  StepOKL u (fun r => trainR (map N.to_nat (dtsN p)) (lin3e50_btrain.Db *> [S0]^^(N.to_nat g) *> r)) (length (fbL p (N.to_nat g))) a.
-Proof. intros H K. rewrite fbL_len. exact (StepOKL_trans _ _ _ _ _ _ _ (vtrainC_okL _ _ _ H) (vendC_okL _ _ _ _ K)). Qed.
-Lemma vobj_okL s o s' : vobj s o = Some s' -> StepOKL s (fun r => objsV [o] r) (olen1 o) s'.
+Lemma StepOKL_trans s o1 a1 s1 o2 a2 s2 : StepOKL s o1 a1 s1 -> StepOKL s1 o2 a2 s2 -> StepOKL s (fun r => o1 (o2 r)) (a1 + a2) s2.
 Proof.
-  destruct o as [gs g|gs g]; cbn [vobj];
-    destruct (vtrain s gs) as [a|] eqn:T; [|discriminate| |discriminate]; intro E.
-  - exact (StepOKL_trans _ _ _ _ _ _ _ (vtrainC_okL _ _ _ T) (vendC_okL _ true _ _ E)).
-  - exact (StepOKL_trans _ _ _ _ _ _ _ (vtrainC_okL _ _ _ T) (vendC_okL _ false _ _ E)).
+  intros [O R] S. refine (first_join _ _ _ o2 a2 s1 _ _ S). split; [exact (word_app _ _ _ _ O (proj1 S))|].
+  intros W G HR. destruct (R W G HR) as [L Run]. split; [lia|]. intro n. destruct (Run n) as (W1 & G1 & n1 & HR1 & R1).
+  exists W1, G1, n1. exact (conj HR1 (fun l r => R1 l (o2 r))).
 Qed.
-Lemma vtrainV_ok s hs g s' : vtrainV s hs g = Some s' ->
-  StepOKC s (fun r => trainR (map N.to_nat hs) (Dv *> [S0]^^(N.to_nat g) *> r)) (tlenN hs + (10 + N.to_nat g)) s'.
+Lemma StepOKL_id s : StepOKL s (fun r => r) 0 s.
+Proof. split; [exact word_id|]. intros W G HR. split; [lia|]. intro n. exists W, G, n. split; [exact HR|]. intros. apply evstep_refl. Qed.
+Lemma StepOKL_law s obj len s' W G : StepOKL s obj len s' -> Rep s W G -> Law s len s'.
+Proof. intros [_ A] HR. destruct (A W G HR) as [L _]. unfold Law. lia. Qed.
+Lemma step_same s o o' len d : (forall r, o' r = o r) -> StepOKL s o len d -> StepOKL s o' len d.
 Proof.
- unfold vtrainV. destruct (vtrain s hs) as [a|] eqn:T; [|discriminate]. intro E.
- exact (StepOKC_trans _ _ _ _ _ _ _ (vtrainC_ok _ _ _ T) (vendVC_ok _ _ _ E)).
+  intros E [(w & F & L) A]. split; [exists w; split; [intro r; rewrite E; apply F|exact L]|]. intros W G HR. destruct (A W G HR) as [M Run].
+  split; [exact M|]. intro n. destruct (Run n) as (W1 & G1 & n1 & HR1 & R1). exists W1, G1, n1. split; [exact HR1|]. intros l r. rewrite E. apply R1.
 Qed.
-Lemma full_motionL s gs y d : vobj s (OA gs y)=Some d -> StepOKL s (objsV [OA gs y]) (olen [OA gs y]) d.
-Proof. intro E. cbn [olen]. rewrite Nat.add_0_r. exact (vobj_okL s (OA gs y) d E). Qed.
-Lemma vobj_ok s o s' : vobj s o = Some s' -> StepOKC s (fun r => objsV [o] r) (olen1 o) s'.
-Proof. intro H. exact (StepOKL_weak _ _ _ _ (vobj_okL _ _ _ H)). Qed.
+(* the run of a step with its cells *)
+Theorem step_run s obj len s' W G : StepOKL s obj len s' -> Rep s W G -> forall l n r, exists W' G' n', Rep s' W' G' /\
+  cfgS s W l n ([S0]^^(N.to_nat G) *> obj r) -[tm]->* cfgS s' W' l n' ([S0]^^(N.to_nat G') *> r) /\
+  n' + clS s' W' + N.to_nat G' = n + clS s W + N.to_nat G + len.
+Proof.
+  intros [(w & E & <-) A] HR l n r. destruct (A W G HR) as [_ Run]. destruct (Run n) as (W1 & G1 & n1 & HR1 & R1).
+  exists W1, G1, n1. split; [exact HR1|]. split; [apply R1|]. destruct s as [[[k Hd] q] I], s' as [[[k1 Hd1] q1] I1].
+  assert (C := conserve_K k Hd W n ([S0]^^(N.to_nat G) ++ w) k1 Hd1 W1 n1 ([S0]^^(N.to_nat G1))
+    ltac:(intros l0 r0; rewrite Str_app_assoc, <- E; apply R1)). rewrite length_app, !lin3e107_cons.len_p1 in C. cbn [clS]. lia.
+Qed.
+(* The register s reads the tape X down to its rest Y and then satisfies P. *)
+Definition reads_to (s : sst) (X Y : side) (P : sst -> Prop) : Prop := exists o l e, StepOKL s o l e /\ X = o Y /\ P e.
+Lemma reads_then s o l e Y Z P : StepOKL s o l e -> reads_to e Y Z P -> reads_to s (o Y) Z P.
+Proof. intros A (o2 & l2 & e2 & B & -> & H). exists (fun r => o (o2 r)), (l + l2), e2. exact (conj (StepOKL_trans _ _ _ _ _ _ _ A B) (conj eq_refl H)). Qed.
 End lin3f79_base.
+
+Module lin3f79_train.
+(* A train by its run. Read s w g d : from s the word w with g blanks behind it leads to d;  Train s gs d : the markers with the gaps gs do;  Obj : a train and its end.
+   They compose by StepOKL_trans; the register d is a value of the statement, no function computes it. *)
+Import lin3d25_train lin3d28_dd lin3e17_val lin3e51_sweepv lin3e82_word lin3e93_sweep lin3e107_cfold lin3e111_marg lin3e126_read lin3f79_pot
+ lin3f79_base.
+Local Opaque p4 passesZ.
+(* the price: the count of cells against the value *)
+Lemma room_low e k Hd q Iv g : (0 <= low e)%Z -> (0 <= fee e)%Z -> hok Hd = true -> Room e (k, Hd, q, Iv) g -> (-7 - 4 * p4 q <= Iv)%Z.
+Proof.
+  intros L F HH [_ R]. unfold roomy in R. destruct (turn e); [|apply (low_iv Hd q Iv HH); lia].
+  destruct R as (Q2 & hi & S & P). pose proof (four_pos q). pose proof (four_pos (more e)). assert (0 <= hi)%Z by nia.
+  destruct Hd as [|hd [|? ?]]; cbn [Span] in S; [lia|nia|contradiction].
+Qed.
+Lemma next_cost e k Hd q Iv g len : hok Hd = true -> 1 <= q -> more e <= 3 -> (-256 <= plus e <= 152)%Z ->
+  rk k + (if turn e then 2 else 1) <= 2 * more e + rk (kind e) -> (-7 - 4 * p4 q <= Iv <= 4 * p4 q)%Z -> (Z.of_nat len <= 16 * g + 1000)%Z -> Law (k, Hd, q, Iv) len (next e (k, Hd, q, Iv) g).
+Proof.
+  intros HH Q M3 PL T B C.
+  assert (P : (1 <= p4 (more e) <= 64)%Z) by (clear - M3; destruct (more e) as [|[|[|[|u]]]]; rewrite ?p4_0, ?p4_1, ?p4_2, ?p4_3; lia).
+  pose proof (four_pos q) as PP. assert (P4 : (4 <= p4 q)%Z) by (pose proof (p4_pred q Q); pose proof (four_pos (q - 1)); lia).
+  unfold Law. apply law_key.
+  - unfold next, rk in *. destruct Hd as [|hd [|? ?]]; [| |discriminate HH]; destruct (turn e); cbn [rho length]; lia.
+  - cbn [szS]. unfold next, zl. destruct (turn e); [|cbn [ivS]; nia].
+    destruct Hd as [|hd [|? ?]]; [| |discriminate HH]; cbn [ivS].
+    + assert (p4 (more e) * (2 * p4 q - Iv) <= 64 * (6 * p4 q + 7))%Z by nia. lia.
+    + assert (p4 (more e) * (4 * p4 q - Iv) <= 64 * (8 * p4 q + 7))%Z by nia. lia.
+Qed.
+Lemma next_law k Hd q Iv w e g W G : reads k w (bres Iv) (Z.of_nat q) = Some e -> Room e (k, Hd, q, Iv) (Z.of_N g) -> Rep (k, Hd, q, Iv) W G ->
+  Law (k, Hd, q, Iv) (length (cells w) + N.to_nat g) (next e (k, Hd, q, Iv) (Z.of_N g)).
+Proof.
+  intros H R HR. destruct (rep_up _ _ _ _ _ _ HR) as [HH UP]. destruct (bres_spec Iv) as (_ & _ & Hb).
+  assert (Q : 1 <= q) by (destruct HR as (NE & L & _); destruct W; [congruence|cbn [length] in L; lia]).
+  destruct (row_fact _ _ _ _ _ Hb (Zle_0_nat q) H) as ((L0 & F0 & PL) & M3 & T).
+  pose proof (room_low e k Hd q Iv _ L0 F0 HH R) as LO.
+  assert (C : length (cells w) <= 15) by (destruct w; cbv; lia).
+  apply next_cost; [exact HH|exact Q|exact M3|exact PL|destruct (turn e); apply T|lia|lia].
+Qed.
+Definition Read (s : sst) (w : word) (g : N) (d : sst) : Prop :=
+  StepOKL s (fun r => cells w *> [S0]^^(N.to_nat g) *> r) (length (cells w) + N.to_nat g) d.
+Definition Train (s : sst) (gs : list N) (d : sst) : Prop := StepOKL s (trainR (map N.to_nat gs)) (tlenN gs) d.
+Definition Obj (s : sst) (o : sobj) (d : sst) : Prop := StepOKL s (fun r => objsV [o] r) (olen1 o) d.
+Theorem read_ok k Hd q Iv w g e : reads k w (bres Iv) (Z.of_nat q) = Some e -> Room e (k, Hd, q, Iv) (Z.of_N g) ->
+  Read (k, Hd, q, Iv) w g (next e (k, Hd, q, Iv) (Z.of_N g)).
+Proof.
+  intros H R. split.
+  - exists (cells w ++ [S0]^^(N.to_nat g)). split; [intro r; symmetry; apply Str_app_assoc|rewrite length_app, lin3e107_cons.len_p1; reflexivity].
+  - intros W G HR. split; [pose proof (next_law _ _ _ _ _ _ _ W G H R HR) as L; unfold Law in L; lia|].
+    exact (land_step _ _ _ _ _ _ _ _ _ (read_run k Hd q Iv w g e H R) W G HR).
+ Qed.
+(* the same with every number given: a reading that keeps the head digits, and the two turns *)
+Lemma read_keep k Hd q Iv w g e k' q' Iv' : reads k w (bres Iv) (Z.of_nat q) = Some e -> turn e = false -> kind e = k' ->
+  (fee e <= Z.of_N g)%Z -> (low e <= lval Hd q Iv)%Z -> (k = K1 -> plus e = 28 -> lval Hd q Iv + 8 <= p4 (S q))%Z ->
+  more e + q = q' -> (p4 (more e) * Iv + plus e - Z.of_N g = Iv')%Z -> Read (k, Hd, q, Iv) w g (k', Hd, q', Iv').
+Proof.
+  intros H T <- F L U <- <-. pose proof (read_ok k Hd q Iv w g e H) as R. unfold Room, roomy, next in R. rewrite T in R.
+  exact (R (conj F (conj L U))).
+Qed.
+Lemma train_nil s : Train s [] s.
+Proof. exact (StepOKL_id s). Qed.
+Lemma train_cons s g a gs d : Read s Mark g a -> Train a gs d -> Train s (g :: gs) d.
+Proof. exact (StepOKL_trans s _ _ a _ _ d). Qed.
+Lemma train_one s g d : Read s Mark g d -> Train s [g] d.
+Proof. intro H. exact (train_cons _ _ _ _ _ H (train_nil d)). Qed.
+Lemma train_app gs : forall s a hs d, Train s gs a -> Train a hs d -> Train s (gs ++ hs) d.
+Proof.
+  intros s a hs d A B. unfold Train.
+  assert (E : tlenN (gs ++ hs) = tlenN gs + tlenN hs) by (clear; induction gs as [|g gs IH]; [reflexivity|cbn [app tlenN]; rewrite IH; lia]).
+  assert (T : forall r, trainR (map N.to_nat (gs ++ hs)) r = trainR (map N.to_nat gs) (trainR (map N.to_nat hs) r)) by (clear; induction gs as [|g gs IH]; intro r; [reflexivity|cbn [app map trainR]; rewrite IH; reflexivity]).
+  rewrite E. exact (step_same _ _ _ _ _ T (StepOKL_trans _ _ _ _ _ _ _ A B)).
+Qed.
+Lemma obj_long s gs a g d : Train s gs a -> Read a Long g d -> Obj s (OA gs g) d.
+Proof. exact (StepOKL_trans s _ _ a _ _ d). Qed.
+(* what a frozen word leaves: a train and a short end *)
+Lemma behind_ok p g u v a : Train u (dtsN p) v -> Read v Short g a ->
+  StepOKL u (train Short p (N.to_nat g)) (tlenN (dtsN p) + (14 + N.to_nat g)) a.
+Proof. intros H K. unfold train. rewrite <-dts_dtsN. exact (StepOKL_trans _ _ _ _ _ _ _ H K). Qed.
+End lin3f79_train.

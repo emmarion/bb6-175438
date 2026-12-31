@@ -1,8 +1,6 @@
 (* 4 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List ZArith Lia.
-From Coq Require String.
-From BusyCoq Require BB62 Helper TM.
 From L3 Require lin3r_round.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
@@ -50,38 +48,16 @@ Lemma scases s : 2 <= s -> s = 2 \/ exists k, s = 3 + k.
 Proof. intro H. destruct (Nat.eq_dec s 2) as [->|]; [auto|]. right. exists (s - 3). lia. Qed.
 Lemma leb3 k : (3 <=? 4 + k) = true.  Proof. apply Nat.leb_le; lia. Qed.
 Lemma sub43 k : 4 + k - 3 = S k.      Proof. lia. Qed.
-Definition startsPO (W : list rt) := exists W'', W = T1 :: W'' \/ W = Tp :: W''.
-Lemma rep_starts m W : startsPO (repeat Tp m ++ T1 :: W).
-Proof. destruct m; cbn; eexists; eauto. Qed.
 Lemma tl0_wstep t W : 2 <= t -> tl0 (wstep t W) = Dt t ++ tl0 W.
 Proof.
   intro H. unfold wstep. destruct (scases t H) as [-> | [k ->]].
   - reflexivity.
   - rewrite Dt3k. replace (3 + k - 2) with (S k) by lia. cbn [repeat app tl0]. rewrite <- app_assoc. reflexivity.
 Qed.
-Lemma nz_starts W : startsPO W -> nz W = true.
-Proof. intros [W'' [-> | ->]]; reflexivity. Qed.
-Lemma dec_app K1 K2 : dec (K1 ++ K2) = dec K2 ++ dec K1.
-Proof.
-  induction K1 as [|t K1 IH]; cbn [app dec]; [rewrite app_nil_r; reflexivity|].
-  rewrite IH, app_assoc. reflexivity.
-Qed.
-Lemma walk_exact Kt b : forall W, Forall (le 2) Kt -> 3 <= b -> startsPO W ->
-  walk (Kt ++ [b]) W = Some (Tp :: dec (Kt ++ [b]) ++ tl0 W).
-Proof.
-  induction Kt as [|t Kt IH]; intros W HF Hb HS; cbn [app walk].
-  - rewrite (nz_starts W HS). replace (2 <=? b) with true by (symmetry; apply Nat.leb_le; lia).
-    cbn [andb walk dec app]. unfold wstep. destruct (scases b ltac:(lia)) as [-> | [k ->]]; [lia|].
-    rewrite Dt3k. replace (3 + k - 2) with (S k) by lia. cbn [repeat app]. rewrite <- app_assoc. reflexivity.
-  - inversion HF as [|? ? Ht HF']; subst. rewrite (nz_starts W HS).
-    replace (2 <=? t) with true by (symmetry; apply Nat.leb_le; lia). cbn [andb].
-    rewrite (IH (wstep t W) HF' Hb (rep_starts (t - 2) (tl0 W))), tl0_wstep by exact Ht.
-    cbn [app dec]. rewrite <- app_assoc. reflexivity.
-Qed.
 End lin3r_count.
 
 Module lin3t_rules.
-Import lin3r_rules String.
+Import lin3r_rules.
 Lemma c_turn1 : forall l r, l <* <[1;1;1;0] {{B}}> [1;0;0] *> r -[tm]->* l {{C}}> [1;0;0;1;1;1;1] *> r.
 Proof. intros l r. es' & l r. Qed.
 Lemma c_merge1 : forall l r, l <* <[0;1;1;0] {{B}}> [1;0;0] *> r -[tm]->* l <* <[1;0] {{B}}> [0;1;1;1;1] *> r.
@@ -129,8 +105,7 @@ Proof. unfold CHr, CBr. cbn [rs rc]. apply (c_hole (ls l L <* [1]^^t) (rs R r)).
 Lemma st_gadgetr l0 n R r : cfgR l0 n (Tp :: T1 :: R) r -[tm]->+ CBr (base l0 (3 + n)) [3] R r.
 Proof.
   apply evstep_progress.
-  - unfold cfgR, CHr, CBr, base. cbn [rs rc ls].
-    eapply evstep_trans.
+  - eapply evstep_trans.
     + apply (c_gadget (l0 <* [1]^^n) (rs R r)).
     + apply (c_sw1 (l0 <* [1]^^n <* <[1;1;1;0;0]) (rs R r)).
   - unfold cfgR, CHr, CBr. intro E. inversion E.
@@ -144,7 +119,6 @@ Proof.
 Qed.
 Lemma st_merge_end l L s r : CBr l (2 :: s :: L) [] ([0;0] *> r) -[tm]->* CBr l (3 :: S s :: L) [] r.
 Proof.
-  unfold CBr. cbn [rs].
   eapply evstep_trans.
   - apply (c_merge (ls l L <* [1]^^s) r).
   - apply (c_sw1 (ls l L <* [1]^^s <* <[1;0]) r).
@@ -158,7 +132,6 @@ Proof.
 Qed.
 Lemma st_merge1 l L s r : CBr l (2 :: s :: L) [] ([1;0;0] *> r) -[tm]->* CBr l (3 :: S s :: L) [] ([1] *> r).
 Proof.
-  unfold CBr. cbn [rs].
   eapply evstep_trans.
   - apply (c_merge1 (ls l L <* [1]^^s) r).
   - apply (c_sw1 (ls l L <* [1]^^s <* <[1;0]) ([1] *> r)).
@@ -307,15 +280,12 @@ Proof.
   intro H. destruct T; cbn [endT] in H.
   -  destruct K as [|t K]; [discriminate|]. destruct (3 <=? t) eqn:H3.
     + apply Nat.leb_le in H3. inversion H; subst. split; [|apply rep_sPO].
-      change (tc tE *> [0]^^2 *> r) with ([0;0] *> r). change (tc tE *> r) with r.
       replace t with (3 + (t - 3)) at 1 by lia. apply st_turn_end.
     + destruct (t =? 2) eqn:H2; [|discriminate]. apply Nat.eqb_eq in H2; subst.
       destruct K as [|s K]; [discriminate|]. inversion H; subst. split; [|apply (rep_sPO 0)].
-      change (tc tE *> [0]^^4 *> r) with ([0;0] *> [0;0] *> r). change (tc tE *> r) with r.
       eapply evstep_trans; [apply st_merge_end|]. apply (st_turn_end l (S s :: K) 0 r).
   -  destruct K as [|t K]; [discriminate|]. destruct (3 <=? t) eqn:H3.
     + apply Nat.leb_le in H3. inversion H; subst. split; [|apply rep_sPO].
-      change (tc t1 *> [0]^^2 *> r) with ([1;0;0] *> r).
       replace t with (3 + (t - 3)) at 1 by lia. apply st_turn1.
     + destruct (t =? 2) eqn:H2; [|discriminate]. apply Nat.eqb_eq in H2; subst.
       destruct K as [|s K]; [discriminate|]. inversion H; subst. split; [|apply (rep_sPO 0)].
@@ -327,33 +297,22 @@ Proof.
     change (tc t011 *> [0]^^4 *> r) with ([0;1;1;0;0;0;0] *> r). apply st_end011.
   -  destruct K as [|t K]; [discriminate|]. destruct (3 <=? t) eqn:H3.
     + apply Nat.leb_le in H3. inversion H; subst. split; [|apply rep_sPO].
-      change (tc t0011 *> [0]^^0 *> r) with ([0;0] *> [1;1] *> r).
       replace t with (3 + (t - 3)) at 1 by lia. apply st_turn_end.
     + destruct (t =? 2) eqn:H2; [|discriminate]. apply Nat.eqb_eq in H2; subst.
       destruct K as [|s K]; [discriminate|]. inversion H; subst. split; [|eexists; right; reflexivity].
-      change (tc t0011 *> [0]^^4 *> r) with ([0;0] *> [1;1;0;0;0;0] *> r).
       eapply evstep_trans; [apply st_merge_end|]. apply st_end11.
 Qed.
-Lemma walk_sPO K : forall W Y, walk K W = Some Y -> sPO W -> sPO Y.
-Proof.
-  induction K as [|t K IH]; intros W Y H HS; cbn [walk] in H.
-  - inversion H; subst; exact HS.
-  - destruct (2 <=? t); [|discriminate]. destruct (nz W); [|discriminate]. cbn in H.
-    apply (IH _ _ H). apply rep_sPO.
-Qed.
 Lemma rest_sound L W T Y T' c l r : rest L W T = Some (Y,T',c) ->
-  CBr l L W (tc T *> [0]^^c *> r) -[tm]->* CHr l [] Y (tc T' *> r) /\ sPO Y.
+  CBr l L W (tc T *> [0]^^c *> r) -[tm]->* CHr l [] Y (tc T' *> r).
 Proof.
   intro H. unfold rest in H.
   destruct (sweepE L W) as [K X | K |] eqn:Hs; [| |discriminate].
   - destruct (walk K X) eqn:Hw; [|discriminate]. inversion H; subst.
     destruct (sweepE_turn W L K X l (tc T' *> r) Hs) as [Hturn HS].
-    split; [|exact (walk_sPO _ _ _ Hw HS)].
     eapply evstep_trans; [exact Hturn|exact (walk_soundr _ _ _ _ _ Hw HS)].
   - destruct (endT K T) as [[[[K' X] U] d]|] eqn:He; [|discriminate].
     destruct (walk K' X) eqn:Hw; [|discriminate]. inversion H; subst.
     destruct (endT_sound _ _ _ _ _ _ l r He) as [Hend HS].
-    split; [|exact (walk_sPO _ _ _ Hw HS)].
     eapply evstep_trans; [exact (sweepE_end W L K _ _ Hs)|].
     eapply evstep_trans; [exact Hend|exact (walk_soundr _ _ _ _ _ Hw HS)].
 Qed.
@@ -362,7 +321,7 @@ Theorem roundT_sound X T Y T' c l0 n r : roundT X T = Some (Y, T', c) ->
 Proof.
   intro H. destruct X as [|[] [|[] W]]; try discriminate.
   eapply progress_evstep_trans; [apply st_gadgetr|].
-  exact (proj1 (rest_sound [3] W T Y T' c (base l0 (3 + n)) r H)).
+  exact (rest_sound [3] W T Y T' c (base l0 (3 + n)) r H).
 Qed.
 End lin3t_round.
 

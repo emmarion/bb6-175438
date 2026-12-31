@@ -1,82 +1,51 @@
 (* 1 former file, as a module of its old name. *)
 From Coq Require Import Arith List NArith ZArith Lia.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require Import b2_to_s3_walk d18_to_d26_hand e112_to_e216_room e121_to_e202_path e131_to_f79_base e136_to_e608_balance e137_to_e293_walk
- e15_to_e17_bval e17_to_e54_endl e201_to_e203_parent e210_to_e690_price e37_to_e127_toti e50_to_e87_run e51_to_e107_sweep e53_to_e231_rear
- e56_to_e84_odd e74_to_e91_irr e74_to_e96_ind e84_to_e734_frozen e93_to_e191_boundary r_to_t_count.
+From L3 Require Import e107_to_e472_return e134_to_i06_rear e210_to_e690_price e242_to_f44_endv e478_to_e478_gen e112_to_e216_room e121_to_e202_path e136_to_e608_balance
+ e137_to_e293_walk e201_to_e203_parent e37_to_e127_toti e126_to_e402_gate d18_to_d26_hand r_to_t_count.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 
 Module lin3e203_force.
-Import List lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3e35_kap lin3e96_ind lin3e17_any lin3e82_word lin3e17_val
- lin3e51_wakef lin3e107_frzv lin3e107_cfold lin3e116_abs lin3e126_frz2 lin3e131_tgw lin3e136_gap lin3e197_turn
- lin3e197_dash lin3e197_span lin3e72_ind lin3e91_irr lin3e112_cls lin3e200_gap lin3e200_size lin3e112_join
- lin3e201_budget lin3e201_absorb lin3e201_law lin3e201_apply lin3e202_path lin3e203_parent
- lin3e203_ret lin3e212_upper lin3e213_train lin3e216_room lin3e611_train lin3e93_sweep.
+Import lin3d25_train lin3e131_frzt1 lin3e126_read lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3e35_kap lin3e197_dash lin3e200_size lin3e201_law
+ lin3e201_apply lin3e202_path lin3e203_parent lin3e216_room lin3e93_sweep lin3e213_contact lin3e366_drop lin3h80_wake lin3h80_last lin3e714_read
+ lin3e105_skel lin3e714_reserve.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
 Local Opaque p4 Lp.
-(* The irregular K1 contact leaves exactly the short train of the
-   one-blank V contact, with head zero and one more pair of digits. *)
-Lemma front_train t I :
- let p:=front t-1 in
- 20<=t -> bres I=2 -> (8*p4 p<=I)%Z ->
- exists V, (12*Z.of_nat (sizeV t)<=V)%Z /\
- StepOKC (K1,[0],4*t+7,I) (bare_frozen (front t) (needed t)) (frozenLen t) (KV,[0],sizeV t,V).
+(* The register that starts here is in the middle of its range, wakes the word of the dead register in front of it and dies in the gap. *)
+Lemma irregular_run n gd g X s B l r c :
+ let p:=P0K (S (S n)+2) in let q:=sizeV (t0 n) in
+ last_gap n gd -> (1<=X)%Z -> margin 5 X K1 1 (2*p+1) 0 s -> lower s -> (Z.of_nat B<=16*p4 p)%Z -> lin3e218_space.ample q g ->
+ holding s B l ([S0]^^gd *> at_B n g r) c ->
+ exists h y, (Z.of_nat g-24*p4 q<=Z.of_nat h<=Z.of_nat g)%Z /\
+ (p4 (S q)<=Z.of_nat y<=3*p4 (S q))%Z /\
+ c -[tm]->* lin3t_round.CHr l [2;y] [Tp] (openTrain Wide (q-1) h r).
 Proof.
- intros p H M Low.
- destruct (layout _ H) as (K & Y & A & E & F). fold p in K,A,F.
- assert (D:p=3*t+6) by (unfold p,front;lia).
- pose proof (lin3e38_lvk.p4_lin p ltac:(lia)) as L. rewrite <-p4_eq in L.
- pose proof (p4_Lp p) as LP. rewrite fourS in LP.
- set (J:=(4*I+5-Z.of_nat (6*Lp p))%Z).
- exists (64*trv p J+80)%Z. split.
- - unfold sizeV. pose proof (trv_credit p J (2+12*Z.of_nat (7*t+17)) ltac:(lia) ltac:(unfold J;lia)). lia.
- - assert (C:needed t+fzcl (front t)=8*Lp p+4*front t+12).
-   { rewrite fzcl_eq,E. cbn [rl rtl] in F |- *. unfold front. lia. }
-   replace (frozenLen t) with (8*Lp p+4*front t+19) by (unfold frozenLen;rewrite frozen_cells;lia).
-   replace (sizeV t) with (endSize (S (4*t+7)) p) by (unfold sizeV,endSize;lia).
-   eapply live_train with (room:=6*Lp p-3);[lia|reflexivity|unfold J;lia|exact C|].
-   assert (EZ:forall r,bare_frozen (front t) (needed t) r = fzV Y ([S1] *> [S0]^^(needed t+0) *> r)).
-   { intro r. unfold bare_frozen,fzB,fzV. rewrite E. reflexivity. }
-   unfold LandsAll,lval,J. rewrite M. change (hv [0]) with 0%Z. rewrite Z.mul_0_l.
-   split;[lia|]. intros X HX LX EX EL. unfold debit in K. rewrite <-LX in K.
-   pose proof (Z.pow_nonneg 4 (Z.of_nat (length X)) ltac:(lia)).
-   turn_law (frozen_t1_law_hdN 1 (le_n 1) _ _ _ _ (wake_touch1 p Y ltac:(lia) A _ 0 F) 0).
-Qed.
-Lemma irregular_run n gd g G W m l r :
- let p:=P0K (S (S n)+2) in let t:=t0 n in
- Nat.even n=false ->
- Z.of_nat gd=gDeath (S (S n)) (seqL (S n)) (Fb0of n (aEBN n)) (dtsN (S (qE n))) ->
- permit p G -> out_spec p G W m -> needed t<=g -> roomV t g ->
- exists h y, (Z.of_nat g-24*p4 (sizeV t)<=Z.of_nat h<=Z.of_nat g)%Z /\
- (p4 (S (sizeV t))<=Z.of_nat y<=3*p4 (S (sizeV t)))%Z /\
- cfgK K1 [0] W l m ([S0]^^gd *> at_B n g r) -[tm]->*
- lin3w_wipe.CHr l [2;y] [Tp] (end_train (sizeV t) h r).
-Proof.
- intros p t E D P O F G0.
- destruct (sizes n) as (H & Q & _). fold p t in Q. fold t in H.
- set (I:=(afterE p G-Z.of_nat gd)%Z).
- assert (M:bres I=2).
- { pose proof (gap_mod n E) as A. cbv zeta in A. rewrite <-D in A. unfold bres,I,afterE. lia. }
- pose proof (train_margin n _ _ E P D) as B. rewrite <-p4_eq in B.
- change (Z.of_nat gd+8*p4 (front t-1)<=afterE p G)%Z in B.
- pose proof (four_pos (front t-1)).
- pose proof (full_limit t p G gd W m H Q P O ltac:(lia)) as Limit.
- destruct (front_train t I H M ltac:(unfold I;lia)) as (V & Low & Step).
- destruct O as (Len & Val & Bill). rewrite Q in Len.
- assert (R:Rep (K1,[0],4*t+7,I) W (N.of_nat gd)).
- { split;[intro Z;rewrite Z in Len;cbn in Len;lia|]. split;[exact Len|]. split;[reflexivity|].
-   unfold Eh,I. change (hv [0]) with 0%Z. lia. }
- destruct (Step W _ R l m ([S0]^^(g-needed t) *> r)) as (X & U & k & RX & Run & Cost).
- cbn [clS] in Cost. rewrite Nat2N.id in Cost,Run.
- destruct (bounded_down (sizeV t) X V U (g-needed t) k ltac:(unfold sizeV;lia) RX Low G0 ltac:(lia) l r)
-   as (y & h & Bounds & Hg & (_ & Paid) & Down).
- exists h,y. split.
- { pose proof (frozen_bound t H) as Fee.
-   pose proof (compare_p4 (front t) (sizeV t) ltac:(unfold front,sizeV;lia)).
-   unfold frozenLen in Fee. lia. }
- split;[exact Bounds|]. eapply evstep_trans;[|exact Down].
- unfold bare_frozen in Run. rewrite <-zeros_add in Run.
- replace (needed t+0+(g-needed t)) with g in Run by lia. exact Run.
+ intros p q (D4 & Dg) X1 M L Bs F Hold. set (t:=t0 n) in *. destruct (sizes n) as (H & Q & _). fold p t in Q. fold t in H. change (2*p+1) with (wide p) in M. rewrite Q in M.
+ destruct (facts n) as (X0 & _). set (x:=lin3e200_size.base n) in *.
+ assert (Px:p4 t=x) by exact (lin3e93_sweep.p4_eq t). set (f:=front t). set (T:=(x*x)%Z) in *.
+ assert (Pf:p4 f=(16384*(T*x))%Z) by (unfold f,front;replace (3*t+7) with (7+(t+(t+t))) by lia;rewrite !p4plus,Px;change (p4 7) with 16384%Z;unfold T;ring).
+ assert (Pq:p4 (4*t+7)=(16384*(T*T))%Z) by (replace (4*t+7) with (7+((t+t)+(t+t))) by lia;rewrite !p4plus,Px;change (p4 7) with 16384%Z;unfold T;ring).
+ assert (TT:(1000000*(T*x)<=T*T)%Z).
+ { replace (1000000*(T*x))%Z with (T*(1000000*x))%Z by ring. apply Z.mul_le_mono_nonneg_l;[unfold T;clear - X0;nia|]. unfold T. apply Z.mul_le_mono_nonneg_r;lia. }
+ pose proof (four_pos f) as F0. rewrite <-Z.mul_assoc in Dg.
+ destruct s as [[[j Hd] w] V]. pose proof M as ((-> & Len & -> & Res) & _). destruct Hd as [|? [|]];try discriminate Len.
+ destruct (take_blanks X (p4 f) K1 _ (4*t+7) V 1 0 gd B l _ c X1 ltac:(discriminate) M ltac:(clear - Pq TT Dg;lia)
+  ltac:(change (lin3xs6_rel.keep K1 (p4 f)) with (32*p4 f)%Z;clear - Pf Pq TT F0;lia) Hold) as (Hold' & Mgn).
+ replace (bres (V-Z.of_nat gd)) with 2 in Mgn by (clear - Res D4;unfold bokP,bres in *;lia).
+ assert (Lin:(400*Z.of_nat (3*t+4)<=p4 (f-2))%Z).
+ { pose proof (lin3e38_lvk.p4_lin (3*t+4) ltac:(lia)) as E. rewrite <-lin3e93_sweep.p4_eq in E. replace (f-2) with (S (3*t+4)) by (unfold f,front;lia). rewrite fourS. lia. }
+ destruct (cross_frozen 8 f FromEven K1 (f-1) 1 (4*t+7) 2 _ KV 1 (3+(S (4*t+7)+(S (f-1)-1))) _ ltac:(discriminate) ltac:(unfold f,front;clear - H;lia) ltac:(rewrite lin3e123_tg.BQ_lin;replace (f-1) with (S (f-2)) by (unfold f,front;clear;lia);rewrite fourS;clear - Lin H;unfold f,front in *;lia) (le_n 1)
+  ltac:(clear;intros d [(_ & ->)|[(C & _)|(C & _)]];[right;reflexivity|discriminate C|discriminate C]) Mgn eq_refl) as (a & len & st & Step & Good & Low & La & Cost).
+ pose proof (compare_p4 (f-1) f ltac:(clear;lia)) as Fp. replace (3+(S (4*t+7)+(S (f-1)-1))) with q in Good by (unfold q,sizeV,f,front;clear;lia).
+ pose proof (compare_p4 (3+f) q ltac:(unfold f,front,q,sizeV;clear;lia)) as Up. rewrite p4plus in Up. change (p4 3) with 64%Z in Up. unfold lin3e218_space.ample in F.
+ assert (E:at_B n g r=lin3e136_frz.leftBy K1 0 (f-1) ([S0]^^a *> [S0]^^(g-a) *> r)).
+ { rewrite <-zeros_add. replace (a+(g-a)) with g by (clear - F La Cost Up Fp F0;lia). unfold at_B. replace (front (t0 n)) with (S (f-1)) by (unfold f,front;clear;lia). reflexivity. }
+ rewrite E in Hold'.
+ destruct (pass_word _ _ _ _ _ _ ([S0]^^(g-a) *> r) _ Step Hold') as (d & Run & Next).
+ destruct (register_dies 8 (p4 f) KV q _ st _ l (g-a) r d ltac:(discriminate) ltac:(rewrite Pf;clear - Pf F0;lia) Good (Low L) ltac:(clear - F La Cost Up Fp F0;lia) Next) as (y & h & (Y & G2) & _ & Die).
+ exists h,y. split;[clear - G2 La Cost Up Fp F0 F;lia|]. split;[|exact (evstep_trans _ _ _ _ Run Die)]. split;[exact (proj1 Y)|].
+ pose proof (compare_p4 (S p) f ltac:(unfold wide,f,front in *;lia)) as Pp.
+ pose proof (lin3e123_tg.BQ_lin q) as Bz. rewrite !fourS in *. clear - Y Bs Pp Up F0 Cost Fp Pf Bz Dg. lia.
 Qed.
 End lin3e203_force.

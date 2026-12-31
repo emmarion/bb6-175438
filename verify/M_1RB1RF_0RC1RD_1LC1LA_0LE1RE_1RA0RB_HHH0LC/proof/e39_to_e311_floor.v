@@ -1,15 +1,14 @@
-(* 12 former files, each a module of its old name. *)
+(* 6 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
-From Coq Require Znumtheory.
-From BusyCoq Require BB62.
-From L3 Require Import d0_to_e18_cycle d25_to_s5_absorb e0_to_e0_fastphi e12_to_e12_place e15_to_e17_bval e27_to_e38_up e28_to_e28_merge
- e37_to_e127_toti e40_to_e273_merge e9_to_e16_pi r2_to_r6_sym r_to_t_count.
+From L3 Require lin3e27_geo.
+From L3 Require Import e38_to_e239_charge d0_to_e18_cycle e27_to_e38_up e37_to_e127_toti e108_to_xv8_fall e40_to_e273_merge e9_to_e16_pi landing
+ r2_to_r6_sym.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 
 Module lin3e39_link.
-Import lin3e27_geo lin3e38_k2 Znumtheory.
+Import lin3e27_geo lin3e38_k2.
 Local Open Scope Z_scope.
 Section LinkG.
 Variables lam kap : Z.
@@ -71,148 +70,40 @@ End LinkG.
 End lin3e39_link.
 
 Module lin3e40_lvg.
-Import lin3t_round lin3b1_jump lin3r13_psi lin3e8_arith lin3e9_unit lin3e9_inv lin3e11_inv lin3e27_merge lin3e28_merge lin3e34_tr lin3e15_ucls lin3e15_cross
- lin3e15_inst.
+Import lin3e8_arith lin3e9_unit lin3e9_inv lin3e11_inv lin3e34_tr lin3e38_sz lin3e104_cst lin3e40_cross lin3e108_end.
 Local Open Scope Z_scope.
-Definition ClsOb (cl : ucl) : Prop := uOK cl = true /\ URun cl /\ (ue cl <= 100)%N.
-Definition LandOb (cl : ucl) (P h : nat) (c lo M : Z) : Prop :=
-  forall r, r mod mZ h = c -> lo <= r <= M -> LandG cl P (Z.to_N r).
-Definition LvG (cl : ucl) (P h : nat) (c lam lo M : Z) (k0 : nat) (D0 : Z) : Prop :=
-  (2 <= P)%nat /\ 2 <= lam /\ ClsOb cl /\ 0 <= lo /\
-  LandOb cl P h c lo M /\ (forall r, lo <= r <= M -> 4100 <= KR P + 4 - 3 * r) /\
-  D0 = 2 * 4 ^ Z.of_nat (S P) - (KR P + Cw (S P) true) + Z.of_N (6 * LpN P - 6) /\
-  mwin false P k0 h (Z.to_N ((D0 + 4 * c) mod 4 ^ Z.of_nat (S (S h)))) = true /\
-  psi (FO (S P) tE) (LpN (S P) + 1) - psi (FO (S P) tE) 0 + Z.of_nat (lin3s3_fdesc.usedEndF (S P) t1) + Z.of_nat (cQ (S P))
-    + 96 + 4 ^ Z.of_nat P - D0 < KR P /\
-  0 <= D0 /\ D0 + 4 * M <= 4 ^ Z.of_nat P /\
-  KR P + (lin3d25_window.UoN P + lin3s6_kd.KdC P) + 4104 <= OGc (S P) (KR P) true /\
-  0 <= KR P + (lin3d25_window.UoN P + lin3s6_kd.KdC P) /\ 0 <= lin3d25_window.UoN P + lin3s6_kd.KdC P /\
-  (4096 <= 6 * lin3e0_fastphi.LpF P)%N.
-Lemma ClsOb_cfz : ClsOb ucfz.
-Proof. split; [vm_compute; reflexivity|]. split; [exact ucfz_run|]. vm_compute. discriminate. Qed.
-Theorem LandOb_W cl P h c lo M : WokG (AP P) cl P h c = true -> 0 <= lo -> (forall r, lo <= r <= M -> RangeZG cl P r) ->
-  LandOb cl P h c lo M.
+Definition LandOb (P h : nat) (c lo M : Z) : Prop :=
+  forall r, r mod mZ h = c -> lo <= r <= M -> Lands P r.
+(* A row of regular size P: its first price lo, its largest price M for a merge, and the landings of its residue c.
+   Every other bound follows from the size. *)
+Definition LvG (P h : nat) (c lam lo M : Z) : Prop :=
+  SzOK P /\ 2 <= lam /\ 0 <= lo /\
+  LandOb P h c lo M /\ 12 * Z.of_nat P + 16 + 4 * M <= 4 ^ Z.of_nat P.
+Lemma wide_bounds P :
+ RegSz P ->
+ 4^Z.of_nat P<=AP P /\
+ AP P+1000<2*4^Z.of_nat (S P) /\
+ 32*Z.of_nat P+30<=KR P+4-3*AP P.
 Proof.
-  intros HW Hlo Hrng r Hr Hb. assert (H0 : 0 <= r) by (clear - Hlo Hb; lia).
-  apply (WokG_land cl P h c); [exact HW|rewrite Z2N.id by exact H0; exact Hr|rewrite Z2N.id by exact H0; exact (Hrng r Hb)].
+ intro R. pose proof (proj1 R) as H. pose proof (L_A P R).
+ pose proof (lin3e38_sz.A_big P R). pose proof (lin3e38_lvk.p4_lin P ltac:(lia)).
+ rewrite (KR_R P R),(AP_R P R),Nat2Z.inj_succ,Z.pow_succ_r by lia. lia.
 Qed.
-Definition crossed (cl : ucl) (P : nat) (lo M r : Z) (rs : list Z) (Gx : N) : Prop :=
+Lemma six_long P : (2<=P)%nat -> (32*N.of_nat P+30<=6*lin3b1_jump.LpN P)%N.
+Proof. intro H. pose proof (six_wide P H). lia. Qed.
+Theorem LandOb_W P h c lo : RegSz P -> window P h c -> 6 <= lo -> LandOb P h c lo (AP P).
+Proof.
+  intros R W Lo r C B. replace r with (r - UKg P + UKg P) by ring. pose proof W as (_ & H & _). pose proof (proj1 R).
+  apply (window_lands P P h c r W); [lia|lia|exact C|lia].
+Qed.
+Definition crossed (P : nat) (lo M r : Z) (rs : list Z) (Gx : N) : Prop :=
   let l := newL P r rs in
-  CrossG cl P r (gapsOf P rs ++ [Gx]) /\ trR (KR P) r (map gz (gapsOf P rs)) = l /\
+  CrossG P r (gapsOf P rs ++ [Gx]) /\ trR (KR P) r (map gz (gapsOf P rs)) = l /\
   rAt (KR P) r (map gz (gapsOf P rs)) = last l 0 /\ lo <= last l 0 <= M /\
   removelast (trR (KR P) r (map gz (gapsOf P rs ++ [Gx]))) = l /\
   rAt (KR P) r (map gz (gapsOf P rs ++ [Gx])) = gz Gx + 4 * last l 0 - KR P.
 End lin3e40_lvg.
 
-Module lin3e41_cyc.
-Import lin3t_round lin3b1_jump lin3m2_ahalf lin3r13_psi lin3e9_unit lin3e9_inv lin3e27_merge lin3e34_tr.
-Local Open Scope Z_scope.
-Section CycG.
-Variable P : nat.
-Local Notation A := (128 * 4 ^ Z.of_nat P).
-Local Notation L6 := (6 * lin3e0_fastphi.LpF P)%N.
-Local Notation K := (KR P).
-Local Notation UKv := (lin3d25_window.UoN P + lin3s6_kd.KdC P).
-Local Notation OG := (OGc (S P) (KR P) true).
-Local Notation PEv := (PEc (S P) (KR P) true).
-Local Notation psiE0 := (psi (FE (2 * S P + 2) tE) 0).
-Local Notation cOvv := (Z.of_nat (cOv (2 * S P + 2))).
-Definition plS (r : Z) (rs : list Z) (Gx : N) (ob : option N) : lst :=
-  (newL P r rs, L6, Some (Z.to_N (gz Gx + 4 * last (newL P r rs) 0 - K - UKv)), ob).
-Definition mgS (r : Z) (rs : list Z) (g : N) : lst :=
-  (removelast (newL P r rs), Z.to_N ((A + 1) * last (newL P r rs) 0 + OG), None,
-   Some (Z.to_N (Z.of_N g - 4 - (A * last (newL P r rs) 0 + PEv - psiE0) - cOvv))).
-Definition ownS (rb0 : Z) (la : list Z) : N := Z.to_N ((A + 1) * last (newL P rb0 la) 0 + OG).
-Definition gBS (rb0 : Z) (la : list Z) (g1 : N) : N := Z.to_N (Z.of_N g1 - 4 - (A * last (newL P rb0 la) 0 + PEv - psiE0) - cOvv).
-End CycG.
-End lin3e41_cyc.
-
-Module lin3e39_ncfz.
-Import lin3k_phi.
-Local Open Scope N_scope. Local Open Scope Z_scope.
-Definition ucb3 : lin3e15_ucls.ucl := lin3e15_ucls.mkU 3 [pB] [pB; pB] 9 8.
-End lin3e39_ncfz.
-
-Module lin3e40_clsx.
-Import lin3r_rules lin3t_round lin3k_phi lin3r6_sym lin3r8_sym lin3r8_tab lin3r15_cont lin3r16_win.
-Definition cxb : cls := mkC 3%nat 2%nat 3%nat (C, [Kc S0 2%N; Kv S1 0%nat 0%N 0%N], [Kc S1 1%N; Kc S0 3%N; Kc S1 3%N; Krs 0%nat; Kc S0 1%N; Kc S1 3%N; Kc S0 1%N; Kc S1 7%N; Kc S0 3%N; Kc S1 6%N; Kv S0 1%nat 0%N 0%N]) (mkB8 [(0%nat, 65%N); (1%nat, 4096%N)] [] [] [0%nat]) [PW8 23; PS8; PW8 67; PW8 68; PK8; PW8 23; PS8; PW8 16; PK8; PW8 23; PS8; PW8 59; PW8 13; PK8] (C, [Kc S0 2%N; Kv S1 0%nat 15%N 6%N], [Kc S1 1%N; Kc S0 2%N; Kc S0 1%N; Kc S1 3%N; Krs 0%nat; Kc S0 1%N; Kc S1 3%N; Kc S0 1%N; Kc S1 3%N; Kc S0 1%N; Kc S1 3%N; Kc S0 1%N; Kc S1 3%N; Kc S1 4%N; Kv S0 1%nat 2%N 10%N]) 292%N 0%nat.
-Lemma cxb_ok : tabOK [cxb] = true. Proof. vm_compute. reflexivity. Qed.
-Definition pxb : rpd :=
-  RP [2%nat] [1; 1; 0]%nat t1 [lin3r8_sym.Kc S0 3; lin3r8_sym.Kc S1 6; Kv S0 1 0 0] 15 6
-     [1; 1; 1; 1; 0]%nat t1 [] [Kv S0 1 2 10].
-Lemma cxb_rp : rpOf cxb = Some pxb.
-Proof. vm_compute. reflexivity. Qed.
-Lemma cxb_bnd : cB cxb = mkB8 [(0%nat, 65%N); (1%nat, 4096%N)] [] [] [0%nat].
-Proof. vm_compute. reflexivity. Qed.
-Lemma cxb_run l (c x : N) U rr : (65 <= c)%N -> (4096 <= x)%N -> Forall (fun d => (d <= 1)%nat) U ->
-  cfgR l (N.to_nat c) (enc ([2%nat] ++ U ++ [1; 1; 0]%nat)) (tc t1 *> [S0]^^3 *> [S1]^^6 *> [S0]^^(N.to_nat x) *> rr) -[tm]->*
-  cfgR l (N.to_nat (c + 9)) (enc ([2%nat] ++ U ++ [1; 1; 1; 1; 0]%nat)) (tc t1 *> [S0]^^(N.to_nat (x - 8)) *> rr).
-Proof.
-  intros Hc Hx HU. refine (class_run [cxb] cxb pxb 9 2 8 l c x U rr _ cxb_ok (or_introl eq_refl) cxb_rp cxb_bnd eq_refl eq_refl eq_refl Hc Hx HU _).
-  cbn [pxb pRI semL8 fold_right semI8]. unfold xv. cbn [ex]. rewrite N.add_0_r, N.sub_0_r. reflexivity.
-Qed.
-Definition cxf : cls := mkC 6%nat 2%nat 3%nat (C, [Kc S0 2%N; Kv S1 0%nat 0%N 0%N], [Kc S1 1%N; Kc S0 3%N; Kc S1 3%N; Krs 0%nat; Kc S1 6%N; Kc S0 2%N; Kc S1 3%N; Kc S0 1%N; Kc S1 3%N; Kc S0 1%N; Kc S1 7%N; Kc S0 3%N; Kc S1 6%N; Kv S0 1%nat 0%N 0%N]) (mkB8 [(0%nat, 65%N); (1%nat, 4096%N)] [] [] [0%nat]) [PW8 23; PS8; PW8 94; PW8 68; PK8; PW8 23; PS8; PW8 31; PK8; PW8 23; PS8; PW8 74; PW8 13; PK8] (C, [Kc S0 2%N; Kv S1 0%nat 15%N 6%N], [Kc S1 1%N; Kc S0 2%N; Kc S0 1%N; Kc S1 3%N; Krs 0%nat; Kc S0 1%N; Kc S1 3%N; Kc S0 1%N; Kc S1 3%N; Kc S0 0%N; Kc S1 3%N; Kc S0 1%N; Kc S1 3%N; Kc S0 1%N; Kc S1 3%N; Kc S0 1%N; Kc S1 3%N; Kc S0 1%N; Kc S1 3%N; Kc S1 4%N; Kv S0 1%nat 2%N 10%N]) 349%N 0%nat.
-Lemma cxf_ok : tabOK [cxf] = true. Proof. vm_compute. reflexivity. Qed.
-Definition pxf : rpd :=
-  RP [2%nat] [0; 0; 2; 1; 1; 0]%nat t1 [lin3r8_sym.Kc S0 3; lin3r8_sym.Kc S1 6; Kv S0 1 0 0] 15 6
-     [1; 1; 0; 1; 1; 1; 1; 0]%nat t1 [] [Kv S0 1 2 10].
-Lemma cxf_rp : rpOf cxf = Some pxf.
-Proof. vm_compute. reflexivity. Qed.
-Lemma cxf_bnd : cB cxf = mkB8 [(0%nat, 65%N); (1%nat, 4096%N)] [] [] [0%nat].
-Proof. vm_compute. reflexivity. Qed.
-Lemma cxf_run l (c x : N) U rr : (65 <= c)%N -> (4096 <= x)%N -> Forall (fun d => (d <= 1)%nat) U ->
-  cfgR l (N.to_nat c) (enc ([2%nat] ++ U ++ [0; 0; 2; 1; 1; 0]%nat)) (tc t1 *> [S0]^^3 *> [S1]^^6 *> [S0]^^(N.to_nat x) *> rr) -[tm]->*
-  cfgR l (N.to_nat (c + 9)) (enc ([2%nat] ++ U ++ [1; 1; 0; 1; 1; 1; 1; 0]%nat)) (tc t1 *> [S0]^^(N.to_nat (x - 8)) *> rr).
-Proof.
-  intros Hc Hx HU. refine (class_run [cxf] cxf pxf 9 2 8 l c x U rr _ cxf_ok (or_introl eq_refl) cxf_rp cxf_bnd eq_refl eq_refl eq_refl Hc Hx HU _).
-  cbn [pxf pRI semL8 fold_right semI8]. unfold xv. cbn [ex]. rewrite N.add_0_r, N.sub_0_r. reflexivity.
-Qed.
-End lin3e40_clsx.
-
-Module lin3e40_x.
-Import lin3k_phi lin3e15_ucls lin3e15_cross lin3e15_inst lin3e39_ncfz lin3e40_lvg lin3e40_clsx.
-Local Open Scope Z_scope.
-Definition ucf3A : ucl := mkU 3 [lin3k_phi.pA; pDp; pB] [pB; lin3k_phi.pA; pB; pB] 9 8.
-Definition ucf3C : ucl := mkU 3 [pC; pDp; pB] [pD; lin3k_phi.pA; pB; pB] 9 8.
-Definition clsX : list ucl := [ucb3; ucf3A; ucf3C].
-Lemma clsX_uOK : forallb (fun c => uOK c && (ue c <=? 100)%N && (0 <=? uD c) && (uD c <=? 1000))%bool clsX = true.
-Proof. vm_compute. reflexivity. Qed.
-Lemma ucb3_run : URun ucb3.
-Proof.
-  intros l n x U rr Hn Hx HU. exact (cxb_run l n x U rr Hn Hx HU).
-Qed.
-Lemma ucf3A_run : URun ucf3A.
-Proof.
-  intros l n x U rr Hn Hx HU. cbn [ucf3A ub uvi uvo udc ue].
-  assert (HU' : Forall (fun d => (d <= 1)%nat) (U ++ [1%nat])) by (apply Forall_snoc1; [exact HU|lia]).
-  pose proof (cxf_run l n x (U ++ [1%nat]) rr Hn Hx HU') as R.
-  replace ([2%nat] ++ U ++ dg [lin3k_phi.pA; pDp; pB] ++ [0%nat]) with ([2%nat] ++ (U ++ [1%nat]) ++ [0; 0; 2; 1; 1; 0]%nat)
-    by (cbn [dg app]; rewrite <- !app_assoc; reflexivity).
-  replace ([2%nat] ++ U ++ dg [pB; lin3k_phi.pA; pB; pB] ++ [0%nat]) with ([2%nat] ++ (U ++ [1%nat]) ++ [1; 1; 0; 1; 1; 1; 1; 0]%nat)
-    by (cbn [dg app]; rewrite <- !app_assoc; reflexivity).
-  exact R.
-Qed.
-Lemma ucf3C_run : URun ucf3C.
-Proof.
-  intros l n x U rr Hn Hx HU. cbn [ucf3C ub uvi uvo udc ue].
-  assert (HU' : Forall (fun d => (d <= 1)%nat) (U ++ [0%nat])) by (apply Forall_snoc1; [exact HU|lia]).
-  pose proof (cxf_run l n x (U ++ [0%nat]) rr Hn Hx HU') as R.
-  replace ([2%nat] ++ U ++ dg [pC; pDp; pB] ++ [0%nat]) with ([2%nat] ++ (U ++ [0%nat]) ++ [0; 0; 2; 1; 1; 0]%nat)
-    by (cbn [dg app]; rewrite <- !app_assoc; reflexivity).
-  replace ([2%nat] ++ U ++ dg [pD; lin3k_phi.pA; pB; pB] ++ [0%nat]) with ([2%nat] ++ (U ++ [0%nat]) ++ [1; 1; 0; 1; 1; 1; 1; 0]%nat)
-    by (cbn [dg app]; rewrite <- !app_assoc; reflexivity).
-  exact R.
-Qed.
-Definition ClsD (cl : ucl) : Prop := ClsOb cl /\ 0 <= uD cl <= 1000.
-Theorem clsX_D cl : In cl clsX -> ClsD cl.
-Proof.
-  intro Hin. pose proof clsX_uOK as HB. rewrite forallb_forall in HB. specialize (HB cl Hin).
-  apply andb_prop in HB as [HB H4]. apply andb_prop in HB as [HB H3]. apply andb_prop in HB as [H1 H2].
-  apply N.leb_le in H2. apply Z.leb_le in H3, H4.
-  split; [|split; assumption]. split; [exact H1|]. split; [|exact H2].
-  cbn [clsX In] in Hin. destruct Hin as [<-|[<-|[<-|[]]]]; [exact ucb3_run|exact ucf3A_run|exact ucf3C_run].
-Qed.
-End lin3e40_x.
 
 Module lin3e302_slope.
 Import lin3e27_geo lin3e39_link.
@@ -252,39 +143,30 @@ Proof.
 Qed.
 End lin3e302_slope.
 
-Module lin3e503_direct.
-(* A merge can use any certified residue window for the actual price.
-   Keep the witness until the crossing supplies the concrete train. *)
-Import lin3e9_inv lin3e28_merge.
-Local Open Scope Z_scope.
-Definition merge_test P D0 r :=
- exists k h, mwin false P k h
-   (Z.to_N ((D0+4*(r mod mZ h)) mod 4^Z.of_nat (S (S h))))=true.
-End lin3e503_direct.
-
 Module lin3e522_pattern.
-Import lin3e9_inv lin3e15_ucls lin3e40_lvg lin3e503_direct.
+Import lin3e9_inv lin3e40_lvg.
 Local Open Scope Z_scope.
-Lemma class_tests {cl h k0 c l lo M D} P r :
- LvG cl P h c l lo M k0 D ->
+Lemma class_tests {h c l lo M} P r :
+ LvG P h c l lo M ->
  lo<=r<=M -> r mod mZ h=c ->
- LandG cl P (Z.to_N r) /\ merge_test P D r.
+ Lands P r.
 Proof.
- intros (_ & _ & _ & _ & Land & _ & _ & W & _) X R.
- split;[exact (Land _ R X)|]. exists k0,h. rewrite R. exact W.
+ intros (_ & _ & _ & Land & _) X R. exact (Land _ R X).
 Qed.
 End lin3e522_pattern.
 
 Module lin3e525_pass.
-Import lin3e8_arith lin3e9_unit lin3e9_inv lin3e11_inv lin3e32_lv2 lin3e34_tr lin3e15_ucls.
+Import lin3e38_sz lin3e40_lvg lin3e8_arith lin3e9_unit lin3e9_inv lin3e11_inv lin3e34_tr.
 Local Open Scope Z_scope.
-Definition tested cl P lo M r rs :=
+Definition tested P lo M r rs :=
  Forall (fun x=>lo<=x<=M) rs /\
- Forall (fun x=>lo<=x<=M /\ LandG cl P (Z.to_N x)) (newL P r rs).
+ Forall (fun x=>lo<=x<=M /\ Lands P x) (newL P r rs).
+Lemma tested_last {P lo M r rs} : tested P lo M r rs -> lo<=last (newL P r rs) 0<=M.
+Proof. intros (_ & T). exact (proj1 (Forall_last_ne _ 0 _ T (trR_ne _ _ _))). Qed.
 Lemma gap_data P rs :
- Forall (fun x=>4100<=KR P+4-3*x) rs ->
+ Forall (fun x=>32*Z.of_nat P+30<=KR P+4-3*x) rs ->
  map gz (gapsOf P rs)=map (gOut (KR P)) rs /\
- Forall (fun x=>(4096<=x)%N) (gapsOf P rs).
+ Forall (fun x=>(32*N.of_nat P+30<=x)%N) (gapsOf P rs).
 Proof.
  intro F. unfold gapsOf. rewrite Forall_forall in F.
  rewrite map_map,Forall_map,Forall_forall.
@@ -292,14 +174,13 @@ Proof.
  - rewrite Z2N.id by lia. lia.
  - lia.
 Qed.
-Lemma tested_cross cl P lo M r rs G :
- (4<=P)%nat -> 0<=lo ->
- (forall x, lo<=x<=M -> 4100<=KR P+4-3*x) ->
- tested cl P lo M r rs -> (4096<=G)%N ->
- lin3e40_lvg.crossed cl P lo M r rs G.
+Lemma tested_cross P lo M r rs G :
+ RegSz P -> M<=AP P ->
+ tested P lo M r rs -> (32*N.of_nat P+30<=G)%N ->
+ lin3e40_lvg.crossed P lo M r rs G.
 Proof.
- intros _ L F (B & T) H. unfold lin3e40_lvg.crossed. cbv zeta.
- assert (R:Forall (fun x=>4100<=KR P+4-3*x) rs) by (eapply Forall_impl;[exact F|exact B]).
+ intros Reg Top (B & T) H. pose proof (proj2 (proj2 (wide_bounds P Reg))) as F. unfold lin3e40_lvg.crossed. cbv zeta.
+ assert (R:Forall (fun x=>32*Z.of_nat P+30<=KR P+4-3*x) rs) by (eapply Forall_impl;[|exact B];intros;cbv beta in *;lia).
  destruct (gap_data P rs R) as [E Big].
  assert (Y:rAt (KR P) r (map gz (gapsOf P rs))=last (newL P r rs) 0)
    by (rewrite E;unfold newL;symmetry;apply trR_last).
@@ -308,33 +189,12 @@ Proof.
  split.
  - split.
    + apply Forall_app. split;[exact Big|constructor;[exact H|constructor]].
-   + rewrite X. eapply Forall_impl;[|exact T]. intros x [D A]. split;[lia|exact A].
+   + rewrite X. eapply Forall_impl;[|exact T]. intros x [_ A]. exact A.
  - split;[rewrite E;reflexivity|]. split;[exact Y|]. split.
-   + exact (proj1 (Forall_last_ne _ 0 _ T (trR_ne _ _ _))).
+   + exact (tested_last (conj B T)).
    + split;[exact X|]. rewrite map_app. cbn [map]. rewrite lin3e32_lv2.rAt_snoc,Y. reflexivity.
 Qed.
 End lin3e525_pass.
-
-Module lin3e525_raw.
-Import lin3t_round lin3b1_jump lin3e9_unit lin3e9_inv lin3e11_inv lin3e34_tr lin3e503_direct
- lin3e15_ucls lin3e40_cross lin3e40_lvg lin3e525_pass.
-Local Open Scope Z_scope.
-(* The last paid label is the merge input. The residue witness
-   can use a different window from the row's own test. *)
-Lemma var_merged {cl P h c lam lo M k0 D0} r rs :
- LvG cl P h c lam lo M k0 D0 -> (4<=P)%nat -> tested cl P lo M r rs ->
- merge_test P D0 (last (newL P r rs) 0) ->
- crossed cl P lo M r rs (6*lin3e0_fastphi.LpF P)%N /\
- merged cl P (KR P) r (last (newL P r rs) 0) (gapsOf P rs).
-Proof.
- intros (HP & _ & (Ok & Run & E) & Low & _ & Gap & D & _ & B & D0p & Cap & _ & _ & _ & L) P4 T Test.
- pose proof (tested_cross cl P lo M r rs _ P4 Low Gap T L) as Pass. split;[exact Pass|].
- destruct Pass as (X & _ & Last & Band & _). intros s n G Hs Er. subst r. rewrite <-Last in Test |- *.
- destruct Test as (k & w & W).
- refine (mergeU_core cl Ok Run E P HP false k w _ (KR P) D0 eq_refl D W B _ _ _ _ Hs X _ eq_refl).
- rewrite Last. clear - D0p Cap Band Low. lia.
-Qed.
-End lin3e525_raw.
 
 Module lin3e523_paid.
 Import lin3e27_geo lin3e39_link.

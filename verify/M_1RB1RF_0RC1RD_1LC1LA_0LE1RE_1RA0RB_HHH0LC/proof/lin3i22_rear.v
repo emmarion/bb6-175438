@@ -1,5 +1,4 @@
-From L3 Require Import e101_to_i18_meter e112_to_e216_room e206_to_e618_low e25_to_e67_next e56_to_e84_odd.
-From L3 Require lin3e456_mar.
+From L3 Require Import e112_to_e216_room e206_to_e618_low.
 From Coq Require Import Arith Lia ZArith.
 From L3 Require lin3e35_kap lin3e221_loop lin3e742_level.
 Import lin3e35_kap lin3e221_loop lin3e216_room lin3e740_test lin3e742_level.

@@ -1,9 +1,7 @@
-(* 5 former files, each a module of its old name. *)
+(* 4 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
-From L3 Require Import c7_to_e531_head d0_to_e18_cycle e15_to_e17_bval e27_to_e38_up e35_to_e702_origin e38_to_e239_charge e39_to_e311_floor e39_to_w48_pow
- e424_to_e580_sound e482_to_e575_prices e9_to_e16_pi.
-Import ListNotations.
+From L3 Require Import e27_to_e38_up e38_to_e239_charge e39_to_e311_floor e39_to_w48_pow e9_to_e16_pi.
 Unset Lia Cache. Unset Nia Cache.
 Local Open Scope Z_scope.
 
@@ -140,49 +138,7 @@ End Diagonal.
 End lin3e549_four.
 
 Module lin3e581_range.
-Import lin3e267_law lin3e269_middle lin3e270_range lin3e38_lvl lin3e20_zone lin3e40_w3 lin3e35_hcr.
-Definition childN k i := (2*S (sizeAt k i)+2)%nat.
+Import lin3e270_range lin3e38_lvl.
 Definition childH k i := S (span k i).
-Definition bill k i := 5*target k i+19.
 Local Opaque PL.
-Lemma bill_lower k i : (3<=k)%nat ->
- 4*Z.of_nat (childN k i)+7<=bill k i.
-Proof.
- intro K. destruct (target_bounds k i K) as (_ & S0 & T).
- unfold bill,childN. lia.
-Qed.
 End lin3e581_range.
-
-Module lin3e581_gate.
-Import lin3e9_inv lin3e267_law lin3e269_low lin3e269_high lin3s7_blk lin3r20_jumpc
- lin3e270_range lin3e580_sound lin3e581_range lin3e581_prices lin3e531_head.
-Local Open Scope nat_scope. Local Open Scope N_scope.
-Local Opaque target.
-(* A shift w divisible by 64 preserves the suffix test.  The two word
-   tests see shifts w and -2w, up to multiples of the window. *)
-Theorem shifted_gate k i y h w :
- (3<=k)%nat -> Z.of_N y=(bill k i+w)%Z -> (64 | w)%Z ->
- (4<=h /\ 2*h+h+2<=childN k i)%nat ->
- 1<=N.of_nat (childN k i) -> 8*N.of_nat (childN k i)+7<=4^N.of_nat h ->
- 4*N.of_nat (childN k i)+7<=y -> 8*y<4^N.of_nat (S h) ->
- (forall a d g j, read_at i a d g -> (1<=j<=h)%nat -> clearance (a*target k i+d+g*w) j) ->
- allGate (childN k i) h h 0 y=true.
-Proof.
- intros K E [z D] [H C] N0 B L U Clear. unfold bill in E.
- assert (R:price_end ((y+1) mod 64)).
- { destruct (target_tail k i K) as [q Q].
-   destruct (residue_table i) as (_ & _ & _ & _ & R).
-   replace ((y+1) mod 64) with (Z.to_N ((5*tail4096 i+20) mod 64));[exact R|].
-   apply N2Z.inj. rewrite N2Z.inj_mod,N2Z.inj_add,Z2N.id by (apply Z.mod_pos_bound;lia).
-   change (Z.of_N 64) with 64%Z. change (Z.of_N 1) with 1%Z. clear - E D Q;lia. }
- assert (Wd:forall a d g q X, read_at i a d g -> Z.of_N X=(a*target k i+d+g*w+q*mZ h)%Z -> okW (lowW X h)).
- { intros a d g q X W X0. apply (room_ok _ 0 _ I).
-   intros j J. rewrite X0. apply shift_clearance.
-   - exact (Clear a d g j W J).
-   - apply Z.divide_mul_r. apply width_div. lia. }
- assert (M:Z.of_N (4^N.of_nat (S h))=mZ h) by apply powN.
- apply (both_prices (childN k i) h h y ltac:(clear - H;lia) H N0 ltac:(clear - C;lia) B L U R).
- - apply (Wd 5%Z 24%Z 1%Z 0%Z _);[right;left;auto|lia].
- - apply (Wd (-10)%Z (-40)%Z (-2)%Z 1%Z _);[right;right;auto|lia].
-Qed.
-End lin3e581_gate.

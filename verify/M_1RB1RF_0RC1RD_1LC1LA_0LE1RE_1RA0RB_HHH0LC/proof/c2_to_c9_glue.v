@@ -1,8 +1,7 @@
 (* 3 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List Lia.
-From BusyCoq Require BB62 Helper TM.
-From L3 Require Import r_to_t_count s_frame_to_shed.
+From L3 Require Import r_to_t_count s_frame_to_shed lin3c1_entry.
 From L3 Require lin3k_phi.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
@@ -10,14 +9,9 @@ Unset Lia Cache. Unset Nia Cache.
 Module lin3c2_coll.
 Import lin3r_rules lin3r_round lin3t_round.
 Definition D7 (V : list rt) (r : side) : side := [1;1;1;1;1;1;1] *> rs V r.
-Theorem dsweep_sound V Td Y T' c l R : dsweep V Td = Some (Y, T', c) ->
-  CBr l [] V (tc Td *> [0]^^c *> R) -[tm]->* CHr l [] Y (tc T' *> R) /\ sPO Y.
-Proof.
-  exact (rest_sound [] V Td Y T' c l R).
-Qed.
 Theorem child_birth l0 n V Td Y T' c R : dsweep V Td = Some (Y, T', c) ->
   base l0 n {{B}}> rs V (tc Td *> [0]^^c *> R) -[tm]->* cfgR l0 n Y (tc T' *> R).
-Proof. intro H. exact (proj1 (dsweep_sound V Td Y T' c (base l0 n) R H)). Qed.
+Proof. intro H. exact (rest_sound [] V Td Y T' c (base l0 n) R H). Qed.
 Inductive c7 := c7_e0 | c7_e1 | c7_e2 | c7_e3 | c7_1_1 | c7_1_3 | c7_11_2 | c7_11_3
               | c7_011_2 | c7_011_3 | c7_0011_2 | c7_0011_3.
 Definition c7T (k : c7) : tailT :=
@@ -73,11 +67,9 @@ End lin3c2_coll.
 Module lin3c2_phi.
 Import lin3r_round lin3t_round lin3k_phi.
 Local Open Scope nat_scope.
-Lemma Lp_ge5 P : 1 <= P -> 5 <= Lp P.
-Proof. intro HP. destruct P as [|P]; [lia|]. cbn [Lp]. pose proof (Lp_pos P). lia. Qed.
 Lemma WP_split P : 1 <= P -> blk (S P) (Lp (S P) - 1) = pA :: blk P (Lp P - 2).
 Proof.
-  intro HP. pose proof (Lp_ge5 P HP). change (Lp (S P)) with (4 * Lp P + 1).
+  intro HP. pose proof (lin3c1_entry.Lp_ge5 P HP). change (Lp (S P)) with (4 * Lp P + 1).
   rewrite blkS_A by lia. f_equal. f_equal. lia.
 Qed.
 Definition WP (P : nat) : list ps := blk P (Lp P - 1).
@@ -88,7 +80,7 @@ Proof. intro HP. unfold Vpl, WP. rewrite (WP_split P HP). reflexivity. Qed.
 Theorem child7_plain P T : 1 <= P -> T = tE \/ T = t1 ->
   exists c, dsweep (Vpl (S P)) T = Some (enc (phiO P (2 * Lp P - 2)), T, c).
 Proof.
-  intros HP HT. pose proof (Lp_ge5 P HP) as HL.
+  intros HP HT. pose proof (lin3c1_entry.Lp_ge5 P HP) as HL.
   unfold Vpl, WP. rewrite (WP_split P HP). cbn [dg pdig app].
   change (1 :: 0 :: dg (blk P (Lp P - 2)) ++ [0]) with ([1;0] ++ dg (blk P (Lp P - 2)) ++ [0]).
   rewrite (dsweep_dig [1;0] _ T ltac:(discriminate) ltac:(repeat constructor) HT).
@@ -104,8 +96,6 @@ End lin3c2_phi.
 Module lin3c9_glue.
 Import lin3r_round lin3c2_coll.
 Local Open Scope nat_scope.
-Lemma ls_app l A B : ls l (A ++ B) = ls (ls l B) A.
-Proof. induction A as [|t A IH]; cbn [app ls]; [reflexivity | rewrite IH; reflexivity]. Qed.
 Lemma base_ls l n : base l n = ls l [0; n].
 Proof. reflexivity. Qed.
 Definition c7toks (k : c7) (s : nat) : list nat :=

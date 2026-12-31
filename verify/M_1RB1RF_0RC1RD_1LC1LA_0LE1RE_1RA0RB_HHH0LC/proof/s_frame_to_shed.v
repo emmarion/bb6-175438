@@ -1,7 +1,6 @@
 (* 2 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List ZArith Lia.
-From BusyCoq Require Helper TM.
 From L3 Require Import b2_to_s3_walk r_to_t_count.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
@@ -33,9 +32,7 @@ Theorem shed_mid l0 n Y r :
   cfgR l0 n (T1 :: T0 :: T1 :: Y) r -[tm]->+ CBr (base (shed_base l0 n) 2) [3] Y r.
 Proof.
   apply evstep_progress.
-  - unfold cfgR, CHr, CBr, base, shed_base. cbn [rs rc ls].
-    change (3 + n) with (S (S (S n))).
-    pose proof (c_shed (l0 <* [1]^^n) (rs Y r)) as H.
+  - pose proof (c_shed (l0 <* [1]^^n) (rs Y r)) as H.
     cbn [lpow app Str_app] in H |- *. exact H.
   - unfold cfgR, CHr, CBr. intro E. inversion E.
 Qed.

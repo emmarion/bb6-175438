@@ -1,8 +1,7 @@
 From L3 Require Import r_to_t_count.
-From BusyCoq Require BB62 Helper TM.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3r_rules lin3r_round lin3k_phi.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi.
+From L3 Require lin3r_rules lin3r_round lin3k_phi lin3e107_cons.
+Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3e107_cons.
 From Coq Require Import List Arith Lia ZArith NArith Bool.
 Import ListNotations.
 Local Open Scope nat_scope.
@@ -21,71 +20,46 @@ Lemma rs_flat X r : rs X r = flat X *> r.
 Proof. induction X as [|x X IH]; cbn [rs flat flat_map]; [reflexivity|]. rewrite IH, Str_app_assoc. reflexivity. Qed.
 Lemma flat_len X : length (flat X) = rl X.
 Proof. induction X as [|x X IH]; cbn [flat flat_map rl]; [reflexivity|]. rewrite length_app, rl_rc. fold (flat X). lia. Qed.
-Lemma sweepE_cells K W :
-  (forall K' W', sweepE K W = Turn K' W' -> kc K + rl W = kc K' + rl W' + 2) /\
-  (forall K', sweepE K W = End K' -> kc K + rl W = kc K').
+Lemma kc_app K J : kc (K ++ J) = kc K + kc J.
+Proof. induction K as [|x K IH]; [reflexivity|]. cbn [app kc]. rewrite IH. lia. Qed.
+Lemma stack_cells K : exists A : list Sym, length A = kc K /\ forall l, ls l K = A *> l.
 Proof.
-  assert (H : swept (fun L X => kc K + rl W = kc L + rl X) (sweepE K W)).
-  { apply sweepE_preserves.
-    1-3: cbn [kc rl rtl]; intros; lia.
-    - intros L s X [Y [->| ->]]; cbn [kc rl rtl tl0]; lia.
-    - reflexivity. }
-  split.
-  - intros L Y E. rewrite E in H. destruct H as (m & X & [Z [->| ->]] & -> & Eq);
-      rewrite rl_app, rl_rep; cbn [kc rl rtl tl0] in *; lia.
-  - intros L E. rewrite E in H. cbn [swept rl] in H. lia.
+  induction K as [|x K (A & L & E)].
+  - exists (@nil Sym). split; reflexivity.
+  - exists ([S0] ++ [S1]^^x ++ A). split.
+    + rewrite !length_app, len_p1. change Sym with sym in *. rewrite L. reflexivity.
+    + intro l. cbn [ls]. rewrite E, !Str_app_assoc. reflexivity.
 Qed.
-Lemma walk_cells K : forall W Y, walk K W = Some Y -> sPO W -> kc K + rl W = rl Y.
+Theorem conserve_CHr K X (A : list Sym) K' X' (B : list Sym) :
+  (forall l r, CHr l K X (A *> r) -[tm]->* CHr l K' X' (B *> r)) ->
+  kc K' + rl X' + length B = kc K + rl X + length A.
 Proof.
-  induction K as [|t K IH]; intros W Y H HS; cbn [walk] in H.
-  - inversion H; subst. reflexivity.
-  - destruct (2 <=? t) eqn:Ht; [|discriminate]. rewrite (sPO_nz W HS) in H. cbn in H.
-    apply Nat.leb_le in Ht.
-    rewrite <- (IH _ _ H (rep_sPO _ _)). unfold wstep. rewrite rl_app, rl_rep.
-    destruct HS as [W'' [-> | ->]]; cbn [kc rl rtl tl0]; lia.
+  intro H. destruct (stack_cells K) as (L & EL & S), (stack_cells K') as (L' & EL' & S').
+  assert (W : forall l r : side, (C, (L *> l, S1, ([S0] ++ flat X ++ A) *> r)) -[tm]->*
+                              (C, (L' *> l, S1, ([S0] ++ flat X' ++ B) *> r))).
+  { intros l r. specialize (H l r). unfold CHr in H.
+    rewrite !rs_flat, S, S' in H. rewrite !Str_app_assoc. exact H. }
+  apply conserve in W. rewrite EL, EL', !length_app, !flat_len in W. cbn [length] in W. lia.
 Qed.
-Lemma endT_cells K T K' W' T' c : endT K T = Some (K', W', T', c) ->
-  kc K + tlen T + c = kc K' + rl W' + tlen T' + 2.
+Theorem conserve_R n X (A : list Sym) n' X' (B : list Sym) :
+  (forall l r, cfgR l n X (A *> r) -[tm]->* cfgR l n' X' (B *> r)) ->
+  n' + rl X' + length B = n + rl X + length A.
 Proof.
-  intro H. destruct T; cbn [endT] in H;
-    try (inversion H; subst; cbn [kc rl rtl tlen tc length]; lia);
-    (destruct K as [|t K]; [discriminate|]; destruct (3 <=? t) eqn:H3;
-     [ apply Nat.leb_le in H3; inversion H; subst; cbn [kc tlen tc length]; rewrite rl_app, rl_rep; cbn [rl rtl]; lia
-     | destruct (t =? 2) eqn:H2; [|discriminate]; apply Nat.eqb_eq in H2; subst;
-       destruct K as [|s K]; [discriminate|]; inversion H; subst; cbn [kc rl rtl tlen tc length]; lia ]).
+  intro H. pose proof (conserve_CHr [O;n] X A [O;n'] X' B H) as E.
+  cbn [kc] in E. lia.
 Qed.
+(* So a round takes as many blanks as the register and its tail grow, and three for its turns. *)
 Theorem roundT_cells X T Y T' c : roundT X T = Some (Y, T', c) -> rl X + tlen T + c = rl Y + tlen T' + 3.
 Proof.
-  intro H. destruct X as [|[] [|[] W]]; cbv [roundT rest] in H; try discriminate.
-  destruct (sweepE [3] W) as [K W' | K |] eqn:Hs; [| |discriminate].
-  - destruct (walk K W') as [Y'|] eqn:Hw; [|discriminate]. inversion H; subst.
-    destruct (sweepE_turn W [3] K W' 0inf 0inf Hs) as [_ HS].
-    pose proof (proj1 (sweepE_cells [3] W) K W' Hs) as H1.
-    pose proof (walk_cells _ _ _ Hw HS) as H2. cbn [kc rl rtl] in *. lia.
-  - destruct (endT K T) as [[[[K' W'] T''] c']|] eqn:He; [|discriminate].
-    destruct (walk K' W') as [Y'|] eqn:Hw; [|discriminate]. inversion H; subst.
-    destruct (endT_sound _ _ _ _ _ _ 0inf 0inf He) as [_ HS].
-    pose proof (proj2 (sweepE_cells [3] W) K Hs) as H1.
-    pose proof (endT_cells _ _ _ _ _ _ He) as H3.
-    pose proof (walk_cells _ _ _ Hw HS) as H2. cbn [kc rl rtl] in *. lia.
+  intro H. pose proof (conserve_R 0 X (tc T ++ [S0]^^c) (3 + 0) Y (tc T')
+    ltac:(intros l r; rewrite Str_app_assoc; exact (progress_evstep _ _ _ (roundT_sound _ _ _ _ _ l 0 r H)))) as Q.
+  rewrite length_app, len_p1 in Q. unfold tlen. lia.
 Qed.
 Definition cdiff (X : list rt) (T : tailT) (Y : list rt) (T' : tailT) : nat := 3 + rl Y + tlen T' - (rl X + tlen T).
 Corollary roundT_c X T Y T' c : roundT X T = Some (Y, T', c) -> c = cdiff X T Y T'.
 Proof. intro H. apply roundT_cells in H. unfold cdiff. lia. Qed.
-Lemma zeros_add a b (r : side) : [S0]^^(a + b) *> r = [S0]^^a *> [S0]^^b *> r.
+Lemma zeros_add {s : Sym} a b (r : side) : [s]^^(a + b) *> r = [s]^^a *> [s]^^b *> r.
 Proof. rewrite lpow_add, Str_app_assoc. reflexivity. Qed.
-Theorem roundT_steps X T Y T' c l0 n r : roundT X T = Some (Y, T', c) ->
-  exists t, 1 <= t /\ cfgR l0 n X (tc T *> [S0]^^c *> r) -[tm]->> t / cfgR l0 (3 + n) Y (tc T' *> r).
-Proof.
-  intro H. destruct (progress_multistep _ _ _ (roundT_sound _ _ _ _ _ l0 n r H)) as [t Ht].
-  exists (S t). split; [lia | exact Ht].
-Qed.
-Theorem roundT_steps_g X T Y T' c l0 n g r : roundT X T = Some (Y, T', c) ->
-  exists t, 1 <= t /\
-  cfgR l0 n X (tc T *> [S0]^^(cdiff X T Y T' + g) *> r) -[tm]->> t / cfgR l0 (3 + n) Y (tc T' *> [S0]^^g *> r).
-Proof.
-  intro H. rewrite <- (roundT_c _ _ _ _ _ H), zeros_add. apply roundT_steps. exact H.
-Qed.
 Fixpoint iterC (k : nat) (X : list rt) (T : tailT) : option (list rt * tailT * nat) :=
   match k with
   | O => Some (X, T, 0)
@@ -121,20 +95,20 @@ Proof.
     destruct (iterC k Y T1) as [[[Z1 T2] u1]|] eqn:HI; [|discriminate]. inversion H; subst.
     apply roundT_cells in HR. apply IH in HI. lia.
 Qed.
-Theorem iterC_steps k : forall X T Z T' u l0 n g r, iterC k X T = Some (Z, T', u) ->
-  exists t, k <= t /\
-  cfgR l0 n X (tc T *> [S0]^^(u + g) *> r) -[tm]->> t / cfgR l0 (3 * k + n) Z (tc T' *> [S0]^^g *> r).
+Theorem iterC_plus k : forall X T Z T' u l0 n g r, iterC (S k) X T = Some (Z, T', u) ->
+  cfgR l0 n X (tc T *> [S0]^^(u + g) *> r) -[tm]->+ cfgR l0 (3 * S k + n) Z (tc T' *> [S0]^^g *> r).
 Proof.
-  induction k as [|k IH]; intros X T Z T' u l0 n g r H; cbn [iterC] in H.
-  - inversion H; subst. exists 0. split; [lia|]. replace (3 * 0 + n) with n by lia. apply multistep_0.
-  - destruct (roundT X T) as [[[Y T1] c]|] eqn:HR; [|discriminate].
-    destruct (iterC k Y T1) as [[[Z1 T2] u1]|] eqn:HI; [|discriminate]. inversion H; subst.
-    destruct (roundT_steps _ _ _ _ _ l0 n ([S0]^^(u1 + g) *> r) HR) as [t1 [Ht1 H1]].
-    destruct (IH _ _ _ _ _ l0 (3 + n) g r HI) as [t2 [Ht2 H2]].
-    exists (t1 + t2). split; [lia|].
-    rewrite <- Nat.add_assoc, zeros_add.
-    eapply multistep_trans; [exact H1|].
-    replace (3 * S k + n) with (3 * k + (3 + n)) by lia. exact H2.
+  induction k as [|k IH]; intros X T Z T' u l0 n g r H; rewrite iterC_S in H;
+    (destruct (roundT X T) as [[[Y T1] c]|] eqn:HR; [|discriminate]).
+  - cbn [iterC] in H. injection H as <- <- <-. rewrite Nat.add_0_r, zeros_add. exact (roundT_sound _ _ _ _ _ l0 n _ HR).
+  - destruct (iterC (S k) Y T1) as [[[Z1 T2] u1]|] eqn:HI; [|discriminate]. injection H as <- <- <-.
+    rewrite <- Nat.add_assoc, zeros_add. eapply progress_trans; [exact (roundT_sound _ _ _ _ _ l0 n _ HR)|].
+    replace (3 * S (S k) + n) with (3 * S k + (3 + n)) by lia. exact (IH _ _ _ _ _ _ _ _ _ HI).
+Qed.
+Corollary iterC_steps k X T Z T' u l0 n g r : iterC k X T = Some (Z, T', u) ->
+  cfgR l0 n X (tc T *> [S0]^^(u + g) *> r) -[tm]->* cfgR l0 (3 * k + n) Z (tc T' *> [S0]^^g *> r).
+Proof.
+  destruct k as [|k]; intro H; [injection H as <- <- <-; apply evstep_refl|exact (progress_evstep _ _ _ (iterC_plus _ _ _ _ _ _ _ _ _ _ H))].
 Qed.
 Section Chain.
 Variable ph : nat -> list rt * tailT.
@@ -151,28 +125,27 @@ Lemma chain_iterC k : forall s, s <= mx -> k <= s -> exists u,
       replace (s - 1 - k) with (s - S k) by lia. exists (c + u). reflexivity.
   Qed.
 End Chain.
-Inductive fam := FE (P : nat) (T : tailT) | FO (P : nat) (T : tailT) | FVE (P : nat) | FVO (P : nat).
+(* A family of registers: the index is odd or not, the level, the ending. *)
+Inductive fam := Fam (o : bool) (P : nat) (en : option tailT).
+Notation FE P T := (Fam false P (Some T)).
+Notation FO P T := (Fam true P (Some T)).
+Notation FVE P := (Fam false P None).
+Notation FVO P := (Fam true P None).
 Definition famOK (F : fam) : Prop :=
-  match F with FE _ T | FO _ T => T = tE \/ T = t1 | FVE P | FVO P => 1 <= P end.
+  match F with Fam _ _ (Some T) => T = tE \/ T = t1 | Fam _ P None => 1 <= P end.
 Definition phiF (F : fam) (s : nat) : list nat * tailT :=
   match F with
-  | FE P T => (phiE P s, T)
-  | FO P T => (phiO P s, T)
-  | FVE P => phiVE P s
-  | FVO P => phiVO P s
+  | Fam o P (Some T) => ((if o then phiO else phiE) P s, T)
+  | Fam o P None => (if o then phiVO else phiVE) P s
   end.
-Definition maxS (F : fam) : nat :=
-  match F with FE P _ | FVE P => Lp P - 1 | FO P _ | FVO P => 2 * Lp P end.
+Lemma phiF_reg o P en s : phiF (Fam o P en) s = regF o P en s.
+Proof. destruct o, en; try reflexivity. cbn [phiF]. rewrite phiO_hw. reflexivity. Qed.
+Definition maxS (F : fam) : nat := match F with Fam o P _ => if o then 2 * Lp P else Lp P - 1 end.
 Definition encF (F : fam) (s : nat) : list rt * tailT := (enc (fst (phiF F s)), snd (phiF F s)).
 Lemma phiF_step F : famOK F -> forall s, 1 <= s <= maxS F -> exists c,
   roundT (fst (encF F s)) (snd (encF F s)) = Some (fst (encF F (s - 1)), snd (encF F (s - 1)), c).
 Proof.
-  intros HF s Hs. pose proof (Lp_pos match F with FE P _ | FO P _ | FVE P | FVO P => P end).
-  destruct F as [P T|P T|P|P]; cbn [famOK maxS] in *; unfold encF, phiF; cbn [fst snd].
-  - apply conjE; [exact HF | lia].
-  - apply conjO; [exact HF | lia].
-  - apply conjVE; [exact HF | lia].
-  - apply conjVO; [exact HF | lia].
+  destruct F as [o P en]. intros HF s Hs. unfold encF. rewrite !phiF_reg. exact (reg_step o P en s HF Hs).
 Qed.
 Definition cellsF (F : fam) (s : nat) : nat := rl (fst (encF F s)) + tlen (snd (encF F s)).
 Definition usedF (F : fam) (s k : nat) : nat := 3 * k + cellsF F (s - k) - cellsF F s.
@@ -188,9 +161,16 @@ Proof.
   intros HF Hs Hk. pose proof (iterC_cells _ _ _ _ _ _ (phiF_iterC F s k HF Hs Hk)) as HC.
   unfold cellsF. lia.
 Qed.
+(* A jump of at least one round makes progress. *)
+Theorem phi_jump_plus F s k g l0 n r : famOK F -> s <= maxS F -> 1 <= k <= s ->
+  cfgR l0 n (enc (fst (phiF F s))) (tc (snd (phiF F s)) *> [S0]^^(usedF F s k + g) *> r) -[tm]->+
+  cfgR l0 (3 * k + n) (enc (fst (phiF F (s - k)))) (tc (snd (phiF F (s - k))) *> [S0]^^g *> r).
+Proof.
+  intros HF Hs Hk. destruct k as [|k]; [lia|].
+  exact (iterC_plus _ _ _ _ _ _ l0 n g r (phiF_iterC F s (S k) HF Hs (proj2 Hk))).
+Qed.
 Theorem phi_jump F s k g l0 n r : famOK F -> s <= maxS F -> k <= s ->
-  exists t, k <= t /\
-  cfgR l0 n (enc (fst (phiF F s))) (tc (snd (phiF F s)) *> [S0]^^(usedF F s k + g) *> r) -[tm]->> t /
+  cfgR l0 n (enc (fst (phiF F s))) (tc (snd (phiF F s)) *> [S0]^^(usedF F s k + g) *> r) -[tm]->*
   cfgR l0 (3 * k + n) (enc (fst (phiF F (s - k)))) (tc (snd (phiF F (s - k))) *> [S0]^^g *> r).
 Proof.
   intros HF Hs Hk. exact (iterC_steps _ _ _ _ _ _ l0 n g r (phiF_iterC F s k HF Hs Hk)).
@@ -204,40 +184,24 @@ Qed.
 Lemma cellsF_dsum F s : cellsF F s = dsum (fst (phiF F s)) + 3 * length (fst (phiF F s)) + tlen (snd (phiF F s)).
 Proof. unfold cellsF, encF. cbn [fst snd]. rewrite rl_enc. reflexivity. Qed.
 Definition endF (F : fam) : list nat * tailT :=
-  match F with
-  | FE P T => (3 :: dg (blk P (Lp P - 1)) ++ [0], T)
-  | FO P T => (1 :: 0 :: dg (blk P (Lp P - 1)) ++ [0], T)
-  | FVE P => (vbodyc true [] (blk P (Lp P - 1)), vtail (blk P (Lp P - 1)))
-  | FVO P => (1 :: 0 :: dg (removelast (blk P (Lp P - 1))) ++ [phi_ (last (blk P (Lp P - 1)) pA)], snd (phiVO P 0))
-  end.
+  match F with Fam o P en => regD en (if o then [1; 0] else [3]) (blk P (Lp P - 1)) end.
 Definition usedEnd (F : fam) : nat :=
   cdiff (enc (fst (phiF F 0))) (snd (phiF F 0)) (enc (fst (endF F))) (snd (endF F)).
+Lemma usedEnd_O P T : usedEnd (FO P T) = 0.
+Proof. unfold usedEnd. symmetry. exact (roundT_c _ _ _ _ _ (shedO P T)). Qed.
 Lemma phiF_end F : famOK F -> exists c,
   roundT (enc (fst (phiF F 0))) (snd (phiF F 0)) = Some (enc (fst (endF F)), snd (endF F), c).
 Proof.
-  intros HF. destruct F as [P T|P T|P|P]; cbn [famOK phiF endF fst snd] in *.
-  - apply ovfE. exact HF.
-  - exists 0. apply shedO.
-  - apply ovfVE. exact HF.
-  - apply shedVO.
-Qed.
-Theorem phi_end_steps F l0 n g r : famOK F ->
-  exists t, 1 <= t /\
-  cfgR l0 n (enc (fst (phiF F 0))) (tc (snd (phiF F 0)) *> [S0]^^(usedEnd F + g) *> r) -[tm]->> t /
-  cfgR l0 (3 + n) (enc (fst (endF F))) (tc (snd (endF F)) *> [S0]^^g *> r).
-Proof.
-  intros HF. destruct (phiF_end F HF) as [c Hc]. unfold usedEnd. exact (roundT_steps_g _ _ _ _ _ l0 n g r Hc).
+  destruct F as [o P en]. intro HF. rewrite phiF_reg. exact (reg_end o P en HF).
 Qed.
 Theorem phi_life_end F s g l0 n r : famOK F -> s <= maxS F ->
-  exists t, S s <= t /\
-  cfgR l0 n (enc (fst (phiF F s))) (tc (snd (phiF F s)) *> [S0]^^(usedF F s s + usedEnd F + g) *> r) -[tm]->> t /
+  cfgR l0 n (enc (fst (phiF F s))) (tc (snd (phiF F s)) *> [S0]^^(usedF F s s + usedEnd F + g) *> r) -[tm]->+
   cfgR l0 (3 * S s + n) (enc (fst (endF F))) (tc (snd (endF F)) *> [S0]^^g *> r).
 Proof.
-  intros HF Hs. destruct (phi_jump F s s (usedEnd F + g) l0 n r HF Hs (le_n _)) as [t1 [Ht1 H1]].
-  replace (s - s) with 0 in H1 by lia.
-  destruct (phi_end_steps F l0 (3 * s + n) g r HF) as [t2 [Ht2 H2]].
-  exists (t1 + t2). split; [lia|]. rewrite <- Nat.add_assoc. eapply multistep_trans; [exact H1|].
-  replace (3 * S s + n) with (3 + (3 * s + n)) by lia. exact H2.
+  intros HF Hs. pose proof (phi_jump F s s (usedEnd F + g) l0 n r HF Hs (le_n _)) as H.
+  rewrite Nat.sub_diag in H. rewrite <- Nat.add_assoc. eapply evstep_progress_trans; [exact H|].
+  destruct (phiF_end F HF) as [c Hc]. unfold usedEnd. rewrite <- (roundT_c _ _ _ _ _ Hc), zeros_add.
+  replace (3 * S s + n) with (3 + (3 * s + n)) by lia. exact (roundT_sound _ _ _ _ _ l0 _ _ Hc).
 Qed.
 Local Open Scope N_scope.
 Fixpoint LpN (p : nat) : N := match p with O => 1 | S p' => 4 * LpN p' + 1 end.
@@ -274,26 +238,24 @@ Lemma blkL_eq p : forall rho, blkL (lpsL p) rho = blkN p rho.
 Proof. induction p as [|p IH]; intro rho; [reflexivity|]. cbn [lpsL blkL blkN]. rewrite !IH. reflexivity. Qed.
 Lemma blkFast_eq p rho : blkFast p rho = blkN p rho.
 Proof. unfold blkFast. rewrite lpsAcc_eq. apply blkL_eq. Qed.
-Definition phiEN (P : nat) (rho : N) : list nat := (2 :: dg (blkFast P rho) ++ [0])%nat.
+Definition phiEN (P : nat) (rho : N) : list nat := (2 :: dg (blkN P rho) ++ [0])%nat.
+(* The first digit and the word of the odd register s, from l = Lp P and
+   the words b of length P. *)
+Definition oddhw (l : N) (b : N -> list ps) (s : N) : list nat * list ps :=
+  if s =? 0 then ([2%nat], b (l - 1))
+  else if s <=? l then ([1%nat], b (s - 1)) else ([0%nat], b (s - l - 1)).
+Definition phiVO_hwN (P : nat) (s : N) : list nat * list ps := oddhw (LpN P) (blkN P) s.
 Definition phiON (P : nat) (s : N) : list nat :=
-  if s =? 0 then (2 :: 2 :: dg (blkFast P (LpN P - 1)) ++ [0])%nat
-  else if s <=? LpN P then (2 :: 1 :: dg (blkFast P (s - 1)) ++ [0])%nat
-  else (2 :: 0 :: dg (blkFast P (s - LpN P - 1)) ++ [0])%nat.
-Definition phiVEN (P : nat) (rho : N) : list nat * tailT := (vbody [] (blkFast P rho), vtail (blkFast P rho)).
-Definition phiVO_hwN (P : nat) (s : N) : list nat * list ps :=
-  if s =? 0 then ([2%nat], blkFast P (LpN P - 1))
-  else if s <=? LpN P then ([1%nat], blkFast P (s - 1)) else ([0%nat], blkFast P (s - LpN P - 1)).
+  let h := phiVO_hwN P s in (2 :: fst h ++ dg (snd h) ++ [0])%nat.
+Definition phiVEN (P : nat) (rho : N) : list nat * tailT := (vbody [] (blkN P rho), vtail (blkN P rho)).
 Definition phiVON (P : nat) (s : N) : list nat * tailT :=
   (vbody (fst (phiVO_hwN P s)) (snd (phiVO_hwN P s)), vtail (snd (phiVO_hwN P s))).
 Definition phiFN (F : fam) (s : N) : list nat * tailT :=
   match F with
-  | FE P T => (phiEN P s, T)
-  | FO P T => (phiON P s, T)
-  | FVE P => phiVEN P s
-  | FVO P => phiVON P s
+  | Fam o P (Some T) => ((if o then phiON else phiEN) P s, T)
+  | Fam o P None => (if o then phiVON else phiVEN) P s
   end.
-Definition maxSN (F : fam) : N :=
-  match F with FE P _ | FVE P => LpN P - 1 | FO P _ | FVO P => 2 * LpN P end.
+Definition maxSN (F : fam) : N := match F with Fam o P _ => if o then 2 * LpN P else LpN P - 1 end.
 Definition cellsFN (F : fam) (s : N) : nat := (rl (enc (fst (phiFN F s))) + tlen (snd (phiFN F s)))%nat.
 Definition usedFN (F : fam) (s k : N) : N := 3 * k + N.of_nat (cellsFN F (s - k)) - N.of_nat (cellsFN F s).
 Lemma LpN_eq p : LpN p = N.of_nat (Lp p).
@@ -309,37 +271,25 @@ Proof.
   end; try lia;
   f_equal; rewrite <- IH; f_equal; lia.
 Qed.
+Lemma phiEN_eq P s : phiEN P (N.of_nat s) = phiE P s.
+Proof. unfold phiEN. rewrite blkN_eq. reflexivity. Qed.
+Lemma phiVO_hwN_eq P s : phiVO_hwN P (N.of_nat s) = phiVO_hw P s.
+Proof.
+  unfold phiVO_hwN, oddhw, phiVO_hw. rewrite LpN_eq. pose proof (Lp_pos P).
+  destruct (N.eqb_spec (N.of_nat s) 0), (Nat.eqb_spec s 0); try lia;
+    [|destruct (N.leb_spec (N.of_nat s) (N.of_nat (Lp P))), (Nat.leb_spec s (Lp P)); try lia];
+    rewrite <- blkN_eq; do 2 f_equal; lia.
+Qed.
+Lemma phiON_eq P s : phiON P (N.of_nat s) = phiO P s.
+Proof. unfold phiON. rewrite phiVO_hwN_eq. symmetry. apply phiO_hw. Qed.
 Lemma phiFN_eq F s : phiFN F (N.of_nat s) = phiF F s.
 Proof.
-  destruct F as [P T|P T|P|P]; cbn [phiFN phiF];
-    unfold phiEN, phiON, phiVEN, phiVON, phiVO_hwN; rewrite ?blkFast_eq.
-  - unfold phiEN, phiE. rewrite blkN_eq. reflexivity.
-  - unfold phiON, phiO. rewrite LpN_eq.
-    repeat match goal with
-    | |- context [N.eqb ?a ?b] => let E := fresh in destruct (N.eqb_spec a b) as [E|E]
-    | |- context [N.leb ?a ?b] => let E := fresh in destruct (N.leb_spec a b) as [E|E]
-    | |- context [Nat.eqb ?a ?b] => let E := fresh in destruct (Nat.eqb_spec a b) as [E|E]
-    | |- context [Nat.leb ?a ?b] => let E := fresh in destruct (Nat.leb_spec a b) as [E|E]
-    end; try lia;
-    match goal with |- context [blkN P ?a] =>
-      let r := fresh in assert (r : exists x, a = N.of_nat x) by (exists (N.to_nat a); lia);
-      destruct r as [x Hx]; rewrite Hx, blkN_eq end;
-    repeat f_equal; lia.
-  - unfold phiVEN, phiVE. rewrite blkN_eq. reflexivity.
-  - unfold phiVON, phiVO, phiVO_hwN, phiVO_hw. rewrite LpN_eq.
-    repeat match goal with
-    | |- context [N.eqb ?a ?b] => let E := fresh in destruct (N.eqb_spec a b) as [E|E]
-    | |- context [N.leb ?a ?b] => let E := fresh in destruct (N.leb_spec a b) as [E|E]
-    | |- context [Nat.eqb ?a ?b] => let E := fresh in destruct (Nat.eqb_spec a b) as [E|E]
-    | |- context [Nat.leb ?a ?b] => let E := fresh in destruct (Nat.leb_spec a b) as [E|E]
-    end; try lia; cbn [fst snd];
-    match goal with |- context [blkN P ?a] =>
-      let r := fresh in assert (r : exists x, a = N.of_nat x) by (exists (N.to_nat a); lia);
-      destruct r as [x Hx]; rewrite Hx, blkN_eq end;
-    repeat f_equal; lia.
+  destruct F as [[] P [T|]]; cbn [phiFN phiF]; rewrite ?phiEN_eq, ?phiON_eq; try reflexivity.
+  - unfold phiVON. rewrite phiVO_hwN_eq. reflexivity.
+  - unfold phiVEN. rewrite blkN_eq. reflexivity.
 Qed.
 Lemma maxSN_eq F : maxSN F = N.of_nat (maxS F).
-Proof. destruct F as [P T|P T|P|P]; cbn [maxSN maxS]; rewrite LpN_eq; pose proof (Lp_pos P); lia. Qed.
+Proof. destruct F as [[] P en]; cbn [maxSN maxS]; rewrite LpN_eq; pose proof (Lp_pos P); lia. Qed.
 Lemma cellsFN_eq F s : cellsFN F (N.of_nat s) = cellsF F s.
 Proof. unfold cellsFN, cellsF, encF. rewrite phiFN_eq. reflexivity. Qed.
 Lemma usedFN_eq F s k : usedFN F (N.of_nat s) (N.of_nat k) = N.of_nat (usedF F s k).
@@ -347,8 +297,7 @@ Proof.
   unfold usedFN, usedF. rewrite <- Nat2N.inj_sub, cellsFN_eq, cellsFN_eq. lia.
 Qed.
 Theorem phi_jump_N F (s k b : N) l0 n r : famOK F -> s <= maxSN F -> k <= s -> usedFN F s k <= b ->
-  exists t, (N.to_nat k <= t)%nat /\
-  cfgR l0 n (enc (fst (phiFN F s))) (tc (snd (phiFN F s)) *> [S0]^^(N.to_nat b) *> r) -[tm]->> t /
+  cfgR l0 n (enc (fst (phiFN F s))) (tc (snd (phiFN F s)) *> [S0]^^(N.to_nat b) *> r) -[tm]->*
   cfgR l0 (3 * N.to_nat k + n) (enc (fst (phiFN F (s - k))))
        (tc (snd (phiFN F (s - k))) *> [S0]^^(N.to_nat (b - usedFN F s k)) *> r).
 Proof.
@@ -358,33 +307,12 @@ Proof.
   replace (N.to_nat b) with (usedF F (N.to_nat s) (N.to_nat k) + N.to_nat (b - N.of_nat (usedF F (N.to_nat s) (N.to_nat k))))%nat by lia.
   rewrite Nat2N.id. apply phi_jump; [exact HF | lia | lia].
 Qed.
-Definition rt_eqb (x y : rt) : bool :=
-  match x, y with Tp, Tp | T0, T0 | T1, T1 => true | _, _ => false end.
-Fixpoint rts_eqb (X Y : list rt) : bool :=
-  match X, Y with
-  | [], [] => true
-  | x :: X', y :: Y' => rt_eqb x y && rts_eqb X' Y'
-  | _, _ => false
-  end.
 Definition tail_eqb (T U : tailT) : bool :=
   match T, U with tE, tE | t1, t1 | t11, t11 | t011, t011 | t0011, t0011 => true | _, _ => false end.
 Definition famOKb (F : fam) : bool :=
   match F with
-  | FE _ T | FO _ T => tail_eqb T tE || tail_eqb T t1
-  | FVE P | FVO P => (1 <=? P)%nat
+  | Fam _ _ (Some T) => tail_eqb T tE || tail_eqb T t1
+  | Fam _ P None => (1 <=? P)%nat
   end.
-Lemma rts_eqb_eq X Y : rts_eqb X Y = true -> X = Y.
-Proof.
-  revert Y. induction X as [|x X IH]; intros [|y Y] H; cbn in H; try discriminate; [reflexivity|].
-  apply andb_prop in H as [H1 H2]. destruct x, y; cbn in H1; try discriminate; rewrite (IH Y H2); reflexivity.
-Qed.
 Lemma tail_eqb_eq T U : tail_eqb T U = true -> T = U.
 Proof. destruct T, U; cbn; congruence. Qed.
-Theorem iterC_steps_b k X T Z T' u (b : N) l0 n r : iterC k X T = Some (Z, T', u) -> N.of_nat u <= b ->
-  exists t, (k <= t)%nat /\
-  cfgR l0 n X (tc T *> [S0]^^(N.to_nat b) *> r) -[tm]->> t /
-  cfgR l0 (3 * k + n) Z (tc T' *> [S0]^^(N.to_nat (b - N.of_nat u)) *> r).
-Proof.
-  intros H Hb. replace (N.to_nat b) with (u + N.to_nat (b - N.of_nat u))%nat by lia.
-  apply iterC_steps. exact H.
-Qed.

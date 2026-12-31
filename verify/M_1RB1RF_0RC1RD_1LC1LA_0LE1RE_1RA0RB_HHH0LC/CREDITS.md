@@ -38,6 +38,8 @@ Astra 6.3 in Codex and its subagents continued this work in December 2026. They 
 unified the arguments for reading rows and moved the induction to the first recurring contact (v1.2.0).
 For v1.3.0, Kimi K3.1 Pro (Moonshot AI) first shared repeated proofs and removed unused ones (28 December, 46 commits).
 Astra 6.3 then replaced separate arguments for different stacks and visits by common ones (28 to 30 December, 364 commits).
+For v1.4.0, Claude Opus 5.6 (Anthropic) stated one step that leads from each level to the next, let the general laws begin at level 3,
+proved the laws of the machine in more general forms and wrote PROOF.md (30 and 31 December, 429 commits).
 
 **Where the files of the first release come from**, by the date a file of that name first appeared: about 3,300 of the 8,749 files date from the days when Astra was the
 only agent committing to the proof, about 800 are older, and about 4,700 are later. Many of the later ones are copies or shortened versions of

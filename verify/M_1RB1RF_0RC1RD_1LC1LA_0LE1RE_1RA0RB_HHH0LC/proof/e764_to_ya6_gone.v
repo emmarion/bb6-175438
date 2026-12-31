@@ -1,143 +1,125 @@
-(* 11 former files, each a module of its old name. *)
-From L3 Require lin3w11_mass lin3e35_kap.
+(* 4 former files, each a module of its old name. *)
+From L3 Require Import c5_to_xv5_slot b2_to_s3_walk d0_to_e18_cycle e131_to_f79_base e134_to_i06_rear e221_to_e308_gate e237_to_xx0_contact
+ e270_to_e615_leaf e318_to_i23_rows e37_to_e127_toti e39_to_w48_pow e445_to_i49_final e450_to_xw2_fold e478_to_e478_gen e556_to_i44_tape
+ e623_to_w03_size e724_to_xv5_poly f80_to_xv9_deep h95_to_xx3_read exi_to_xx3_fit e9_to_e16_pi e110_to_e766_turn e107_to_e472_return
+ e35_to_e702_origin e111_conv_to_int e122_to_i44_rear.
+From L3 Require lin3e93_sweep lin3e707_cost lin3b1_jump.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require Import Individual62 ES_v3.
-From BusyCoq Require BB62 TM.
-From L3 Require Import b2_to_s3_walk c5_to_xv5_slot d0_to_e18_cycle d25_to_s5_absorb e107_to_e472_return e108_to_xv8_fall e110_to_e766_turn e122_to_i44_rear
- e12_to_e12_place e131_to_f79_base e134_to_i06_rear e221_to_e308_gate e235_to_x75_room e237_to_xx0_contact e270_to_e615_leaf e27_to_e38_up e311_to_e525_entry
- e318_to_i23_rows e331_to_e709_stage e35_to_e702_origin e37_to_e127_toti e38_to_e239_charge e39_to_w48_pow e445_to_i49_final e450_to_xw2_fold e478_to_e478_gen
- e495_to_e498_short e556_to_i44_tape e573_to_e601_four e623_to_w03_size e702_to_xd9_head e724_to_xv5_poly e726_to_xu2_inst e768_to_ya5_kstop e83_to_e105_model
- e84_to_e734_frozen e9_to_e16_pi ex4_to_xp0_read exi_to_xx3_fit exv_to_exv_dates exv_to_exv_law exv_to_zg_exit f01_to_xw2_walk f10_to_f10_stage
- f57_to_xw7_clock f80_to_xv9_deep h95_to_xx3_read v06_to_x47_face xe2_to_xy4_adic.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 Local Open Scope nat_scope.
-Local Notation profile := lin3e584_row.profile.
 
-Module lin3xw3_low.
-Import lin3xw7_top.
-Lemma date k U i : dated k U -> i+5<=k -> lin3xw7_clock.dateOK k (S i) (U i).
+Module lin3xy0_turn.
+(* A register reads what one turn of a kept row left: a block of markers and
+   a train (lin3f23_read.block_unit), then the saved markers that the turn did not
+   touch. A turn takes P+3 cells and one for each marker, from every front. *)
+Import lin3e594_prefix lin3b2_rle lin3e20_zone lin3e41_tow lin3e227_upper lin3e525_tick lin3e573_order lin3e659_bound lin3e714_train lin3e716_rear
+ lin3e716_iter lin3e725_tag lin3e93_sweep lin3e111_marg lin3b1_jump lin3f27_link lin3i03_meter lin3ya4_miss1.
+Local Opaque wideMarker valueAt p4 BQ LpN.
+Section Turn.
+Variables (d:ldat) (r:Z).
+Local Notation P := (dP d).
+Hypotheses (Pl:plainRow d r) (Rp:lin3e318_three.rapid d) (Li:lin3e316_wide.wide d).
+(* The turn itself, on the way up. The markers before the last one it reads
+   cost at most AP each. Below the toll the train lands at a smaller size. *)
+Theorem turn_walk v z T : let h:=wideMarker d r v in canKeep d r v z ->
+ lin3e672_lean.walks P (lin3e570_row.rowIn d r v) [] (trailRuns (passGaps d r v z) T) []
+   (trailRuns (passGaps d r (S v) h) (putRear d r v z T)).
 Proof.
- intros D I. specialize (D i ltac:(lia)). unfold lin3xw7_clock.dateOK.
- replace (k-4-i) with (S (k-4-S i)) in D by lia. rewrite Nat.pow_succ_r' in D. lia.
+ intros h (Z & Fit & F & Dig & Land). pose proof (proj1 Pl) as V.
+ destruct (lin3e664_prefix.usable d r v V) as (Hu & Offer). fold h in Hu,Offer.
+ unfold lin3e675_zero.fitsRow,lin3e664_head.pays in Fit. fold h in Fit.
+ assert (H:h<=z<=v) by lia.
+ pose proof (lin3e669_scan.walked_at d r v h V ltac:(lia) Offer Land) as W.
+ destruct (lin3e675_drop.saved_next d r v h (proj1 V) ltac:(lia)) as [E N]. unfold putRear. fold h.
+ set (y:=valueAt d r v h) in *.
+ assert (Turn:exists A B,lin3e675_drop.rowTurn P (lin3e570_row.rowIn d r v) (saved d r v h) A B /\
+   trailRuns (passGaps d r v z) T=trailRuns (passGaps d r v h) A /\
+   B=trailRuns [sixGap P] (if Z.leb (tollL P) y then runsA P (Some (Z.to_N (y-tollL P))) (remainderAt d r v z h T)
+     else lin3e675_drop.leanRearG P y (lin3e657_gap.gapAt d r v h) (fall d y) None None (remainderAt d r v z (S h) T))).
+ { destruct (Z.leb_spec (tollL P) y) as [Cost|Cost].
+   - do 2 eexists. split;[exact (lin3e675_drop.toll_turn P _ _ _ ltac:(pose proof (proj1 (proj1 (proj2 V)));lia) W ltac:(rewrite E;exact (conj (proj1 (proj2 (lin3e38_lvk.costs_R P (proj1 (proj2 V))))) Cost)))|].
+     split;[exact (cut_row d r v z h T (proj1 H))|]. rewrite E. reflexivity.
+   - pose proof (lin3e695_drop.aligned_drop d _ Li Dig (conj F Cost)) as Dr.
+     pose proof (lin3f56_lean.old_value d r v h V Rp ltac:(lia)) as Old. fold y in Old.
+     destruct (lin3e717_lean.lean_cost _ _ _ (proj1 (proj2 V)) (conj F Cost) Old) as (Pos & _ & G & _).
+     fold h y in G. pose proof (p4_nonneg P).
+     do 2 eexists. split;[apply (lin3e675_drop.lean_turn P _ _ (fall d y) (lin3e657_gap.gapAt d r v h) None None (remainderAt d r v z (S h) T) W);
+       rewrite E;[lia|exact Dr|unfold lin3e675_drop.lean_room,lin3e657_gap.gapAt;rewrite Z2N.id by exact Pos;lia]|].
+     split;[|rewrite E;reflexivity].
+     rewrite (cut_row d r v z (S h) T ltac:(lia)),lin3e672_return.pass_more. apply lin3e323_base.split_trail. }
+ destruct Turn as (A & B & Go & -> & ->). unfold lin3e675_drop.rowTurn in Go. rewrite N in Go. exact Go.
 Qed.
-End lin3xw3_low.
-
-Module lin3xu0_state.
-Import lin3xu0_row.
-Definition raisedOK k j := lin3f27_link.feeBound (rD k j) (rR k j) (rM k j).
-End lin3xu0_state.
-
-Module lin3v23_rowt.
-(* The exit at the last slot. Arriving at F1 makes the older word
-   alone turn to FV. The other slots have their usual exits. *)
-Import lin3f27_link.
-Definition botFront4 fr (v:lin3e257_budget.fields) :=
- let '(_,_,a,b):=v in
- match a,b with None,Some _=>match fr with F1=>FV | _=>F1 end | _,_=>botFront fr v end.
-End lin3v23_rowt.
-
-Module lin3ze2_plain.
-(* The two possible arrivals at the last slot. Both register heads obey
-   these bounds. The cost tests and the content of the slot are the same. *)
-Import lin3b2_rle lin3e20_zone lin3e105_skel lin3e123_tg lin3e718_object lin3e331_unit lin3e525_tick lin3e714_train lin3e714_step lin3e729_slots
- lin3e93_sweep lin3f10_guard lin3f23_read lin3f27_link lin3i03_meter lin3i42_link lin3xu3_core lin3v23_rowt.
-Local Opaque p4.
-Definition readable P v :=
- botOKG P (FE,3) v /\ botG (FE,3) v=(botFront FE v,3).
-
-Lemma read_E x mg P v : x<=1 -> rOK mg -> rOK (mg+1) -> 128<=P -> readable P v ->
- readG (frontX x mg P) x (3*P+9) (3*P+12) P mg (botFront FE v) (slotRuns P v).
+Variable x:nat.
+Hypotheses (X:x<=1) (Big:128<=P).
+(* A block, its train of any size and the untouched markers hs behind it. *)
+Lemma object_read fr gs K g hs w s : let n:=length gs+K in gs<>[] ->
+ Forall (fun a=>(BQ (limit P)<=Z.of_N a<=64*p4 P)%Z) gs -> (forall c,lin3e714_step.endRes c gs=2) -> 1<=K<=P ->
+ lin3e717_paid.endBounds P (limit P) g -> Forall (ranged P) hs -> w+n+3+length hs<=limit P -> standsAt x P fr w s ->
+ exists o l e f,StepM s o l e /\ settled f=FE /\ standsAt x P f (w+n+2+length hs) e /\
+  forall T,den (trailRuns gs (runsA K (Some g) (trailRuns hs T))) 0inf=o (den T 0inf).
 Proof.
- intros X R R1 L (Bg & Fr) y s Lo Hi H.
- destruct (lin3ya4_miss1.slot_near x mg P v _ X R R1 L Bg Fr y s Lo ltac:(lia) H)
-   as (o & l & e & Run & M & D).
- pose proof (lin3ya4_miss1.slotG_le x P v).
- exists o,l,e,(y+lin3ya4_miss1.slotG x P v). split;[exact Run|]. split;[exact M|].
- split;[lia|]. split;[lia|exact D].
+ cbv zeta. intros N F Last Kb (G & Rg) Hs Lim H.
+ destruct (lin3f23_read.block_unit fr x P P (BQ (limit P)) w gs K g s X Big Big ltac:(lia) N F Last
+   (lin3e123_tg.BQ_up (lag (settled fr) x+w+(length gs+K)) (limit P) _ (Z.le_refl _) ltac:(destruct fr;cbn [settled lag];lia)) G (fun _ _ _ A=>A) H) as (a & Run1 & M). rewrite Rg in M.
+ destruct (enter_markers _ x P hs (w+(length gs+K)+2) a X Big Hs ltac:(lia) (ex_intro _ 3 (conj (fun _=>eq_refl) M))) as (o2 & l2 & e & f & Run2 & Same & End & D2).
+ do 2 eexists. exists e,f. split;[exact (StepM_trans _ _ _ _ _ _ _ Run1 Run2)|].
+ split;[rewrite Same;destruct fr;reflexivity|]. split;[exact End|]. intro T. rewrite lin3e718_object.view_unit,<-D2. reflexivity.
 Qed.
-
-Lemma read_F1 x mg P v :
- x<=1 -> rOK mg -> rOK (mg+1) -> 128<=P -> readable P v ->
- readG (at0 x mg P F1) x (3*P+9) (3*P+12) P mg (botFront4 F1 v) (slotRuns P v).
+Theorem turn_read fr v z w s : let h:=wideMarker d r v in
+ 3<=v -> lin3f56_lean.clearOK d r v -> feeBound d r v -> canKeep d r v z -> pricesFit d r v z ->
+ w+P+5+(z-h)<=limit P -> standsAt x P fr w s ->
+ exists o l e f,StepM s o l e /\ settled f=FE /\ standsAt x P f (w+(P+3)+(z-h)) e /\
+  forall T,den (putRear d r v z T) 0inf=o (den T 0inf).
 Proof.
- intros X R R1 L (Bg & Fr) q s Lo Hi H.
- destruct (lin3ya4_miss1.slot_both true x mg P v _ q s X R R1 L Bg Fr Lo ltac:(lia) H)
-   as (o & l & e & Run & M & D).
- assert (F:lin3ya4_miss1.afterSlot true v=botFront4 F1 v) by (destruct v as [[[n G] [a|]] [b|]];reflexivity).
- assert (A:lin3ya4_miss1.slotStep true x P v<=3*P+9).
- { destruct v as [[[n G] [a|]] [b|]].
-   all: cbn [lin3ya4_miss1.slotStep lin3ya4_miss1.leadFront lin3exi_bottom.offset lin3ya4_miss1.wordStep];lia. }
- rewrite F in M. do 4 eexists. split;[exact Run|]. split;[exact M|]. split;[lia|]. split;[lia|exact D].
+ intros h V Cl Fee (_ & Fit & F & Dig & _) G Lim H. unfold putRear,remainderAt. unfold lin3e675_zero.fitsRow,lin3e664_head.pays in Fit. fold h in Fit|-*.
+ set (y:=valueAt d r v h) in *.
+ assert (Rest:forall j,length (skipn j (passGaps d r v z))=z-j /\ Forall (ranged P) (skipn j (passGaps d r v z))).
+ { intro j. destruct G as [Len G]. rewrite length_skipn,Len. split;[reflexivity|].
+   rewrite <-(firstn_skipn j _) in G. apply Forall_app in G. exact (Forall_impl _ (fun a A=>proj1 A) (proj2 G)). }
+ pose proof (lin3e707_cost.small_cost P _ Big (le_n _):(BQ (limit P)<=p4 P)%Z) as Low.
+ pose proof (lin3e35_hcr.pow4_L P) as Six. rewrite <-p4_eq,lin3e93_sweep.fourS in Six.
+ destruct (Z.leb_spec (tollL P) y) as [Cost|Cost].
+ - assert (Unit:(BQ (limit P)<=Z.of_N (sixGap P)<=64*p4 P)%Z) by (rewrite lin3xe3_bottom.six_val;lia).
+   destruct (Rest h) as [Len T]. pose proof (lin3f56_lean.paid_gap d r v _ (le_n _) Pl Rp V Cl Fee Cost) as E.
+   destruct (object_read fr [sixGap P] P _ _ w s ltac:(discriminate)
+     (Forall_cons _ Unit (Forall_nil _)) (fun _=>lin3e111_int.six_res P) ltac:(lia) E T
+     ltac:(rewrite Len;cbn [length];lia) H) as (o & l & e & f & Run & Same & M & D).
+   exists o,l,e,f. split;[exact Run|]. split;[exact Same|]. split;[|exact D]. rewrite Len in M. cbn [length] in M.
+   replace (w+(P+3)+(z-h)) with (w+(1+P)+2+(z-h)) by lia. exact M.
+ - assert (J:h<z) by lia. destruct (Rest (S h)) as [Len T].
+   assert (Dr:lin3e675_drop.dropAt P y (fall d y)) by exact (lin3e695_drop.aligned_drop d _ Li Dig (conj F Cost)).
+   destruct (lin3f56_lean.lean_gap d r v _ (le_n _) Pl Rp V (conj F Cost)) as [Mid E].
+   destruct (lin3f56_lean.drop_pays d r v _ (le_n _) _ Cl Cost Dr) as [Kp Tp]. fold h y in Mid,E,Tp.
+   set (K:=fall d y) in *. assert (Kb:1<=K<P) by (pose proof (proj1 Dr);lia).
+   destruct (lin3xt2_read.tail_shape P K y Kb) as (Ln & Lr).
+   destruct (object_read fr (sixGap P::lin3xt2_read.tailGs P K y) K _ _ w s ltac:(discriminate)
+     (lin3xt2_read.tail_fit P K y Kb _ (p4 P) ltac:(rewrite N2Z.inj_mul in Kp;exact Kp) (conj Tp Mid) (Z.le_refl _)) (fun c=>Lr _) ltac:(lia) E T
+     ltac:(rewrite Len;cbn [length];rewrite Ln;lia) H) as (o & l & e & f & Run & Same & M & D).
+   exists o,l,e,f. split;[exact Run|]. split;[exact Same|]. split;[|exact D]. rewrite Len in M. cbn [length] in M. rewrite Ln in M.
+   replace (w+(P+3)+(z-h)) with (w+(S (P-K+1)+K)+2+(z-S h)) by lia. exact M.
 Qed.
-Import lin3e41_tow lin3e725_tag lin3e766_roll.
-Definition edgeF (f f1 fr:front) := match fr with F1=>f1 | _=>f end.
-
-(* The first marker absorbs FV for free. All the other markers count one.
-   The suffix is arbitrary, provided its two possible arrivals are known. *)
-Lemma prefix head mg P gs h S0 f f1 fr q s gr rm :
- 128<=P -> 1<=h -> length gs=h -> Forall (lin3e715_saved.taggedGap P) gs ->
- readG (frontX head mg P) head gr rm P mg f S0 ->
- readG (at0 head mg P F1) head gr rm P mg f1 S0 ->
- rOK mg -> 64<=q -> Z.to_nat (mg-536870912)+(Pnx P+36)<=q+h-gapAdj fr h ->
- q+h+rm<=limit P -> at0 head mg P fr q s ->
- exists o l e y,StepM s o l e /\ at0 head (mg+1) (Pnx P) (edgeF f f1 fr) y e /\
- q+h-gapAdj fr h<=y+1 /\ y<=q+h+gr /\
- forall T,den (trailRuns gs (S0 T)) 0inf=o (den T 0inf).
-Proof.
- intros L H1 Len Tags E F R Lo64 Lo Hi H.
- destruct (gaps_head head mg P fr _ q s (proj1 R) L Tags Lo64 ltac:(rewrite Len;lia) H)
-   as (a & Run & At).
- rewrite Len in At.
- assert (Read:readG (at0 head mg P (afterGaps fr h)) head gr rm P mg (edgeF f f1 fr) S0).
- { destruct h;[lia|]. destruct fr;[|exact F|];
-     intros w b Low High B;exact (E w b Low High (or_introl B)). }
- destruct (Read (q+h-gapAdj fr h) a Lo ltac:(lia) At)
-   as (o & l & e & y & Last & M & A & B & D).
- do 2 eexists. exists e,y. split;[exact (StepM_trans _ _ _ _ _ _ _ (trainM_ok _ _ _ Run) Last)|].
- split;[exact M|]. split;[exact A|]. split;[lia|].
- intro T. rewrite trailRuns_den,markers,D. reflexivity.
-Qed.
-
-Theorem without_turn head d r u h S0 f f1 mg fr q s gr rm :
- let P:=dP d in
- 128<=P -> 2<=h -> pricesFit d r u h ->
- readG (frontX head mg P) head gr rm P mg f S0 ->
- readG (at0 head mg P F1) head gr rm P mg f1 S0 ->
- rOK mg -> 64<=q -> Z.to_nat (mg-536870912)+(Pnx P+37)<=q+h ->
- q+h+rm<=limit P -> at0 head mg P fr q s ->
- exists o l e y,StepM s o l e /\ at0 head (mg+1) (Pnx P) (edgeF f f1 fr) y e /\
- q<=y<=q+h+gr /\ forall T,den (afterPasses d r u h u (S0 T)) 0inf=o (den T 0inf).
-Proof.
- intros P L H2 (Len & Tags) E F R Lo64 Lo Hi H.
- pose proof (gapAdj_le fr h) as Adj.
- destruct (prefix head mg P _ h S0 f f1 fr q s gr rm L ltac:(lia) Len Tags E F R Lo64
-   ltac:(lia) Hi H) as (o & l & e & y & Run & M & A & B & D).
- exists o,l,e,y. split;[exact Run|]. split;[exact M|]. split;[lia|].
- unfold afterPasses. rewrite Nat.sub_diag. exact D.
-Qed.
-End lin3ze2_plain.
+End Turn.
+End lin3xy0_turn.
 
 Module lin3xy0_link.
-(* A row stores its slot at the cut x or at x+1, then runs one turn
+(* A row stores its slot at the cut u or at u+1, then runs one turn
    per date until its deadline. The same description covers both heads. *)
-Import lin3r_rules lin3b2_rle lin3e20_zone lin3e41_tow lin3e659_bound lin3e716_iter lin3e766_roll lin3e725_tag lin3f10_guard lin3f80_f55_rows lin3xu3_core.
+Import lin3b2_rle lin3e20_zone lin3e41_tow lin3e659_bound lin3e716_iter lin3e766_roll lin3e725_tag lin3f80_f55_rows lin3ya4_miss1.
 Local Notation limit := lin3e714_train.limit.
-Local Notation FV := lin3f27_link.FV.
-Local Notation F1 := lin3f27_link.F1.
-Local Notation rowGrow := lin3f27_link.rowGrow.
 Local Opaque wideMarker.
-Definition deadline m (b:bool) := if b then S m else m.
-Definition next (short:bool) (f f1:lin3f27_link.front) (b:bool) fr :=
- if short then if b then f else lin3ze2_plain.edgeF f f1 fr else f.
-
-Definition readAt P c (b:bool) advance bound fr fo B : Prop :=
- forall mg q s,(1<=mg)%Z -> 64<=q ->
- Z.to_nat (mg-536870912)+(Pnx P+37)<=q+advance*(P+3) ->
- q+bound+4<=limit P -> at0 (head c) mg P fr q s ->
+(* Only a slot at the deadline itself is reached from the side of F1. *)
+Definition next (short:bool) (F:lin3f27_link.front->lin3f27_link.front) fr := F (if short then lin3f27_link.settled fr else lin3f27_link.FE).
+(* A register crosses a row with the rear B. The lower bounds on its width
+   count P+3 cells for every turn of a row, and a slot repays the turn that
+   made it. *)
+Definition crossRow P c advance bound fr fo B : Prop :=
+ forall w s,Pnx P+P/8+1<=w+advance*(P+3) ->
+ w+bound+4<=limit P -> lin3f27_link.standsAt (head c) P fr w s ->
  exists o l e y,lin3f79_base.StepOKL s o l e /\
-   at0 (head c) (mg+1) (Pnx P) fo y e /\
-   q+(if b then P+2 else 0)<=y<=q+bound /\
+   lin3f27_link.standsAt (head c) (Pnx P) fo y e /\
+   w<=y<=w+bound /\
    forall T,den (B T) 0inf=o (den T 0inf).
 
 Definition atDate d r u a slot t (T:list lin3b2_rle.run) := afterPasses d r a (u/2) t (slot T).
@@ -145,309 +127,169 @@ Definition stepAt d r u a S0 t := forall T,
  lin3e672_lean.walks (dP d) (lin3e570_row.rowIn d r t) [] (atDate d r u a S0 t T) []
    (atDate d r u a S0 (S t) T).
 
-(* A marker in the reader's range is already large enough for a turn. *)
-Lemma intact_of_tags d r a h : 128<=dP d -> pricesFit d r a h -> lin3e664_solid.intact d r a h.
-Proof.
- intros Big [_ Fit]. unfold lin3e594_prefix.passGaps,lin3e11_inv.gapsOf in Fit.
- rewrite Forall_map in Fit. eapply Forall_impl;[|exact Fit].
- intros x [[L _] _]. pose proof (lin3x11_debris.p4_mono 7 (dP d) ltac:(lia)) as Bound.
- change (16384<=lin3e93_sweep.p4 (dP d))%Z in Bound. lia.
-Qed.
-
 Section Read.
-Variables (d:ldat) (r:Z) (x m:nat).
-Local Notation h := (x/2).
+Variables (d:ldat) (r:Z) (u m:nat).
+Local Notation h := (u/2).
 Local Notation P := (dP d).
-Definition height (c b:bool) :=
- let g:=rowGrow d r x (deadline m b) in if andb b (negb c) then S g else g.
-Definition rowRead a c b S0 f f1 fr :=
- readAt P c b (deadline m b-S x) (height c b) fr (next (a=?m) f f1 b fr)
-   (atDate d r x a S0 (deadline m b)).
-Definition rowLaw a b S0 f f1 :=
- (forall t,a<=t<deadline m b -> stepAt d r x a S0 t) /\
- forall c fr,(b=true -> fr<>FV) -> rowRead a c b S0 f f1 fr.
+(* The growth that a slot at the date a allows: one turn more for a date more. *)
+Definition slotRise a := (a-u)*(P+3)+3*P+10.
+(* The whole row grows by no more than a slot at the deadline would allow
+   and the h markers of the slot. *)
+Definition rowRise := h+slotRise m.
+Definition rowRead a c S0 F fr :=
+ crossRow P c (m-S u) rowRise fr (next (a=?m) F fr) (atDate d r u a S0 m).
 
-(* Only the extra turn can end without a surviving marker. The
-   price condition is independent of the head and the front. *)
-Definition lastOK (b:bool) :=
- if b then lin3f27_link.feeBound d r m else 0<wideMarker d r (m-1).
 (* Neither the deadline nor the head occurs in this invariant. *)
 Definition turns a := plainRow d r /\ lin3e318_three.rapid d /\
- lin3e695_drop.linedUp d /\ lin3f56_lean.clearOK d r a /\ (50<=dlam d)%Z /\
+ lin3e316_wide.wide d /\ lin3f56_lean.clearOK d r a /\
  forall t,canKeep d r (a+t) (savedCount d r a h t).
 Lemma latest a M : a<M -> savedCount d r a h (M-a)=wideMarker d r (M-1).
 Proof.
  intro L. replace (M-a) with (S (M-a-1)) by lia. cbn [savedCount]. f_equal. lia.
 Qed.
-Lemma scan c b a fr mg q s : let M:=deadline m b in
- 9<=x -> x<=a -> a<=m -> a<M -> pricesFit d r a h -> turns a -> lastOK b -> (b=true -> fr<>FV) ->
- rOK mg -> 64<=q -> q+(M-a)*(P+3)+h+2<=limit P -> at0 (head c) mg P fr q s ->
- exists o l e y,lin3f79_base.StepOKL s o l e /\ frontX (head c) mg P y e /\
-   q+(M-a)*(P+3)+h<=y+1 /\ y<=q+(M-a)*(P+3)+h+extra c fr /\
-   forall B,den (afterPasses d r a h M B) 0inf=o (den B 0inf).
-Proof.
- intros M X Xa Am L Fit (Pl & Rp & Li & Cl & Rate & Keep) Last Nf R0 Q Hi H.
- assert (Final:lin3f27_link.feeBound d r (M-1)).
- { destruct b.
-   - change (lin3f27_link.feeBound d r (S m-1)). replace (S m-1) with m by lia. exact Last.
-   - exact (lin3xf5_scan.visible_fee d r (m-1) Rp Last). }
- destruct (lin3xf5_scan.through d r a h M Pl Rp Rate Li Cl ltac:(lia) L Keep Fit Final) as (Ok & G & Tg).
- refine (pass_front c mg d r a h M fr q s R0 Ok L G Tg _ Q Hi H).
- destruct b;[right;exact (Nf eq_refl)|left;rewrite latest by lia;exact Last].
-Qed.
 
-(* Moving the slot forward one date buys exactly one turn of work. *)
-Definition credit a := (a-x)*(P+3)+3*P+10.
-Theorem read_slot a b S0 f f1 gr rm :
- 9<=x -> 128<=P -> x<=a<=S x -> a<=m -> pricesFit d r a h ->
- (a<deadline m b -> turns a) -> (a<deadline m b -> lastOK b) ->
- gr<=credit a -> rm<=credit a+2 ->
- (forall c mg,rOK mg -> rOK (mg+1) ->
-   readG (frontX (head c) mg P) (head c) gr rm P mg f S0 /\
-   readG (at0 (head c) mg P F1) (head c) gr rm P mg f1 S0) ->
- rowLaw a b S0 f f1.
+(* What a row keeps when its slot S0 is in place at the date a: its saved
+   markers, all later turns and the reading of the slot by either head.
+   The slot repays the turn spent on it. Deadline, stop and reader are chosen later. *)
+Definition slotLaw a S0 F := u<=a<=S u /\ pricesFit d r a h /\ turns a /\
+ bothRead ((a-u)*(P+3)) (slotRise a) (slotRise a+2) P S0 F.
+Lemma head_digit c : head c<=1. Proof. destruct c;repeat constructor. Qed.
+(* The price at the marker 0 grows from turn to turn, so the last turn bounds
+   every fee. *)
+Lemma fees v n : plainRow d r -> lin3e318_three.rapid d -> lin3f27_link.feeBound d r (v+n) -> lin3f27_link.feeBound d r v.
 Proof.
- intros X Big Aa Am Fit Path Final Gr Rm Rd. split.
- { intros t J T. destruct (Path ltac:(lia)) as (Pl & Rp & Li & _ & _ & Keep).
-   exact (lin3e771_walk.next_pass d r a h t (S0 T) (proj1 Pl) Rp Li (proj1 J)
-     (fun _=>intact_of_tags _ _ _ _ Big Fit) Keep). }
- intros c fr Nf mg q s R Q Lo Hi H.
- set (M:=deadline m b) in *.
- assert (R0:rOK mg) by (unfold rOK;lia).
- destruct (Rd c mg R0 ltac:(unfold rOK;lia)) as (Eread & Fread).
- assert (H2:2<=h) by (apply Nat.div_le_lower_bound;lia).
- assert (AM:a<=M) by (unfold M,deadline;destruct b;lia).
- pose proof (Nat.mul_le_mono_r (M-S x) (M-a) (P+3) ltac:(lia)) as Turns.
- assert (Growth:rowGrow d r x M=savedCount d r x h (M-x)+(M-a)*(P+3)+h+credit a).
- { assert (Cost:(M-x)*(P+3)=(M-a)*(P+3)+(a-x)*(P+3))
-     by (rewrite <-Nat.mul_add_distr_r;f_equal;lia).
-   unfold rowGrow,credit. rewrite Cost. lia. }
- assert (Height:rowGrow d r x M<=height c b)
-   by (unfold height;fold M;destruct (andb b (negb c));lia).
- destruct (Nat.eq_dec a M) as [Eq|Lt].
- - assert (E:b=false) by (unfold M,deadline in Eq;destruct b;[lia|reflexivity]).
-   subst b. change (a=m) in Eq.
-   replace (M-a) with 0 in Turns,Growth by (unfold M,deadline;lia).
-   rewrite Nat.mul_0_l in Turns,Growth.
-   destruct (lin3ze2_plain.without_turn (head c) d r a h S0 f f1 mg fr q s gr rm
-     Big H2 Fit Eread Fread R0 Q ltac:(lia) ltac:(lia) H)
-     as (o & l & e & y & Run & At & Y & Out).
+ intros Pl Rp. induction n as [|n IH];intro F;[rewrite Nat.add_0_r in F;exact F|]. apply IH.
+ pose proof (lin3f56_lean.old_value d r (v+S n) 0 (proj1 Pl) Rp ltac:(lia)) as O.
+ replace (v+S n-1) with (v+n) in O by lia. unfold lin3f27_link.feeBound in *. lia.
+Qed.
+(* The turns from the date a on, read from the last one back. *)
+Lemma rewind a x t : turns a -> pricesFit d r a h -> 3<=a -> 128<=P -> x<=1 -> (forall n,n<t -> lin3f27_link.feeBound d r (a+n)) ->
+ forall fr w s,w+t*(P+3)+h+5<=limit P+savedCount d r a h t -> lin3f27_link.standsAt x P fr w s ->
+ exists o l e y g,lin3f79_base.StepOKL s o l e /\ lin3f27_link.settled g=(if t=?0 then lin3f27_link.settled fr else lin3f27_link.FE) /\
+  lin3f27_link.standsAt x P g y e /\ y+savedCount d r a h t=w+t*(P+3)+h /\ forall T,den (rearAfter d r a h t T) 0inf=o (den T 0inf).
+Proof.
+ intros (Pl & Rp & Li & Cl & Keep) Fit A Big X.
+ assert (Small:forall n,savedCount d r a h n<=h).
+ { induction n as [|n IH];[exact (le_n _)|]. destruct (Keep n) as (_ & [L|[L _]] & _);cbn [savedCount];lia. }
+ induction t as [|t IH];intros Fee fr w s Lim H.
+ { do 2 eexists. exists s,w,fr. split;[exact (lin3f79_base.StepOKL_id s)|]. split;[reflexivity|]. split;[exact H|].
+   split;[cbn [Nat.mul savedCount];lia|reflexivity]. }
+ pose proof (Small t) as Z. change (savedCount d r a h (S t)) with (wideMarker d r (a+t)) in *.
+ assert (Tags:pricesFit d r (a+t) (savedCount d r a h t)).
+ { destruct t as [|t];cbn [savedCount];[rewrite Nat.add_0_r;exact Fit|]. rewrite Nat.add_succ_r. exact (emitted_tags d r (a+t) Pl). }
+ pose proof (Keep t) as Now. assert (Le:wideMarker d r (a+t)<=savedCount d r a h t) by (destruct Now as (_ & [L|[L _]] & _);lia).
+ destruct (lin3xy0_turn.turn_read d r Pl Rp Li x X Big fr (a+t) (savedCount d r a h t) w s ltac:(lia)
+   (fun v y V=>Cl v y ltac:(lia)) (Fee t (le_n _)) Now Tags ltac:(lia) H) as (o1 & l1 & e1 & g1 & Run1 & S1 & M1 & D1).
+ destruct (IH (fun n N=>Fee n (Nat.lt_lt_succ_r _ _ N)) g1 (w+(P+3)+(savedCount d r a h t-wideMarker d r (a+t))) e1 ltac:(lia) M1) as (o2 & l2 & e & y & g & Run2 & S2 & M2 & Y & D2).
+ do 2 eexists. exists e,y,g. split;[exact (lin3f79_base.StepOKL_trans _ _ _ _ _ _ _ Run1 Run2)|].
+ split;[rewrite S2,S1;destruct t;reflexivity|]. split;[exact M2|]. split;[lia|].
+ intro T. cbn [rearAfter]. rewrite D1,D2. reflexivity.
+Qed.
+(* A register that enters a row crosses its saved markers of the date M,
+   all later turns and the slot. It comes from the row below, or from the free row. *)
+Theorem read_row a S0 F M c fr w s :
+ slotLaw a S0 F -> 9<=u -> a<M -> 128<=P -> lin3f27_link.feeBound d r (M-1) ->
+ Pnx P+P/8+1<=w+(M-S u)*(P+3) ->
+ w+(M-u)*(P+3)+h+3*P+14<=limit P -> lin3f27_link.standsAt (head c) P fr w s ->
+ exists o l e y,lin3f79_base.StepOKL s o l e /\ lin3f27_link.standsAt (head c) (Pnx P) (F lin3f27_link.FE) y e /\
+  w+(M-u)*(P+3)+h<=y<=w+(M-u)*(P+3)+h+3*P+10 /\
+  forall T,den (atDate d r u a S0 M T) 0inf=o (den T 0inf).
+Proof.
+ intros (Aa & Fit & Law & Rd) X L Big Fee Lo Hi At. pose proof Law as (Pl & Rp & _).
+ destruct (emitted_tags d r (M-1) Pl) as (Len & Tags). replace (S (M-1)) with M in Len,Tags by lia.
+ pose proof (lin3v06_grow.wide_le d r (M-1)) as Half. pose proof (Nat.Div0.mul_div_le (M-1) 2) as H2.
+ pose proof (Nat.div_mod_eq u 2) as H3. pose proof (Nat.mod_upper_bound u 2 ltac:(lia)) as H4.
+ pose proof (Nat.mul_le_mono_l 1 (P+3) (M-u) ltac:(lia)) as H5.
+ pose proof (latest a M L) as E. set (t:=wideMarker d r (M-1)) in *.
+ assert (Cost:(M-u)*(P+3)=(M-a)*(P+3)+(a-u)*(P+3)) by (rewrite <-Nat.mul_add_distr_r;f_equal;clear - Aa L;lia).
+ pose proof (Nat.mul_le_mono_r (M-S u) (M-a) (P+3) ltac:(clear - Aa;lia)) as Low.
+ destruct (enter_markers fr (head c) P (lin3e594_prefix.passGaps d r M t) w s (head_digit c) Big (lin3f16_older.tagged_ranged _ _ Tags)
+   ltac:(rewrite Len;clear - Hi H2 H3 H4 H5 Half L Aa;lia) At) as (o0 & l0 & e0 & g0 & Run & _ & In & D0). rewrite Len in In.
+ destruct (rewind a (head c) (M-a) Law Fit ltac:(clear - X Aa;lia) Big (head_digit c)
+   (fun n N=>fees (a+n) (M-1-(a+n)) Pl Rp ltac:(replace (a+n+(M-1-(a+n))) with (M-1) by lia;exact Fee)) g0 (w+t) e0
+   ltac:(rewrite E;pose proof (Nat.le_0_l ((a-u)*(P+3)));clear - Cost Hi H;lia) In) as (o1 & l1 & e1 & y1 & g1 & Run1 & Same & End & Y & D1).
+ rewrite E in Y. rewrite (proj2 (Nat.eqb_neq (M-a) 0) ltac:(clear - L;lia)) in Same.
+ pose proof (Rd g1 (head c) (head_digit c)) as Er. unfold slotRise in Er. rewrite Same in Er.
+ destruct (Er y1 e1 ltac:(clear - Y Lo Low H2 H3 H4 Aa Half;lia) ltac:(clear - Y Hi Cost;lia) End) as (o2 & l2 & e2 & y & Run2 & At2 & Y2 & D2).
+ do 2 eexists. exists e2,y.
+ split;[exact (lin3f79_base.StepOKL_trans _ _ _ _ _ _ _ Run (lin3f79_base.StepOKL_trans _ _ _ _ _ _ _ Run1 Run2))|].
+ split;[exact At2|]. split;[clear - Y Y2 Cost;lia|].
+ intro T. unfold atDate,afterPasses. rewrite E,D0,D1,D2. reflexivity.
+Qed.
+Lemma slot_turns a S0 F t : slotLaw a S0 F -> a<=t -> stepAt d r u a S0 t.
+Proof.
+ intros (_ & _ & (Pl & Rp & Li & _ & Keep) & _) J T. specialize (Keep (t-a)). replace (a+(t-a)) with t in Keep by lia.
+ pose proof (lin3xy0_turn.turn_walk d r Pl Rp Li t _ (rearAfter d r a h (t-a) (S0 T)) Keep) as Go.
+ unfold atDate,afterPasses. replace (S t-a) with (S (t-a)) by lia. cbn [savedCount rearAfter]. replace (a+(t-a)) with t by lia. exact Go.
+Qed.
+Theorem read_slot a S0 F :
+ 9<=u -> 128<=P -> a<=m -> slotLaw a S0 F -> lin3f27_link.feeBound d r (m-1) ->
+ forall c fr,rowRead a c S0 F fr.
+Proof.
+ intros X Big Am Law Last. pose proof (proj1 Law) as Aa. intros c fr w s Lo Hi H.
+ unfold rowRise in *. pose proof (Nat.le_0_l ((m-a)*(P+3))). pose proof (Nat.le_0_l ((a-u)*(P+3))).
+ assert (Cost:(m-u)*(P+3)=(m-a)*(P+3)+(a-u)*(P+3)) by (rewrite <-Nat.mul_add_distr_r;f_equal;lia).
+ destruct (Nat.eq_dec a m) as [Eq|Lt].
+ - rewrite <-Eq in *. destruct Law as (_ & Fit & _ & Rd).
+   apply (both_markers _ _ (slotRise a+2) _ _ _ _ Big (lin3f16_older.tagged_ranged _ _ (proj2 Fit)) ltac:(lia)) in Rd. rewrite (proj1 Fit) in Rd.
+   destruct (Rd fr _ (head_digit c) w s ltac:(replace (a-S u) with 0 in Lo by lia;lia) ltac:(lia) H) as (o & l & e & y & Run & At & Y & Out).
    exists o,l,e,y. split;[exact Run|]. split.
-   + unfold next. rewrite (proj2 (Nat.eqb_eq _ _) Eq). exact At.
-   + split;[lia|]. intro T. unfold M,deadline. rewrite <-Eq. exact (Out T).
- - assert (L:a<M) by lia. pose proof (Path L) as Ok. pose proof (Final L) as Last.
-   destruct (scan c b a fr mg q s X (proj1 Aa) Am L Fit Ok Last Nf R0 Q ltac:(unfold credit in *;lia) H)
-     as (o1 & l1 & e1 & w & Run1 & Arr & W1 & W2 & D1).
-   assert (Space:q+(M-a)*(P+3)+h+extra c fr+credit a<=q+height c b).
-   { assert (Pos:b=false -> 0<savedCount d r x h (M-x)).
-     { intro E. rewrite latest by lia. subst b. exact Last. }
-     assert (Adj:extra c fr<=1) by (destruct c,fr;cbn [extra];lia).
-     unfold height. fold M. rewrite Growth. destruct b.
-     - destruct c;[replace (extra true fr) with 0 by (destruct fr;reflexivity)|];cbn [andb negb];lia.
-     - specialize (Pos eq_refl). cbn [andb]. lia. }
-   destruct (Eread w e1 ltac:(lia) ltac:(lia) Arr)
-     as (o2 & l2 & e & y & Run2 & At & Y1 & Y2 & D2).
-   do 2 eexists. exists e,y. split;[exact (lin3f79_base.StepOKL_trans _ _ _ _ _ _ _ Run1 Run2)|].
-   split.
-   + assert (Next:next (a=?m) f f1 b fr=f).
-     { unfold next. destruct b;[destruct (a=?m);reflexivity|]. change (a<m) in L.
-       rewrite (proj2 (Nat.eqb_neq a m) ltac:(lia)). reflexivity. }
-     rewrite Next. exact At.
-   + pose proof (Nat.mul_le_mono_r 1 (M-a) (P+3) ltac:(lia)).
-     split;[destruct b;lia|]. intro T. unfold atDate. rewrite D1,D2. reflexivity.
+   + unfold next. rewrite Nat.eqb_refl. exact At.
+   + split;[lia|]. intro T. unfold atDate,afterPasses. rewrite Nat.sub_diag. exact (Out T).
+ - unfold slotRise in *.
+   destruct (read_row a S0 F m c fr w s Law X ltac:(lia) Big Last Lo ltac:(lia) H) as (o & l & e & y & Run & At & Y & D).
+   exists o,l,e,y. split;[exact Run|]. split.
+   + unfold next. rewrite (proj2 (Nat.eqb_neq a m) Lt). exact At.
+   + split;[lia|exact D].
 Qed.
-
 End Read.
 End lin3xy0_link.
 
 Module lin3xt0_krow.
 (* The original slot. A paid turn supplies both the forward pass
    and the saved-marker invariant used by the reader. *)
-Import List lin3e41_tow lin3e570_row lin3e565_seed lin3e565_tail lin3e729_caller lin3e729_slots lin3f27_link lin3v23_rowt lin3ze2_plain.
+Import lin3e41_tow lin3e570_row lin3e729_caller lin3e729_slots lin3ya4_miss1.
 Local Opaque rowPrice returnFields lin3e227_upper.tollL.
-Theorem read_returned d r u m b :
- let P:=dP d in let v:=returnFields d r u in
- lin3f59_rows.basicRow d r u -> 9<=u -> u<=m ->
- (u<lin3xy0_link.deadline m b ->
-   lin3e729_row.readyRow d r u /\ lin3f56_lean.clearOK d r u /\
-   (lin3e227_upper.tollL P<=rowPrice d r u)%Z) ->
- (u<lin3xy0_link.deadline m b -> lin3xy0_link.lastOK d r m b) ->
- lin3xy0_link.rowLaw d r u m u b (slotRuns P v) (botFront FE v) (botFront4 F1 v).
+Theorem returned_law d r u : let P:=dP d in let v:=returnFields d r u in
+ lin3e725_tag.plainRow d r -> 128<=P -> (rowPrice d r (u-1)<=lin3e9_unit.AP P)%Z -> slotSeen P v -> 1<=u ->
+ lin3e729_row.readyRow d r u -> lin3f56_lean.clearOK d r u -> (lin3e227_upper.tollL P<=rowPrice d r u)%Z ->
+ lin3xy0_link.slotLaw d r u u (slotRuns P v) (fun fr=>afterSlot fr v).
 Proof.
- intros P v (R & Pl & Fund) U L Path Last.
- assert (Big:128<=P) by (unfold P;pose proof (proj1 (proj1 R));lia).
- pose proof (proj1 (proj2 Pl)) as D4.
- pose proof (lin3e735_read.marker_room d R (lin3e288_class.max_width _ (proj1 (proj1 Pl)))) as Room.
- pose proof (lin3e735_train.original_prices d r u Pl ltac:(lia) Room (Fund (u-1) ltac:(lia))) as Fit.
- refine (lin3xy0_link.read_slot d r u m u b _ _ _ (3*P+9) (3*P+12) U Big ltac:(lia) L Fit _ Last _ _ _).
- - intro Need. destruct (Path Need) as (Rd & Cl & Tl).
-   pose proof Rd as (Rate & Rp & Li & _).
-   refine (conj Pl (conj Rp (conj Li (conj Cl _)))).
-   exact (conj Rate (lin3e771_retry.paid_keep d r u (proj1 Pl) Rd Tl)).
- - unfold lin3xy0_link.credit. rewrite Nat.sub_diag,Nat.mul_0_l. fold P. lia.
- - unfold lin3xy0_link.credit. rewrite Nat.sub_diag,Nat.mul_0_l. fold P. lia.
- - intros c mg R0 R1.
-   assert (Sl:readable P v).
-   { pose proof (third_tail u U). set (j:=thirdLength u) in *.
-     destruct (lin3w12_rowg.slot_any d r j (u-thirdDate j) u R D4
-       (proj1 (proj2 (proj1 (proj1 Pl)))) ltac:(lia) ltac:(lia)
-       (fun a=>lin3i12_fee.basic_early d r u a Pl Fund)) as (Ok & Out).
-     split;[exact Ok|]. fold v in Out.
-     destruct v as [[[n G] [y|]] [g|]];try reflexivity. now inversion Out. }
-   assert (D:lin3f80_f55_rows.head c<=1) by (destruct c;cbn [lin3f80_f55_rows.head];lia).
-   exact (conj (read_E _ mg P _ D R0 R1 Big Sl) (read_F1 _ mg P _ D R0 R1 Big Sl)).
+ intros P v Pl Big Cap Seen U Rd Cl Tl.
+ pose proof (lin3e735_train.original_prices d r u Pl U Cap) as Fit. pose proof Rd as (_ & Rp & Li & _).
+ split;[lia|]. split;[exact Fit|]. split.
+ { exact (conj Pl (conj Rp (conj Li (conj Cl (lin3e771_retry.paid_keep d r u (proj1 Pl) Rd Tl))))). }
+ unfold lin3xy0_link.slotRise. rewrite Nat.sub_diag,Nat.mul_0_l.
+ refine (both_more _ _ _ _ _ _ _ _ _ (slot_both P v Big Seen) _ _ _);[|lia|lia].
+ destruct v as [[G [a|]] [b|]];cbn [slotLow];lia.
 Qed.
 End lin3xt0_krow.
 
 Module lin3xv4_state.
 (* A single composition law for ordinary rows and the line. *)
-Import lin3e20_zone lin3f27_fold lin3xu0_state lin3xv4_link.
+Import lin3e20_zone lin3f27_fold lin3xv4_link.
 (* Compose the reader of the first row with the remaining stack.
    The upper bound adds. The lower bound of the first row survives. *)
-Lemma stack_cons P c b b1 n g h advance f mid out B C :
- 128<=P -> lin3xy0_link.readAt P c b advance g f mid B ->
- stackRead (Pnx P) c b1 n h mid out C ->
- stackRead P c b (S n) (g+h) f out (fun T=>B (C T)).
+Lemma stack_cons P c n g h advance f mid out B C :
+ 128<=P -> lin3xy0_link.crossRow P c advance g f mid B ->
+ stackRead (Pnx P) c n h mid out C ->
+ stackRead P c (S n) (g+h) f out (fun T=>B (C T)).
 Proof.
- intros Big Row Tail mg q s M Lo Hi At. cbn [liftP] in Lo|-*.
- replace (mg+Z.of_nat (S n))%Z with (mg+1+Z.of_nat n)%Z in Lo|-* by lia.
+ intros Big Row Tail w s Lo Hi At. cbn [liftP] in Lo|-*.
  pose proof (lin3i49_form.lift_le n (Pnx P)) as LL.
- pose proof (lin3i49_form.limit_mono P (Pnx P) ltac:(unfold Pnx;lia)) as LM.
- destruct (Row mg q s M ltac:(unfold Pnx in LL,Lo;lia)
-   ltac:(apply Nat.le_trans with q;[lia|apply Nat.le_add_r]) ltac:(lia) At)
+ pose proof (Nat.Div0.div_le_mono P (liftP n (Pnx P)) 8 ltac:(unfold Pnx in LL|-*;lia)) as Le.
+ pose proof (lin3f27_link.limit_mono P (Pnx P) ltac:(unfold Pnx;lia)) as LM.
+ destruct (Row w s ltac:(apply Nat.le_trans with w;[lia|apply Nat.le_add_r]) ltac:(lia) At)
    as (o & l & e & y & R & E & W & D).
- destruct (Tail (mg+1)%Z y e ltac:(lia) ltac:(lia) ltac:(lia) E)
+ destruct (Tail y e ltac:(lia) ltac:(lia) E)
    as (o' & l' & e' & y' & R' & E' & W' & D').
  do 3 eexists. exists y'. split;[exact (lin3f79_base.StepOKL_trans _ _ _ _ _ _ _ R R')|].
  split;[exact E'|]. split;[clear - W W';lia|]. intro T. rewrite D,D'. reflexivity.
 Qed.
-Lemma stack_empty P c b f : stackRead P c b 0 0 f f (fun T=>T).
+Lemma stack_empty P c f : stackRead P c 0 0 f f (fun T=>T).
 Proof.
- intros mg q s _ _ _ At. do 2 eexists. exists s,q.
- split;[exact (lin3f79_base.vtrainC_okL [] s s eq_refl)|].
- rewrite Z.add_0_r. split;[exact At|]. split;[lia|reflexivity].
+ intros w s _ _ At. do 2 eexists. exists s,w.
+ split;[exact (lin3f79_train.train_nil s)|].
+ split;[exact At|]. split;[lia|reflexivity].
 Qed.
 End lin3xv4_state.
-
-Module lin3xf4_slot.
-(* The slot of a row left unpaid at an even date, for any row d r and any first date S (thirdDate j). *)
-(* the slot itself; from the date alone (spent_even) *)
-Import List lin3e669_align lin3e722_cap lin3e723_intro lin3e565_tail lin3e566_core lin3e565_seed lin3e570_row lin3e41_tow lin3m2_ahalf lin3r13_psi lin3e9_unit
- lin3e20_zone lin3e38_lvl lin3e93_sweep lin3e725_tag lin3e570_block lin3e722_price lin3e566_stream lin3e288_reserve lin3e570_slots lin3e42_fast lin3e27_merge
- lin3e724_tok lin3e565_pass lin3e34_tr lin3f27_link lin3e767_fund.
-Local Opaque p4.
-Theorem spent_paid d r j : let P:=dP d in let x:=S (thirdDate j) in
- lin3e725_tag.plainRow d r -> RegA P -> (2<=dlam d)%Z -> (forall i,1<=i<x -> lin3e722_price.earlyPrice P (rowPrice d r i)) ->
- (0<=rowPrice d r x<=11*4^Z.of_nat P)%Z ->
- lin3i42_link.botOKG P (FE,3) (lin3f34_rows.paidFields P (rowPrice d r x) (slotFee d r x)).
-Proof.
- intros P x Pl R L2 Pay Yb.
- pose proof (proj1 (proj2 Pl)) as D. fold P in D.
- assert (Tj:thirdLength x=j).
- { unfold x,thirdLength,thirdDate. pose proof (Nat.div_mod (S (9+4*j)-9) 4 ltac:(lia)). pose proof (Nat.mod_upper_bound (S (9+4*j)-9) 4 ltac:(lia)). lia. }
- assert (Y:x=S (thirdDate j)) by reflexivity.
- assert (Ym:(rowPrice d r x mod 4=3)%Z).
- { exact (lin3e725_tag.plain_digit d r x (x/2) Pl ltac:(pose proof (Nat.Div0.mul_div_le x 2);lia)). }
- assert (H4:thirdDate j=localDate j+4) by (unfold thirdDate,localDate;lia).
- pose proof (returned_band P _ _ _ R D (Pay (S (localDate j)) ltac:(lia)) (Pay (S (S (localDate j))) ltac:(lia)) (Pay (localDate j+3) ltac:(lia))) as B.
- unfold lin3f34_rows.paidFields,lin3e767_walk.spentSlot,slotFee. cbv zeta. rewrite Tj. fold P.
- rewrite <-save_form. refine (lin3xv5_poly.word_slot P _ _ _ _ R D
-   (Pay (thirdDate j) ltac:(unfold x,thirdDate;lia)) Yb Ym _).
- rewrite <-(kept_gap d r j L2). unfold keptAt,feeAt,returnGap. fold P.
- change 2%N with (Z.to_N 2). rewrite <-Z2N.inj_sub by lia.
- eexists. split;[exact B|reflexivity].
-Qed.
-Theorem spent_even d r x : lin3e725_tag.plainRow d r -> RegA (dP d) -> (2<=dlam d)%Z -> (forall i,1<=i<x -> lin3e722_price.earlyPrice (dP d)
-   (rowPrice d r i)) ->
- 12<=x -> x mod 4=2 -> (rowPrice d r x<lin3e227_upper.tollL (dP d))%Z ->
- lin3i42_link.botOKG (dP d) (FE,3) (lin3f34_rows.paidFields (dP d) (rowPrice d r x) (slotFee d r x)).
-Proof.
- intros Pl R L2 Pay X12 M4 Tl. pose proof (spent_paid d r (thirdLength x)) as C.
- assert (Y:x=S (thirdDate (thirdLength x))).
- { unfold thirdLength,thirdDate. pose proof (Nat.div_mod x 4 ltac:(clear;lia)). pose proof (Nat.div_mod (x-9) 4 ltac:(clear;lia)).
-   pose proof (Nat.mod_upper_bound (x-9) 4 ltac:(clear;lia)). lia. }
- cbv zeta in C. rewrite <-Y in C. apply (C Pl R L2 Pay). pose proof (lin3x04_spent.toll_eleven (dP d) R) as Te. split;[|clear - Te Tl;lia].
- exact (lin3e729_row.price_nonneg d r x (proj1 Pl)).
-Qed.
-End lin3xf4_slot.
-
-Module lin3xv4_prod.
-Import List lin3e659_bound lin3e257_measured lin3e41_tow lin3e221_loop lin3r_rules lin3b2_rle lin3e20_zone lin3e699_guard lin3e671_law lin3e223_place
- lin3e35_kap lin3e504_hist lin3e716_iter lin3xt2_prod.
-Local Notation savedCount := lin3e716_iter.savedCount.
-Local Notation siteR := lin3xs4_stop.siteR.
-Local Opaque wideMarker rootDate rearAfter upperP lastTurn.
-Section Product.
-Variable n0:nat.
-(* The same two or more rows for every contact, including depth zero. *)
-Local Notation n := (S n0).
-Local Notation k := (level n).
-Local Notation q := (lastTurn k).
-Local Notation d := (lowD k 3).
-Local Notation r := (lin3e504_hist.due k 0).
-Local Notation P := (upperP k).
-Definition rowsAt i (f:lin3f27_link.front) (B:list run->list run) : Prop :=
- let T0:=dP (profile k i) in exists gr fl b,gr<=9*T0 /\
- lin3xv4_link.stackRead (Pnx P) true b (2+i) gr f fl B.
-Theorem to_contact i j R B :
- let T0:=dP (profile k i) in k=i+6 -> lin3xs4_stop.stopAt n i j -> WalkG n0 R -> rowsAt i (gF R) B ->
- forall (c:Q*tape) X,siteR n (rearG n0 R (B X)) c ->
- exists M fl q' e,c -[tm]->+ e /\ 2*T0+1<=q'<=16*T0 /\ lin3v14_face.capF n i M /\
- lin3i44_tape.atGM M (S n) (12+Z.of_nat i) T0 (fl,3) q' X e.
-Proof.
- intros T0 K (J & Last & M & fr & qe & Nf & Cap & (S1 & _ & Lo0 & Hi0) & Pass) (U0 & Wk) (gr & fl & b & Gz & Lk) c X Site.
- assert (Ge:6<=k) by lia.
- assert (Uq:gU R<q) by (pose proof (proj1 (lin3f18_sweep.root_before k Ge));lia).
- destruct (Pass (gU R) (gH R) (gB R (B X)) c ltac:(lia) Site) as (mid & Run1 & At).
- pose proof (Wk j J Last) as Wk0.
- set (g:=lin3xt2_prod.walkB n0 R) in *.
- fold T0 in S1,Lo0,Hi0.
- pose proof (lin3v05_step.limit_top k i K) as Lu. fold T0 in Lu. change (Pnx (PK k)) with P in Lu.
- pose proof (lin3i48_shape.lift_contact k i) as Sc.
- pose proof (lin3i49_form.lift_le (2+i) (Pnx P)) as Rf. rewrite Sc in Rf. fold T0 in Rf.
- assert (Bh:qe+g<=5*T0).
- { unfold g,lin3xt2_prod.walkB. clear - Hi0 U0. lia. }
- assert (Bl:2*T0+2<=qe+(S (j-gU R))*(P+3)).
- { pose proof (Nat.mul_le_mono_r (q-rootDate k) (S (j-gU R)) (P+3) ltac:(clear - J U0;lia)) as H. clear - H Lo0. lia. }
- pose proof (lin3i49_form.limit_mono P (Pnx P) ltac:(unfold Pnx;clear;lia)) as LM.
- destruct (lin3xv4_link.sweep qe ((S (j-gU R))*(P+3)) g X Lk At
-   ltac:(rewrite Sc;fold T0;clear - S1;lia) ltac:(clear - Bh Lu LM S1 Gz;lia)
-   (fun s=>Wk0 fr qe s Nf ltac:(clear - S1 Rf;lia) ltac:(fold g;clear - Bh Lu Rf;unfold Pnx in Rf;lia))) as (e & q' & Run2 & Hi & Lo & End).
- rewrite Sc in End. replace (10+Z.of_nat (2+i))%Z with (12+Z.of_nat i)%Z in End by (clear;lia).
- exists M,fl,q',e. split;[exact (progress_evstep_trans _ _ _ _ Run1 Run2)|].
- split;[clear - Gz Lo Hi Bl Bh;lia|]. split;[exact Cap|exact End].
-Qed.
-End Product.
-End lin3xv4_prod.
-
-Module lin3xw4_row.
-(* A row whose price is past the slot marker, at row j of level k.
-   landing_of : the landing at size P - 1 exists for such a price up to 9 X. *)
-(* the landing at size P - 1 exists from 8 X + 11 P + 95 on *)
-Import lin3e41_tow.
-Local Open Scope nat_scope. Local Open Scope Z_scope.
-Local Notation tollL := lin3e227_upper.tollL.
-Local Notation RegSz := lin3e38_sz.RegSz.
-Local Opaque lin3e227_upper.tollL.
-Theorem landing_of P y : RegSz P -> 8*4^Z.of_nat P+11*Z.of_nat P+95<=y -> 100*y<=900*4^Z.of_nat P -> lin3xw4_visit.landing P y.
-Proof.
- intros R Lo Hi. pose proof (proj1 R) as Big. pose proof (lin3h78_wide.toll_form _ R) as T. pose proof (lin3h78_wide.ap_form _ R) as A.
- pose proof (lin3e108_end.UKg_gen (P-1) ltac:(lia)) as U. rewrite lin3e108_end.UKg_C in U. change (lin3d25_window.UoN (P-1)+lin3s6_kd.KdC (P-1)) with (tollL (P-1)) in U.
- pose proof (lin3e9_inv.AP_closed (P-1) ltac:(lia)) as B. pose proof (lin3e35_cst.kapG_le 3 (P-1)) as Kp.
- rewrite <-(lin3e35_kap.kap_kapG (P-1)) in Kp. pose proof (lin3e35_hcr.pow4_L (P-1)) as L. replace (S (P-1)) with P in L by lia.
- split;[lia|]. split;lia.
-Qed.
-End lin3xw4_row.
-
-Module lin3ya6_gone.
-(* Marker zero on the extra visit to row two under an occupied root. *)
-Import lin3e671_law lin3e668_law lin3e223_place.
-Local Notation rM := lin3xu0_row.rM.
-Local Opaque lin3e671_law.rootDate.
-Theorem raised_two k : 6<=k -> rootDate k mod 4=3 -> 16<=rootDate k -> (lin3x05_guard.contact k<=15*4^Z.of_nat (upperP k))%Z -> lin3xu0_state.raisedOK k 0.
-Proof.
- intros K M L X. pose proof (lin3exv_dates.extra_root k _ _ K (lin3xu0_row.row_account k 0 ltac:(lia)) M) as Lk.
- unfold lin3xu0_state.raisedOK. cbv zeta. change (rM k 0) with (S (finalCall (rootDate k))).
- exact (lin3exv_edge.extra_case k 0 _ (lin3xu0_row.rD k 0) (lin3xu0_row.rR k 0) _ ltac:(lia) eq_refl Lk X).
-Qed.
-End lin3ya6_gone.

@@ -1,168 +1,79 @@
-(* 2 former files, each a module of its old name. *)
+(* 1 former files, each a module of its old name. *)
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require Import b2_to_s3_walk c5_to_f84_kind d0_to_e18_cycle e0_to_e0_fastphi e111_conv_to_int e122_to_i44_rear e131_to_f79_base e134_to_i06_rear
- e15_to_e17_bval e209_to_zq_tail e221_to_e308_gate e235_to_x75_room e237_to_xx0_contact e242_to_f44_endv e270_to_e615_leaf e306_to_e534_residue
- e318_to_i23_rows e331_to_e709_stage e38_to_e239_charge e39_to_w48_pow e445_to_i49_final e478_to_e478_gen e556_to_i44_tape e573_to_e601_four e623_to_w03_size
- e724_to_xv5_poly e84_to_e734_frozen e93_to_e191_boundary f10_to_f10_stage.
+From L3 Require Import b2_to_s3_walk d0_to_e18_cycle e131_to_f79_base e134_to_i06_rear e221_to_e308_gate e237_to_xx0_contact e270_to_e615_leaf
+ e478_to_e478_gen e556_to_i44_tape e623_to_w03_size e724_to_xv5_poly f80_to_xv9_deep lin3xt6_route v06_to_x47_face e242_to_f44_endv e445_to_i49_final
+ e573_to_e601_four e38_to_e239_charge e122_to_i44_rear.
+From L3 Require lin3e221_loop lin3r_rules.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 Local Open Scope nat_scope.
 
-Module lin3f80_f74_low.
-Import List lin3b2_rle lin3e227_upper lin3e525_tick lin3e0_fastphi lin3e331_unit lin3f10_guard lin3e714_reserve lin3e93_sweep lin3e20_zone lin3f30_ten
- lin3f40_pay lin3e572_start lin3e299_loose lin3f27_link lin3f31_ten.
-Local Opaque lin3e93_sweep.p4 tollL.
-Section J4_b0.
-Import Arith List ZArith NArith Lia Individual62 ES_v3 lin3e17_val lin3e39_sz lin3e105_skel lin3e714_train lin3e718_object lin3e723_train lin3e723_intro
- lin3e737_ramp lin3f23_read lin3e93_sweep.
-Local Opaque p4.
-Theorem pair_half mg P h y g q s : h<=1 ->
- rOK mg -> rOK (mg+1) -> 128<=P -> smallFee P y -> priceB P g -> ChSz P -> residueB P g=3 ->
- Z.to_nat (mg-536870912)+(P+40)<=q -> q+3*P+12<=limit P ->
- margin mg (p4 P) KE h q 3 s ->
- exists obj len e,lin3f79_base.StepOKL s obj len e /\
-  margin (mg+2) (p4 (Pnx P)) K1 (1-h) (q+3*P+7+h) 3 e /\
-  forall T,den (trailRuns [sixGap P] (runsA P (Some y) (runsB P (Some g) T))) 0inf=obj (den T 0inf).
-Proof.
- intros Hh R0 R1 L (Bound & Yr) Pb Ch Rb Q Lim H.
- destruct (lin3f31_pair.bottom_unit1 mg P FE h y q s Hh R0 L ltac:(discriminate)
-    (lin3f31_pair.fee_small P y L Bound Yr) Q ltac:(lia) H) as (b & O & F).
- pose proof (limit_mono P (2*P+1) ltac:(lia)) as L2.
- assert (WE:wideEnough P (q+P+4)) by (unfold wideEnough;lia).
- destruct (lin3e734_frozen.word_V (mg+1) (mg+2)%Z P (halfP P) h (q+P+4) b g
-   Hh (proj1 R1) ltac:(unfold rOK in R1;lia) Ch WE ltac:(lia) Pb ltac:(unfold halfP;lia) F)
-   as (e & X & K).
- { intros u V. replace (mg+2)%Z with (mg+1+1)%Z by lia.
-   exact (lift_any (mg+1) (p4 (halfP P)) (Pnx P) KE (1-h) (q+P+4+h-1+(2*P+2)) 2 u R1
-     (lin3f27_link.p4_nonneg _) ltac:(unfold Pnx;lia) V). }
- rewrite Rb in K.
- do 2 eexists. exists e.
- split;[exact (lin3f79_base.StepOKL_trans _ _ _ _ _ _ _
-   (lin3f79_base.full_motionL _ _ _ _ O) X)|].
- split;[replace (q+3*P+7+h) with (q+P+4+h-1+(2*P+2)+2) by lia;exact K|].
- intro T. rewrite (view_unit [sixGap P] P y _ ltac:(lia)),lin3h97_link.frozen_view. reflexivity.
-Qed.
-End J4_b0.
-(* Every contact has five saved gaps, a pair and a loose last word.
-   The pair leaves K1 for all three entries. Only its width varies.
-   a is the head on KE, so the head on K1 is 1-a. *)
-Import lin3e107_cfold lin3e626_kind lin3e714_train lin3e105_skel.
-Definition pairGain a fr := match fr with FE=>7+a | F1=>9 | FV=>6+a end.
-Theorem ten_link2 mg D w lo hi yhi fr a b q s :
- let C:=Pnx D in let h:=q+5+3*D+pairGain a fr+C+(4-a) in
- a<=1 -> (fr<>FV \/ b=3) -> tenGuard1 mg D w lo hi yhi fr -> lo<=q<=hi ->
- margin mg (p4 D) (fK fr) (headDigit fr a) q b s ->
- exists obj len e bd,lin3f79_base.StepOKL s obj len e /\ rOK (mg+3) /\
-  margin (mg+3) (p4 (PEof C)) KE a h bd e /\ 66<=h<=yhi /\
-  forall T,den (runsZ D w T) 0inf=obj (den T 0inf).
-Proof.
- intros C h A B ((u & gs & y & x & -> & Len & Tg & Fee & Pb & Reg & Rb & Band)
-   & R0 & R3 & L & Lo & Rm & Hi1 & Hi2 & Yh) Q H.
- fold C in Band,Hi2,Yh. set (g:=Z.to_N (u-tollL C)) in *.
- destruct (gaps_from mg D a fr b gs q s (proj1 R0) L Tg ltac:(lia) ltac:(lia)
-   ltac:(tauto) H) as (e1 & E1 & M1).
- pose proof (lin3f79_base.vtrainC_okL _ _ _ E1) as Run1. rewrite Len in M1.
- assert (R2:rOK (mg+2)) by (unfold rOK in *;lia).
- assert (Pair:exists o2 l2 e2,lin3f79_base.StepOKL e1 o2 l2 e2 /\
-   margin (mg+2) (p4 C) K1 (1-a) (q+5+3*D+pairGain a fr) 3 e2 /\
-   forall T,den (trailRuns [sixGap D] (runsA D (Some y) (runsB D (Some x) T))) 0inf=o2 (den T 0inf)).
- { pose proof (pair_half mg D a y x) as Half.
-   destruct fr;cbn [fK headDigit afterGaps gapAdj pairGain] in *.
-   - rewrite Nat.sub_0_r in M1.
-     replace (q+5+3*D+(7+a)) with (q+5+3*D+7+a) by lia.
-     exact (Half (q+5) e1 A R0 ltac:(unfold rOK in *;lia) L Fee Pb
-       (proj1 (proj2 Reg)) Rb ltac:(lia) ltac:(lia) M1).
-   - destruct Fee as (Fy & Ry). rewrite Nat.sub_0_r in M1.
-     exact (lin3f80_f31_pair.bottom_pair1 mg D a y x (q+5) e1 A R0 R2 L
-       (lin3f31_pair.fee_small D y L Fy Ry)
-       (lin3f55_class.word_from_price D x Reg L Pb Rb) ltac:(lia) ltac:(lia) M1).
-   - replace (q+5+3*D+(6+a)) with (q+5-1+3*D+7+a) by lia.
-     exact (Half (q+5-1) e1 A R0 ltac:(unfold rOK in *;lia) L Fee Pb
-       (proj1 (proj2 Reg)) Rb ltac:(lia) ltac:(lia) M1). }
- destruct Pair as (o2 & l2 & e2 & Run2 & M2 & D2).
- assert (G:6<=pairGain a fr<=9) by (destruct fr;cbn [pairGain];lia).
- destruct (lin3f80_f30_ten.loose_link (mg+2) C K1 (1-a) (q+5+3*D+pairGain a fr) e2 g R2
-   ltac:(unfold C,Pnx;lia) ltac:(discriminate) Band
-   ltac:(unfold C,Pnx;destruct fr;cbn [pairGain] in *;lia) ltac:(lia) M2)
-   as (o3 & l3 & e3 & Run3 & M3 & D3).
- replace (mg+2+1)%Z with (mg+3)%Z in M3 by lia.
- do 2 eexists. exists e3,(rN g).
- split;[exact (lin3f79_base.StepOKL_trans _ _ _ _ _ _ _ Run1
-   (lin3f79_base.StepOKL_trans _ _ _ _ _ _ _ Run2 Run3))|].
- split;[exact R3|]. split.
- - unfold h. destruct a as [|[|a]];[| |lia].
-   + replace (q+5+3*D+pairGain 0 fr+C+(4-0)) with (3+(q+5+3*D+pairGain 0 fr+C+1)) by lia. exact M3.
-   + replace (q+5+3*D+pairGain 1 fr+C+(4-1)) with (2+(q+5+3*D+pairGain 1 fr+C+1)) by lia. exact M3.
- - split;[unfold h;lia|].
-   intro T. unfold singleton,loose. cbn [runsZ]. change (runsB (Pnx D) None T) with T.
-   rewrite trailRuns_cat,trailRuns_den,markers,D2. fold C.
-   change (6*lin3e0_fastphi.LpF C)%N with (sixGap C). fold g. rewrite D3. reflexivity.
-Qed.
-(* The child reaches a line with the same pair and suffix calculation
-   whether or not it previously crossed any intermediate rows. *)
-Theorem ten_end mg D w lo hi yhi fr q s kind N R s0 o1 l1 :
- let C:=Pnx D in let h:=q+5+3*D+pairGain 0 fr+C+4 in
- tenGuard1 mg D w lo hi yhi fr -> lo<=q<=hi -> frontAt mg D fr q s ->
- suffix kind N=den R 0inf -> lin3f44_endv.farOKd kind KE ->
- 128<=N -> N+2<=PEof C -> yhi+N+5<=limit N -> lin3f79_base.StepOKL s0 o1 l1 s ->
- exists obj len st r X k' h' y b, StepOKC s0 obj len st /\
-  obj 0inf=o1 (den (runsZ D w R) 0inf) /\ rOK r /\ (0<=X)%Z /\ margin r X k' h' y b st /\
-  h+N+2<=y<=h+N+8 /\ lin3f83_kind.endKind kind 0 k' h' /\ (kind=DeathTrain -> y=h+N+5) /\
-  (forall W G,Rep s0 W G -> (Z.of_nat len<=p4 (y+7)+6*p4 (PEof C))%Z).
-Proof.
- intros C h TG Q M Tail OK N128 NP Lim Run1.
- destruct (ten_link2 mg D w lo hi yhi fr 0 3 q s (Nat.le_0_l _) (or_intror eq_refl) TG Q M)
-   as (o2 & l2 & e2 & bd & Run2 & Rm & M2 & Yh & D2).
- cbn [Nat.sub] in M2,Yh. fold C h in M2,Yh.
- destruct (lin3f84_kind.far_end_d4 (mg+3) (PEof C) kind 0 h bd N e2 R Rm N128 NP ltac:(lia) ltac:(lia)
-   (Nat.le_0_l 1) OK Tail M2)
-   as (o3 & l3 & st & r' & X' & k' & h' & q' & b' & Run3 & E & Rr & Xp & M3 & Sz & EK & Exact & L3).
- pose proof (lin3f79_base.StepOKL_trans _ _ _ _ _ _ _ Run1 Run2) as Run12.
- exists (fun z:side=>o1 (o2 (o3 z))),(l1+l2+l3),st,r',X'. exists k',h',q',b'.
- split;[exact (StepOKC_trans _ _ _ _ _ _ _ (lin3f79_base.StepOKL_weak _ _ _ _ Run12) Run3)|].
- split;[rewrite E,D2;reflexivity|]. split;[exact Rr|]. split;[exact Xp|]. split;[exact M3|].
- split;[lia|]. split;[exact EK|]. split;[exact Exact|].
- intros W G HR.
- pose proof (lin3f81_top.len_between _ _ _ W G _ _ _ _ _ _ HR (lin3f79_base.StepOKL_law _ _ _ _ W G Run12 HR) Rm (Z.lt_le_incl _ _ (lin3e111_conv.p4_pos _)) M2) as LB.
- pose proof (lin3f81_top.p4_mono (h+9) (q'+7) ltac:(clear -Sz;lia)) as PM.
- clear -LB PM L3. lia.
-Qed.
-End lin3f80_f74_low.
-
 Module lin3zh8_top.
-(* The common rear walk over the contact. *)
-Import lin3r_rules lin3b2_rle lin3e20_zone.
-(* Keep the exact height for each front. *)
-Definition rearHeight T q fl := q+5+3*T+lin3f80_f74_low.pairGain 1 fl+Pnx T+3.
-Theorem rear_word (r:Z) M n T w (R:list run) q b fl (c:Q*tape) : let Cc:=Pnx T in
- (1<=r<Z.of_nat T)%Z -> lin3i13_top.holdAt T w -> (fl<>lin3f27_link.FV \/ b=3) -> 2*T<=q<=16*T ->
- lin3i44_tape.atGM M (S n) r T (fl,b) q (runsZ T w R) c ->
- exists dst bb,c -[tm]->* dst /\
-  lin3i03_meter.metAt M (S n) (fun s=>lin3e727_six.funding (r+3) false (PEof Cc) (rearHeight T q fl) bb s) (den R) dst.
+(* Every kind of level crosses the contact in the same way. The head digit
+   of the register is the only difference, 0 on a child and 1 otherwise. *)
+Import List lin3b2_rle lin3e227_upper lin3e525_tick lin3e714_reserve lin3e93_sweep lin3e20_zone lin3e572_start lin3e299_loose lin3f27_link.
+Local Opaque lin3e93_sweep.p4 tollL.
+(* Every contact has five saved gaps, a pair and a loose last word. *)
+Import lin3v23_word lin3f23_read.
+(* The register in front of a contact of size D, with a width from lo to hi, and the same register behind it, in front of the suffix.
+   Its size there is 7*D+24 to 7*D+26 more than the width, according to the front and the head digit. *)
+Definition before c D lo hi s := exists fr w,lo<=w<=hi /\ standsAt (lin3f80_f55_rows.head c) D fr w s.
+Definition past c D lo hi s := exists y b,lo+7*D+24<=y<=hi+7*D+26 /\ sized (PEof (Pnx D)) KE (lin3f80_f55_rows.head c) y b s.
+Lemma past_wider c D lo hi lo' hi' s : lo'<=lo -> hi<=hi' -> past c D lo hi s -> past c D lo' hi' s.
+Proof. intros L H (y & b & Y & M). exists y,b. split;[lia|exact M]. Qed.
+Theorem cross_contact c D w lo hi s T : lin3i13_top.holdAt D w -> 3*D+4<=2*lo -> hi<=13*D -> before c D lo hi s ->
+ lin3f79_base.reads_to s (den (runsZ D w T) 0inf) (den T 0inf) (past c D lo hi).
 Proof.
- intros Cc Rr Hold B Q At.
- assert (L:128<=T).
- { destruct Hold as (u & gs & y & g & _ & _ & _ & _ & _ & Reg & _).
-   pose proof (proj1 (proj1 Reg)). lia. }
- assert (Guard:lin3f31_ten.tenGuard1 r T w q q (q+5+3*T+Cc+13) fl).
- { split;[exact Hold|].
-   pose proof (lin3v05_end.limit_lin T 2 ltac:(lia)).
-   pose proof (lin3v05_end.limit_lin Cc 1 ltac:(unfold Cc,Pnx;lia)).
-   unfold lin3f10_guard.rOK,Cc,Pnx in *. destruct fl;repeat split;lia. }
- set (W:=rearHeight T q fl).
- assert (St:forall s,lin3i42_link.stateG r T (fl,b) q s ->
-   exists o len e,lin3f79_base.StepOKL s o len e /\
-   (exists bb,lin3e727_six.funding (r+3) false (PEof Cc) W bb e) /\
-   den (runsZ T w R) 0inf=o (den R 0inf)).
- { intros s H.
-   destruct (lin3f80_f74_low.ten_link2 r T w q q _ fl 1 b q s (le_n _) B Guard
-     (conj (le_n _) (le_n _)) H) as (o & len & e & bb & Run & _ & End & _ & E).
-   exists o,len,e. split;[exact Run|]. split;[|exact (E R)].
-   exists bb. exact End. }
- destruct (lin3i03_meter.met_step M (S n) _ _ _ _ c St At) as (dst & Run & Rear).
- destruct Rear as (s & U & G' & t & (bb & End) & Z).
- exists dst,bb. split;[exact Run|].
- exists s,U,G',t. exact (conj End Z).
+ set (C:=Pnx D). intros (u & gs & y & x & -> & Len & Tg & Fee & Pb & Reg & Rb & Band) Wlo Whi (fr & w0 & Q & H). unfold past. fold C.
+ assert (A:lin3f80_f55_rows.head c<=1) by (destruct c;cbn;lia). set (a:=lin3f80_f55_rows.head c) in *. clearbody a.
+ assert (L:128<=D) by (pose proof (proj1 (proj1 Reg)) as Low;change (N.to_nat 976<=D) in Low;lia).
+ assert (Hi1:w0+3*D+20<=lin3e714_train.limit D) by (pose proof (lin3v05_end.limit_lin D 2 ltac:(lia));lia).
+ assert (Hi2:w0+3*D+C+28<=lin3e714_train.limit C) by (pose proof (lin3v05_end.limit_lin C 1 ltac:(unfold C,Pnx;lia));unfold C,Pnx in *;lia).
+ pose proof (Nat.Div0.mul_div_le D 8). pose proof (Nat.Div0.mul_div_le (2*D+6) 8). pose proof (Nat.Div0.mul_div_le C 8). assert (EC:C=4*D+8) by reflexivity.
+ fold C in Band. set (g:=Z.to_N (u-tollL C)) in *. destruct Fee as (Fee & Ry). change (p4 D<=Z.of_N y<=p4 (2*D+6))%Z in Fee.
+ destruct (saved_unit fr a D (2*D+6) w0 gs y s A ltac:(lia) ltac:(rewrite length_app,Len;cbn [length];lia) ltac:(rewrite length_app,Len;cbn [length];lia)
+   (lin3f16_older.tagged_ranged _ _ Tg) ltac:(pose proof (p4_nonneg (2*D+6));lia) H) as (e1 & Run1 & M1).
+ rewrite length_app,Len,Ry in M1. cbn [length] in M1. set (f1:=behindTrain fr) in *. set (w1:=w0+(5+1+D)+2) in *.
+ assert (Paid:paid (rowOf f1 1) D x 3) by (rewrite <-Rb;exact (price_paid (rowOf f1 1) D x L (proj1 (proj2 Reg)) Pb ltac:(unfold f1;destruct fr;discriminate))).
+ destruct (older_word f1 a (Z.of_nat (2*D+6)) (Z.of_nat C) D (2*D+6) w1 1 e1 x 3 A ltac:(lia) ltac:(lia) L ltac:(lia) ltac:(unfold w1,f1;destruct fr;cbn [behindTrain lag] in *;lia) ltac:(tauto) Paid
+   (fun k h e z E=>lin3e714_reserve.next_size (2*D+6) C k h e 2 z ltac:(lia) ltac:(unfold w1 in E;lia)) M1) as (e2 & Run2 & M2).
+ replace (behindWord f1) with F1 in M2 by (unfold f1;destruct fr;reflexivity). set (w2:=w1+wordGrowth f1 1 D) in *.
+ assert (W2:w0+3*D+13<=w2<=w0+3*D+14) by (unfold w2,w1,f1,wordGrowth;clear;destruct fr;cbn [behindTrain];lia).
+ destruct (saved_unit F1 a C (PEof C) w2 [] g e2 A ltac:(unfold PEof;lia) ltac:(unfold PEof;cbn [app length];lia) ltac:(cbn [app length];lia)
+   (Forall_nil _) ltac:(destruct Band as (B1 & B2);pose proof (p4_nonneg (PEof C));lia) (ex_intro _ 3 (conj (fun _=>eq_refl) M2))) as (e3 & Run3 & M3).
+ unfold singleton,loose. cbn [runsZ]. change (runsB (Pnx D) None T) with T. rewrite lin3e718_object.view_unit.
+ refine (lin3f79_base.reads_then _ _ _ _ _ _ _ Run1 _). rewrite lin3h97_link.frozen_view. refine (lin3f79_base.reads_then _ _ _ _ _ _ _ Run2 _).
+ fold C. change (6*lin3b1_jump.LpN C)%N with (sixGap C). fold g. rewrite lin3e718_object.view_unit. do 2 eexists. exists e3. split;[exact Run3|]. split;[reflexivity|].
+ do 2 eexists. split;[|exact M3]. cbn [behindTrain lag app length]. lia.
+Qed.
+(* Whatever brings the register in front of a contact row brings it over that row. *)
+Import lin3xt6_route.
+Theorem over_row {c m D w lo hi R src} : lin3i13_top.holdAt D w -> 3*D+4<=2*lo -> hi<=13*D ->
+ reaches c m (before c D lo hi) (den (runsZ D w R)) src -> reaches c m (past c D lo hi) (den R) src.
+Proof.
+ intros Hold Lo Hi. exact (reaches_step _ _ _ _ _ _ _ (fun s=>cross_contact c D w lo hi s R Hold Lo Hi)).
+Qed.
+(* If nothing stands between the last visit and the contact row, the route itself brings it there. *)
+Lemma leaves_before c m w s : leavesAt c m w s -> before c (lin3e223_place.upperP (S m+2)) (w+1) (w+2) s.
+Proof.
+ intros (fr & v & W & b & Full & M). exists fr,v. split;[lia|]. exists b. split;[exact Full|].
+ exact (to_size _ _ _ _ _ _ _ (entry_size m) M).
+Qed.
+(* A pinch, a fold and a line are then at the rear. Their register dies at
+   the left end and leaves the suffix on which level n+4 starts, and that
+   level goes to its tenth visit. The row behind the register belongs to the
+   level before. For n = 0 that is level three. *)
+Theorem next_tenth n lo hi R src : let k:=pred (lin3e221_loop.level n) in let T:=lin3e38_lvl.PL k (S n) in
+ 2*T<=lo -> hi<=13*T -> lin3e626_kind.tailAt (lin3f49_tail.behindRow k T) R -> reaches true n (past true T lo hi) (den R) src ->
+ exists dst,src -[lin3r_rules.tm]->+ dst /\ lin3e623_top.tenth false n (lin3f49_tail.tailWidth n) dst.
+Proof.
+ intros k T Lo Hi (s & p & Sf & Tp) (mid & Run & At).
+ assert (Rear:lin3v11_rear.rear n mid).
+ { exists s,p,R,(PEof (Pnx T)). split;[exact Sf|].
+   refine (lin3i03_meter.met_weaken _ _ _ _ _ _ _ At). intros x (y & b & Y & M). exists y,b. split;[|exact M].
+   apply (proj2 (lin3v05_end.end_facts n p Tp)). fold k T. lia. }
+ destruct (lin3v11_rear.enter _ _ Rear) as (start & Go & v & Next). destruct (lin3f49_tail.history_v _ v start Next) as (dst & Down & Done).
+ exists dst. exact (conj (progress_trans _ _ _ _ Run (progress_trans _ _ _ _ Go Down)) Done).
 Qed.
 End lin3zh8_top.

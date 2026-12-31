@@ -37,7 +37,7 @@ Proof.
   unfold stkL, stk. cbn [map rev]. rewrite map_rev, rev_involutive. f_equal.
   apply map_ext. intro a. lia.
 Qed.
-Lemma touch_walk D K l n R c : sweepE [3] (enc D) = End (stkL K) -> CBr (base l (3 + n)) (stkL K) [] R -[tm]->* c -> cfgR l n (enc (2 :: D)) R -[tm]->+ c.
+Lemma touch_walk D K l n R c : sweepE [3] (enc D) = End K -> CBr (base l (3 + n)) K [] R -[tm]->* c -> cfgR l n (enc (2 :: D)) R -[tm]->+ c.
 Proof.
   intros HS W. eapply progress_evstep_trans; [exact (st_gadgetr l n (enc D) R)|]. eapply evstep_trans; [exact (sweepE_end _ _ _ _ _ HS)|exact W].
 Qed.

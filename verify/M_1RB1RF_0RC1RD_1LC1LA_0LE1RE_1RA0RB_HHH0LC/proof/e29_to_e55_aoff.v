@@ -1,101 +1,143 @@
 (* 2 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
-From BusyCoq Require BB62 Helper TM.
-From L3 Require Import b2_to_s3_walk c2_to_c9_glue c4_to_e30_gen d0_to_e18_cycle d18_to_d26_hand d25_to_s5_absorb e0_to_e0_fastphi e15_to_e17_bval e19_to_e29_pass e22_aend_to_aend
- e9_to_e16_pi r_to_t_count.
+From L3 Require lin3d14_kappa lin3e16_child.
+From L3 Require Import b2_to_s3_walk d0_to_e18_cycle c2_to_c9_glue c3_to_d16_seeds d18_to_d26_hand d25_to_s5_absorb e17_to_e54_endl e19_to_e29_pass e22_aend_to_aend e54_to_e90_res
+ e9_to_e16_pi lin3e17_word r_to_t_count s_frame_to_shed.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 Local Open Scope N_scope.
 
 Module lin3e29_stop.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3c3_marker lin3d25_train lin3d28_dd lin3r19_jump lin3r20_round lin3r20_jumpc
- lin3s7_blk lin3e9_unit lin3e15_psi lin3e17_word lin3e17_abs lin3e17_val lin3e17_ddj lin3e17_bval lin3e19_can lin3e22_climb lin3e22_aend.
+Import lin3t_round lin3b1_jump lin3r20_round lin3r20_jumpc lin3e9_unit lin3e15_psi lin3e22_climb.
 Lemma Kc_tf P : (Kc (FO P t1) (regN true) - Kc (FO P t1) (regN false) = Z.of_N (p4 (S P)))%Z.
 Proof.
   unfold Kc, offR. cbn [isOdd levF regN N.eqb Pos.eqb]. pose proof (six_LpN P). lia.
 Qed.
-Lemma fex_NF w : NF w -> fex w = 0.
-Proof. intro H. pose proof (fex_app w [] H) as E. rewrite app_nil_r in E. cbn [fex] in E. lia. Qed.
-Lemma Ev_snocD X : NF X -> Ev (X ++ [pD]) = (4 * Ev X)%Z.
-Proof.
-  intro HX. assert (HZn : NF (X ++ [pD])) by (apply NF_app; split; [exact HX | repeat constructor]).
-  rewrite (Ev_NF _ HZn), (Ev_NF _ HX), Tv_app. change (Tv [pD]) with 0. change (4 ^ N.of_nat (length [pD])) with 4. lia.
-Qed.
-(* The zero-gap marker adds a D. Count the head digit on both sides:
-   keeping it gives the four-cell gain, changing 0 to 1 gives three. *)
-Theorem mark_zero P a b w X G (h n : nat) : okG w -> length w = P -> (1 <= P)%nat -> 1 <= idx w ->
-  1 <= G -> (4 <= h)%nat -> NF X -> okW X -> length X = P ->
-  (Ev w + Kc (FO P t1) (regN a) - (Ev X + Kc (FO P t1) (regN b)) = Z.of_N G)%Z ->
-  okG (X ++ [pD]) /\ 1 <= idx (X ++ [pD]) /\ Ev (X ++ [pD]) = (4 * Ev X)%Z /\
-  exists n', N.of_nat n' + cellsW (X ++ [pD]) + regN b = N.of_nat n + cellsW w + G + 4 + regN a /\
-    forall l rr, cfgR l n (reg a w) (tc t1 *> [S0]^^(N.to_nat G) *> mk6 *> [S0]^^h *> rr) -[tm]->+
-      cfgR l n' (reg b (X ++ [pD])) (tc t1 *> [S0]^^(h - 4) *> rr).
-Proof.
-  intros Hw Lw HP H1 HG Hh HX HokX LX HE.
-  pose proof (okW_okG X HokX) as HGX.
-  assert (HXne : X <> []) by (intro E; rewrite E in LX; cbn in LX; lia).
-  assert (H1X : 1 <= idx X).
-  { unfold idx. rewrite (fex_NF X HX). pose proof (lin3e19_head.valW_NF_pos X HX HXne). lia. }
-  assert (HZn : NF (X ++ [pD])) by (apply NF_app; split; [exact HX | repeat constructor]).
-  assert (HokZ : okW (X ++ [pD])) by (exact (okW_snocD X 1 HX HokX)).
-  split; [exact (okW_okG _ HokZ)|].
-  split.
-  { unfold idx. rewrite (fex_NF _ HZn).
-    pose proof (lin3e19_head.valW_NF_pos (X ++ [pD]) HZn ltac:(destruct X; discriminate)). lia. }
-  split.
-  { exact (Ev_snocD X HX). }
-  destruct (wjump_heads P a b w X G G Hw HGX Lw LX H1 H1X HE ltac:(lia) (N.le_refl _)) as (j & _ & Q & Jump).
-  exists (3 + (3 * N.to_nat j + n))%nat. split.
-  { rewrite cellsW_app. change (cellsW [pD]) with 1. lia. }
-  intros l rr. specialize (Jump l n (mk6 *> [S0]^^h *> rr)). rewrite N.sub_diag in Jump.
-  assert (ER : rnd (X ++ [pC]) = (X ++ [pD], false, true)) by (unfold rnd; apply (rndc_NF_nc X HX); reflexivity).
-  pose proof (bridge [hdd b] (X ++ [pC]) t1 (hdd_le b) (or_intror eq_refl)) as HB. rewrite ER in HB.
-  assert (EX : enc (2 :: [hdd b] ++ dg (X ++ [pC]) ++ [0])%nat = reg b X ++ [T0; T0]).
-  { unfold reg. rewrite dg_app. cbn [dg pdig]. change (2 :: [hdd b] ++ ?a)%nat with ((2 :: [hdd b]) ++ a)%nat.
-    rewrite !enc_app. cbn [enc dt repeat app]. rewrite <- !app_assoc. reflexivity. }
-  rewrite EX in HB. cbn [addLast] in HB.
-  eapply evstep_progress_trans; [exact Jump|].
-  replace h with (4 + (h - 4))%nat at 1 by lia. rewrite lpow_add, Str_app_assoc.
-  exact (t1_g0_round _ _ _ _ l (3 * N.to_nat j + n) ([S0]^^(h - 4) *> rr) HB).
-Qed.
 End lin3e29_stop.
 
 Module lin3e55_aoff.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3c2_coll lin3d25_train lin3d28_dd lin3d31_child lin3r13_psi lin3s7_blk
- lin3r20_round lin3r20_jumpc lin3e9_unit lin3e15_psi lin3e17_word lin3e17_abs lin3e17_val lin3e17_law lin3e17_ddj lin3e17_bval lin3m2_ahalf
- lin3e22_climb lin3e22_aend lin3e29_stop lin3e29_pass.
-Import lin3e19_cert lin3e19_can lin3c2_phi lin3e21_chk lin3e13_turn.
-Theorem registerE_pass PE g V B jp Pm l R X :
-  (PE = S (S Pm)) -> (1 <= Pm)%nat -> debB Pm = true ->
-  passWindow PE jp (V - (Z.of_N g - 4)) g = true ->
-  atRegisterE PE g V B l (WOv (S Pm) *> [S0]^^(debc Pm) *> R) X ->
-  let wJ := lowW (Z.to_N (V - (Z.of_N g - 4))) PE in
-  exists s K' cnt, stk (dg wJ) = s :: K' /\
-    (Z.of_nat cnt + Z.of_N (cellsW wJ) = B + Z.of_N g + 6)%Z /\
-    X -[tm]->+ cfgR (ls l (lin3c9_glue.c7toks (keyE 0) s ++ (K' ++ [3%nat]) ++ [O; cnt]))
-      2 (enc (phiO Pm (2 * Lp Pm - 2))) R.
+Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3c2_coll lin3c2_phi lin3d31_child lin3s7_blk lin3e15_psi lin3e17_word
+ lin3m2_ahalf lin3e22_aend lin3e29_pass lin3e19_land lin3e49_te lin3e16_child lin3c1_entry lin3e17_any lin3e82_word lin3e88_law lin3e90_inv
+ lin3e90_pair lin3e93_hd0.
+Local Open Scope nat_scope.
+Local Notation q4 n := (4 ^ Z.of_nat n)%Z.
+Definition lastP h := match h with 0 => pC | 1 => pD | 2 => lin3k_phi.pA | _ => pB end.
+(* The head and the word that a register leaves on the left side when it reads the gap G in front of a frozen word. Its value V, less the gap, becomes
+   4 V + 4, as at a marker. With a head digit V may be as low as one bank below zero. *)
+Definition pushed (Hd : list nat) (G : nat) (w : list ps) : list nat * list ps :=
+  let k := reads (G / 4) w in let '(v, c, _) := rndc (2 <=? G mod 4) (itw k w) in (addLast c (hdc (1 <=? cc k w) Hd), v ++ [lastP (G mod 4)]).
+Theorem push P Hd w G : 1 <= P -> hok Hd = true -> w <> [] -> (0 <= Eh Hd w + q4 (S (length w)) * Z.of_nat (length Hd) - Z.of_nat G)%Z ->
+  let '(Hd', U) := pushed Hd G w in
+  hok Hd' = true /\ length Hd' = length Hd /\ length U = S (length w) /\ (Eh Hd' U = 4 * (Eh Hd w - Z.of_nat G) + 4)%Z /\
+  (Z.of_nat (3 * reads (G / 4) w) + Z.of_N (cellsW U) + hv Hd' = Z.of_N (cellsW w) + hv Hd + Z.of_nat G)%Z /\
+  forall l n r, cfgR l n (regP Hd w) ([S0]^^G *> WOv (S P) *> [S0]^^(debc P) *> r) -[tm]->+
+    cfgR (ls l (stk (1 :: Hd' ++ dg U) ++ [0; 3 + (3 * reads (G / 4) w + n)])) 2 (enc (phiO P (2 * Lp P - 2))) r.
 Proof.
-  intros E HP HD H (w & n & Hw & L & EV & C & Run) wJ.
-  destruct (passWindow_ok _ _ _ _ H) as (Y0 & H4 & Lt & Ok & Hg).
-  set (Y := (V - (Z.of_N g - 4))%Z) in *. set (rho := idx w) in *.
-  destruct (okG_blk _ Hw) as (_ & Hr & _). rewrite L in Hr. fold rho in Hr.
-  pose proof (deb_dsweep Pm HD) as Sweep.
-  rewrite (WOv_D7 (S Pm)) in Run. rewrite (Vpl_head Pm HP) in Sweep, Run.
-  assert (EY : (Z.of_N (Z.to_N Y) = psi (FE PE tE) rho - Z.of_N (g - 4) + (4 * Z.of_nat PE + 8))%Z).
-  { unfold rho. rewrite Z2N.id by exact Y0. rewrite (psiE_G _ w Hw L). unfold Y. lia. }
-  destruct (pass_numE PE rho (g - 4) (Z.to_N Y) l n _ _ _ R ltac:(lia) ltac:(lia) ltac:(lia)
-    EY H4 Lt Ok Sweep) as (Hle & s & K' & Es & Last).
-  fold wJ in Hle, Es, Last. exists s,K', (3 + (3 * N.to_nat (rho - valW wJ) + n))%nat.
-  split; [exact Es|]. split.
-  - pose proof (idx3 _ (okG_fex _ Hw)) as I. rewrite L, EV in I. fold rho in I.
-    pose proof (NF_lowW (Z.to_N Y) PE) as Nf. fold wJ in Nf.
-    pose proof (idx3 _ (okG_fex _ (okW_okG _ Ok))) as J. fold wJ in J.
-    assert (LJ : length wJ = PE) by apply lowW_length.
-    assert (EvJ : Ev wJ = Y).
-    { rewrite (Ev_NF _ Nf). pose proof (Tv_lowW (Z.to_N Y) PE) as T. fold wJ in T.
-      rewrite H4, (N.mod_small _ _ Lt) in T. clear - T Y0. lia. }
-    unfold idx in J. rewrite (fex_NF _ Nf), N.sub_0_r, LJ, EvJ in J. clear - C I J Hle Hg Y. unfold Y in *. lia.
-  - exact (progress_trans _ _ _ _ Run Last).
+  intros HP Hh NE V0. unfold pushed. pose proof (Nat.div_mod_eq G 4) as EG. pose proof (Nat.mod_upper_bound G 4 ltac:(lia)) as Hg.
+  set (m := G / 4) in *. set (g := G mod 4) in *.
+  destruct (seek_reads _ m w (Nat.lt_succ_diag_r _)) as (Rk & NoB). fold (reads m w) in *. set (k := reads m w) in *.
+  pose proof (Ew_ub w) as Uw. pose proof (p4pos (S (length w))) as QP.
+  destruct (runs_word k w (match Hd with [0] => true | _ => false end) NE) as (c0 & E0 & HC & EX & Run).
+  { apply carries. rewrite Rk. unfold Eh in V0. destruct Hd as [|[|[|h]] [|]]; try discriminate; cbn [length hv b2z] in *; lia. }
+  subst c0.
+  assert (HC' : (1 <=? cc k w) = true -> Hd = [0]) by (intro Z0; specialize (HC Z0); destruct Hd as [|[|h] [|]]; congruence).
+  destruct (itw_law k w) as [_ CX]. assert (C1 : cc k w <= 1) by (pose proof (carries k w (match Hd with [0] => true | _ => false end)) as T; rewrite Rk in T; unfold Eh in V0; destruct Hd as [|[|[|h]] [|]]; try discriminate; cbn [length hv b2z] in *; specialize (T ltac:(lia)); lia).
+  rewrite Rk in Run, EX, CX. set (X := itw k w) in *. assert (LX : length X = length w) by apply itw_length.
+  set (H1 := hdc (1 <=? cc k w) Hd) in *.
+  assert (K1 : hok H1 = true /\ length H1 = length Hd /\ Eh H1 X = (Eh Hd w - Z.of_nat (4 * m))%Z /\ hv H1 = (Z.of_nat (cc k w) + hv Hd)%Z).
+  { unfold H1, Eh. rewrite LX. destruct (cc k w) as [|[|]]; [| |lia]; cbn [Nat.leb] in *; [|rewrite (HC' eq_refl)]; cbn [hdc length hv b2z] in *; repeat split; first [exact Hh|lia]. }
+  destruct K1 as (O1 & L1 & F1 & J1).
+  destruct (rndc (2 <=? g) X) as [[Y o] e] eqn:R. destruct (rndc_law _ _ _ _ _ NoB R) as (LY & _ & EY & _ & CY).
+  destruct (rndc false X) as [[Z c] f] eqn:F0.
+  pose proof (Ew_ub Y) as UY. rewrite LY in UY. rewrite LX in *.
+  assert (Pay : (0 <= Eh H1 X + q4 (S (length w)) * Z.of_nat (length Hd) - Z.of_nat g)%Z) by lia.
+  assert (K2 : hok (addLast o H1) = true /\ length (addLast o H1) = length Hd /\
+    (Ew Y - hv (addLast o H1) * q4 (S (length w)) = Eh H1 X - 4 * b2z (2 <=? g)%nat)%Z /\ (o = true -> H1 = [0]) /\ hv (addLast o H1) = (b2z o + hv H1)%Z).
+  { assert (G2 : (4 * b2z (2 <=? g)%nat <= Z.of_nat g + 2 /\ b2z (2 <=? g)%nat <= Z.of_nat g)%Z) by (destruct g as [|[|[|[|]]]]; cbn [Nat.leb b2z]; lia).
+    rewrite <- L1. rewrite <- L1 in Pay. unfold Eh in *. rewrite LX in *. clear - O1 Pay EY UY G2 QP. destruct (Ew_mod4 X) as [z Ez]. destruct (Ew_mod4 Y) as [y Ey]. rewrite (p4S (length w)) in *.
+    destruct H1 as [|[|[|h]] [|]]; try discriminate; destruct o; cbn [addLast rev app length hv b2z] in *; repeat split; try discriminate; lia. }
+  destruct K2 as (O2 & L2 & F2 & Ho & J2). split; [exact O2|]. split; [exact L2|]. split; [rewrite length_app; cbn [length]; lia|]. split.
+  - unfold Eh at 1. rewrite length_app, Ew_app, LY. cbn [length Ew]. replace (length w + 1) with (S (length w)) by lia. rewrite (p4S (S (length w))).
+    change (4 ^ Z.of_nat 1)%Z with 4%Z. rewrite F1 in F2. clear - F2 EG Hg. destruct g as [|[|[|[|]]]]; [| | | |lia]; cbn [lastP edg Nat.leb b2z] in *; lia.
+  - split. { rewrite cellsW_app, J2, J1. clear - CX CY EG Hg. destruct g as [|[|[|[|]]]]; [| | | |lia]; destruct o; cbn [lastP cellsW ccl Nat.leb b2n b2z] in *; lia. }
+    intros l n r. replace ([S0]^^G) with ([S0]^^(4 * m + g)) by (f_equal; lia). rewrite zeros_add.
+    eapply evstep_progress_trans; [exact (Run false tE Hd (hok_le Hd Hh) (or_introl eq_refl) HC' l n _)|].
+    pose proof (sweep_register H1 X Z c f (hok_le _ O1) NoB F0) as Sw.
+    destruct (exists_last (l := addLast c (1 :: H1) ++ dg Z) ltac:(apply app_ne, addLast_ne; discriminate)) as (D0 & x & E).
+    rewrite E, !stk_snoc in Sw. pose proof (debc_eq P HP) as Db. rewrite (Vpl_head P HP) in Db.
+    pose proof (lin3c2_coll7 (keyE g) l (3 * k + n) (enc (H1 ++ dg X ++ [0])) _ _ _ _ _ _ _ r ltac:(unfold lin3s_frame.psweep; rewrite lin3c3_train.bodyA_enc, Sw; reflexivity) Db) as Go.
+    rewrite frozen_ls', keyE_T, keyE_g in Go by lia. rewrite WOv_D7, (Vpl_head P HP).
+    replace (stk (1 :: addLast o H1 ++ dg (Y ++ [lastP g])) ++ [0; 3 + (3 * k + n)]) with (lin3c9_glue.c7toks (keyE g) (x + 2) ++ stk D0 ++ [0; 3 + (3 * k + n)]); [exact Go|].
+    rewrite app_assoc. f_equal.
+    assert (Carry : addLast (2 <=? g) (D0 ++ [x]) = (1 :: addLast o H1) ++ dg Y).
+    { rewrite <- E. replace (1 :: addLast o H1) with (addLast o (1 :: H1)) by (destruct o; [rewrite (Ho eq_refl)|]; reflexivity).
+      destruct (2 <=? g); [pose proof (rndc_carry X NoB) as T; rewrite F0, R in T; exact (proj2 T (1 :: H1))|rewrite F0 in R; injection R as -> -> ->; reflexivity]. }
+    rewrite dg_app. change (1 :: addLast o H1 ++ dg Y ++ dg [lastP g]) with ((1 :: addLast o H1) ++ dg Y ++ dg [lastP g]).
+    rewrite app_assoc, <- Carry, addLast_snoc, <- app_assoc. unfold stk. rewrite map_app, rev_app_distr. clear - Hg.
+    destruct g as [|[|[|[|]]]]; try lia; reflexivity.
+Qed.
+Lemma kc_left Hd U N : hok Hd = true -> Z.of_nat (kc (stk (1 :: Hd ++ dg U) ++ [0; N])) = (Z.of_nat (N + 3 * length Hd + 6 * length U + 6) + hv Hd + Z.of_N (cellsW U))%Z.
+Proof.
+  intro O. assert (S0 : forall D, kc (stk D) = dsum D + 3 * length D).
+  { induction D as [|d D IH]; [reflexivity|]. unfold stk in *. cbn [map rev dsum length]. rewrite kc_app, IH. cbn [kc]. lia. }
+  rewrite kc_app, S0. cbn [dsum length kc]. rewrite lin3d14_kappa.dsum_app, length_app, lin3d14_kappa.dg_len'. pose proof (lin3d14_kappa.dsum_dg U).
+  destruct Hd as [|h [|]]; try discriminate; cbn [dsum length hv]; lia.
+Qed.
+(* What is known of a block: it is a row of digits that some register has pushed, and twice its weight is V. *)
+Definition Row (q w : nat) (V : Z) (D : list nat) : Prop := Inv D /\ within (passes q) D /\ length D = 2 * q + 1 + w /\ (2 * fs D = V)%Z.
+Lemma row_of Hd U q w V : hok Hd = true -> 1 <= q -> length Hd + 2 * length U = 2 * q + 1 + w -> w <= 1 -> (0 <= V + q4 (length U) * Z.of_nat (length Hd))%Z -> Eh Hd U = (4 * V + 4)%Z ->
+  Row q w (2 * q4 (length U) - 4 - 2 * V)%Z (Hd ++ dg U).
+Proof.
+  intros O Q L W Y0 F. unfold Eh in F. rewrite p4S in F. pose proof (ds_dg U) as Sd. pose proof (Ew_ub U) as B. rewrite p4S in B. unfold Row, Inv, fs, fin. split; [|split; [|split]].
+  - destruct Hd as [|h [|]]; try discriminate; cbn [app AD length hv] in *; [apply AD_dg; lia|]. apply Nat.leb_le in O. split; [pose proof (hf_spec h); cbn [fst]; destruct h as [|[|]]; [| |lia]; cbn in *; lia|].
+    unfold step. cbn [fst snd]. apply AD_dg; lia.
+  - apply within_len. rewrite ds_app, length_app, lin3d14_kappa.dg_len'. unfold passes. destruct Hd as [|h [|]]; try discriminate; cbn [ds length] in *; [|apply Nat.leb_le in O]; lia.
+  - rewrite length_app, lin3d14_kappa.dg_len'. lia.
+  - destruct Hd as [|h [|]]; try discriminate; cbn [app stD length hv] in *; unfold step; cbn [fst snd]; match goal with |- context [stD (?s, ?t) (dg U)] => destruct (lin3e90_run.stD_dg U s t) as [_ E] end; lia.
+Qed.
+(* A row of digits is a register again after at most 24 q + 32 cells. They lower its value by as much as the gap, so the value less the gap is known, and so is the count of all cells. *)
+Theorem wake q w V D N : 1 <= q -> w <= 1 -> Row q w V D -> (24 * Z.of_nat q + 32 <= V)%Z ->
+  exists Hd Z c n, hok Hd = true /\ length Hd = w /\ okG Z /\ length Z = q /\
+    (Eh Hd Z + Z.of_nat c = V - 4 * q4 q * Z.of_nat w)%Z /\ c <= 24 * q + 32 /\ S n + rl (regP Hd Z) = kc (stk (1 :: D) ++ [0; N]) + c /\
+    forall l r, lin3e13_turn.ready (ls l (stk (1 :: D) ++ [0; N])) ([S0]^^c *> r) -[tm]->* cfgR l n (regP Hd Z) r.
+Proof.
+  intros Q W (I & P & L & F) V0.
+  destruct (finish_head tE D (passes q) q w (or_introl eq_refl) I P L W Q ltac:(unfold passes; lia)) as (Hd & Z & k & c & O & LH & K & LZ & E & C & Run).
+  assert (Go : forall l r, lin3e13_turn.ready (ls l (stk (1 :: D) ++ [0; N])) ([S0]^^c *> r) -[tm]->* cfgR l (3 * k + N) (regP Hd Z) r).
+  { intros l r. rewrite lin3w_wipe.ls_append. eapply evstep_trans; [exact (lin3e13_turn.walk_digits l N (1 :: D) _ ltac:(discriminate))|exact (Run l _ _)]. }
+  exists Hd, Z, c, (3 * k + N). repeat (split; [first [assumption|unfold passes in C; lia]|]). split; [|exact Go].
+  pose proof (conserve_CHr (stk (1 :: D) ++ [0; N]) [Tp] ([S0]^^c) [0; 3 * k + N] (regP Hd Z) [] Go) as X. rewrite lpow_length in X. cbn [length] in X.
+  change (kc [0; 3 * k + N]) with (S 0 + (S (3 * k + N) + 0)) in X. change (rl [Tp]) with 1 in X. lia.
+Qed.
+Local Open Scope N_scope.
+(* The register behind a train is known by its value only. When it has used settle q blanks it is the first word of the family with the value that is left. *)
+Definition settle (q : nat) : N := 24 * N.of_nat q + 4.
+Definition landed (q : nat) (V : Z) : list ps :=
+  match find (fun r => (Ew (blk q r) =? V)%Z) (seq 0 (Lp q)) with Some r => blk q r | None => [] end.
+Theorem lands q g V B l rr X : settle q <= g -> (Z.of_N (settle q) <= V)%Z -> (V mod 4 = 0)%Z -> atRegisterE q g V B l rr X -> let W := landed q (V + 4 - Z.of_N (settle q)) in
+  length W = q /\ Ew W = (V + 4 - Z.of_N (settle q))%Z /\ exists n, (Z.of_nat n + Z.of_N (cellsW W) = B + 3 + Z.of_N (settle q))%Z /\ X -[tm]->* cfgR l n (regP [] W) ([S0]^^(N.to_nat (g - settle q)) *> rr).
+Proof.
+  intros G V4 M4 (w & n & c & Kw & L & Fee & EV & C & Run) W. specialize (Run ltac:(unfold settle in G; lia)).
+  destruct (lin3c1_entry.Ew_mod4 w) as [y Ey]. set (F := settle q) in *.
+  assert (U4 : exists m, (1 <= m)%nat /\ F = c + 4 * N.of_nat m) by (exists (N.to_nat ((F - c) / 4)); unfold F, settle; lia).
+  destruct U4 as (m & M1 & Em). assert (Le : c + 4 <= F) by lia. clearbody F. assert (NE : w <> []) by (intros ->; cbn in EV; lia).
+  destruct (jump_any false tE [] m w (Forall_nil _) (or_introl eq_refl) NE ltac:(lia)) as (k & E1 & L1 & _ & K1 & _). specialize (K1 Kw).
+  assert (Hit : exists r, (r < Lp q)%nat /\ W = blk q r /\ Ew (blk q r) = (V + 4 - Z.of_N F)%Z).
+  { destruct (okG_blk _ K1) as (_ & R & Eb). rewrite L1, L in R, Eb. unfold W, landed. destruct (find _ _) as [r|] eqn:H.
+    - apply find_some in H as [I T]. apply in_seq in I. exists r. split; [lia|]. split; [reflexivity|apply Z.eqb_eq, T].
+    - exfalso. rewrite LpN_eq in R. pose proof (find_none _ _ H (N.to_nat (idx (itw k w))) ltac:(apply in_seq; lia)) as T. cbv beta in T.
+      rewrite <- blkN_eq, N2Nat.id, Eb in T. apply Z.eqb_neq in T. lia. }
+  destruct Hit as (r & Hr & -> & Er). assert (Hr' : N.of_nat r < LpN q) by (rewrite LpN_eq; lia).
+  pose proof (blk_okG q _ Hr') as Kr. pose proof (idx_blkN q _ Hr') as Ir. rewrite blkN_eq in Kr, Ir. pose proof (blk_len q r) as Lr.
+  destruct (okG_blk w Kw) as (_ & Hw & _). rewrite L in Hw.
+  destruct (land (FE q tE) (idx w) (idx (blk q r)) (F - c) (or_introl eq_refl) ltac:(clear - Hw; cbn [maxSN]; lia) ltac:(rewrite Ir; clear - Hr'; cbn [maxSN]; lia) ltac:(clear - Le; lia)
+    ltac:(rewrite !psiE_G by assumption; clear - Er EV Le; lia)) as [Lr' U].
+  split; [exact Lr|]. split; [exact Er|]. exists (3 * N.to_nat (idx w - idx (blk q r)) + n)%nat. split.
+  - pose proof (idx3 _ (okG_fex _ Kw)) as I. pose proof (idx3 _ (okG_fex _ Kr)) as J. clear - I J Lr' L Lr C Er EV. lia.
+  - eapply evstep_trans; [exact Run|].
+    pose proof (phi_jump_N (FE q tE) (idx w) (idx w - idx (blk q r)) (g - c) l n rr (or_introl eq_refl) ltac:(clear - Hw; cbn [maxSN]; lia) ltac:(clear; lia) ltac:(rewrite U; clear - G Le; lia)) as J.
+    replace (idx w - (idx w - idx (blk q r))) with (idx (blk q r)) in J by (clear - Lr'; lia). rewrite U in J. replace (g - c - (F - c)) with (g - F) in J by (clear - Le; lia).
+    rewrite (regET_phi q _ Kr Lr) in J. exact J.
 Qed.
 End lin3e55_aoff.

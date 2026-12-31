@@ -9,9 +9,9 @@ Definition TA (A u z : Z) : Z :=
   128 * (A * A * A * (4 * A - 15 * (5 * z + 2))) - 96 * (A * A * (5 * z + 2)) + 4 * (A * (5 * z + 2)) + 24 * A + 64 * u + 21 + z.
 Lemma pw_add p k : 0 <= p -> 0 <= k -> 2 ^ (p + k) = 2 ^ p * 2 ^ k.
 Proof. intros. apply Z.pow_add_r; lia. Qed.
-Lemma tokJ_TA ka i j z : (1 <= ka)%nat -> Yq ka i j = 5 * z + 2 -> tokJ ka i j = TA (2 ^ pK ka) (uK ka) z.
+Lemma tokJ_TA ka i j z : Yq ka i j = 5 * z + 2 -> tokJ ka i j = TA (2 ^ pK ka) (uK ka) z.
 Proof.
-  intros Hk E. rewrite token_form, E. unfold TA.
+  intros E. rewrite token_form, E. unfold TA.
   replace (320*uK ka + 103 + (5*z+2)) with ((64*uK ka + 21 + z)*5) by ring.
   rewrite Z.div_mul by lia. ring.
 Qed.
@@ -61,7 +61,7 @@ Variable ka : nat.
 Hypothesis Hk : (3 <= ka)%nat.
 Notation p := (pK ka).
 Notation A := (2 ^ pK ka).
-Lemma p_big : 211 <= p. Proof. pose proof (pK_big ka ltac:(lia)). lia. Qed.
+Lemma p_big : 211 <= p. Proof. pose proof (pK_big ka). lia. Qed.
 Lemma A_big : 1024 <= A /\ p < A.
 Proof.
   pose proof p_big as Hp. split; [|apply Z.pow_gt_lin_r; lia].
@@ -90,10 +90,10 @@ Proof.
   change 16 with (2^4). unfold PK,pK. rewrite <- !Z.pow_add_r by lia. f_equal. lia.
 Qed.
 
-Lemma budget k i j : (3<=k)%nat -> (2<=j)%nat -> expOK i j ->
+Lemma budget k i j : (3<=k)%nat -> expOK i j ->
   3*deficit k i j + 4*tokJ k i j = 128*4^Z.of_nat (PK k) + 24.
 Proof.
-  intros K J E. pose proof (tok_div3 k K i j J E) as R.
+  intros K E. pose proof (tok_div3 k K i j E) as R.
   rewrite KR_val in R by exact K. unfold KRv in R. rewrite p2_pow in R.
   replace (2^(4*pK k+9)) with (32*4^Z.of_nat (PK k)) in R.
   - unfold deficit, PK, pK in *. lia.
@@ -104,12 +104,12 @@ Qed.
 Definition charge15 a u y :=
   (20*a+1)*(480*a*a-1)*y - 120*a - 320*u - 73.
 
-Lemma amount_exact k i j : (3<=k)%nat -> (2<=j)%nat -> expOK i j ->
+Lemma amount_exact k i j : (3<=k)%nat -> expOK i j ->
   15*deficit k i j = 4*charge15 (2^pK k) (uK k) (Yq k i j).
 Proof.
-  intros K J E. destruct (Yq_form k i j J E) as (z & Y & _).
-  pose proof (budget k i j K J E) as B.
-  rewrite width, (tokJ_TA k i j z ltac:(lia) Y) in B.
+  intros K E. destruct (Yq_form k i j E) as (z & Y & _).
+  pose proof (budget k i j K E) as B.
+  rewrite width, (tokJ_TA k i j z Y) in B.
   rewrite Y. unfold TA in B. unfold charge15. ring_simplify in B. ring_simplify. lia.
 Qed.
 
@@ -155,7 +155,7 @@ End Rounding.
 
 Section Contact.
 Variables k i j : nat.
-Hypotheses (K : (3<=k)%nat) (J : (2<=j)%nat) (E : expOK i j).
+Hypotheses (K : (3<=k)%nat) (E : expOK i j).
 Local Notation a := (2^pK k).
 Local Notation y := (Yq k i j).
 Local Notation x := (4^Z.of_nat (PK k)).
@@ -169,8 +169,8 @@ Theorem compare_price :
     160*b*x + 1024*n*a <= n*d).
 Proof.
   destruct (A_big k K) as [A _]. pose proof (u_le k K) as U.
-  destruct (Yq_form k i j J E) as (z & F & G). assert (Y : 2<=y) by lia.
-  pose proof (amount_exact k i j K J E) as D.
+  destruct (Yq_form k i j E) as (z & F & G). assert (Y : 2<=y) by lia.
+  pose proof (amount_exact k i j K E) as D.
   split; [pose proof (ar_c a A); lia |].
   split; [exact (below a _ _ _ _ A U Y (width k) D) |
           exact (above a _ _ _ _ A U Y (width k) D)].
@@ -202,7 +202,7 @@ Theorem token_tests :
   (500*(a*a*a*a)+6<=tokJ k i j <-> 160*y<a).
 Proof.
   destruct compare_price as (C & L & H).
-  pose proof (budget k i j K J E). pose proof (width k).
+  pose proof (budget k i j K E). pose proof (width k).
   rewrite cap_A by exact K. split; [|split].
   - destruct (Z_lt_ge_dec (5*y) a).
     + pose proof (L 5 1 ltac:(lia) ltac:(lia)). lia.
@@ -218,12 +218,12 @@ End Contact.
 
 (* One digit rule. The coefficient of y is -1 modulo a. No size or
    sign assumptions about the current register contents are needed. *)
-Lemma digits k i j m : (3<=k)%nat -> (2<=j)%nat -> expOK i j -> (m|2^pK k) ->
+Lemma digits k i j m : (3<=k)%nat -> expOK i j -> (m|2^pK k) ->
   exists q, 15*(3*Z.of_nat (PK k)+4+remT k i j) =
     -(Yq k i j + 320*uK k + 73) + m*q.
 Proof.
-  intros K J E [b B].
-  pose proof (amount_exact k i j K J E) as F.
+  intros K E [b B].
+  pose proof (amount_exact k i j K E) as F.
   unfold charge15,deficit in F. rewrite B in F.
   exists (b*((480*(b*m)*(20*(b*m)+1)-20)*Yq k i j-120)).
   ring_simplify in F. ring_simplify. lia.
@@ -235,21 +235,21 @@ Variable ka : nat.
 Hypothesis Hk : (3 <= ka)%nat.
 Notation p := (pK ka).
 Notation A := (2 ^ pK ka).
-Theorem cross_Y i j : (2 <= j)%nat -> 0 <= expZ i j -> (capK ka <= tokJ ka i j <-> 5 * Yq ka i j < A).
-Proof. intros J E. pose proof (Price.token_tests ka i j Hk J E) as R. exact (proj1 R). Qed.
-Theorem full_Y i j : (2 <= j)%nat -> 0 <= expZ i j -> (tokJ ka i j <= 14 <-> 4 * A <= 15 * Yq ka i j).
-Proof. intros J E. pose proof (Price.token_tests ka i j Hk J E) as R. exact (proj1 (proj2 R)). Qed.
-Theorem band_Y i j : (2 <= j)%nat -> 0 <= expZ i j ->
+Theorem cross_Y i j : 0 <= expZ i j -> (capK ka <= tokJ ka i j <-> 5 * Yq ka i j < A).
+Proof. intros E. pose proof (Price.token_tests ka i j Hk E) as R. exact (proj1 R). Qed.
+Theorem full_Y i j : 0 <= expZ i j -> (tokJ ka i j <= 14 <-> 4 * A <= 15 * Yq ka i j).
+Proof. intros E. pose proof (Price.token_tests ka i j Hk E) as R. exact (proj1 (proj2 R)). Qed.
+Theorem band_Y i j : 0 <= expZ i j ->
   (500 * (A * A * A * A) + 6 <= tokJ ka i j <-> 160 * Yq ka i j < A).
-Proof. intros J E. pose proof (Price.token_tests ka i j Hk J E) as R. exact (proj2 (proj2 R)). Qed.
+Proof. intros E. pose proof (Price.token_tests ka i j Hk E) as R. exact (proj2 (proj2 R)). Qed.
 Definition Klean (i j : nat) : nat := Z.to_nat (KleanZ p (4 * A - 15 * Yq ka i j)).
-Theorem lean_Y i j : (2 <= j)%nat -> 0 <= expZ i j -> A <= 5 * Yq ka i j -> 15 * Yq ka i j < 4 * A ->
+Theorem lean_Y i j : 0 <= expZ i j -> A <= 5 * Yq ka i j -> 15 * Yq ka i j < 4 * A ->
   let K := Klean i j in
   2 * 4 ^ Z.of_nat (S K) + 27 <= tokJ ka i j /\ tokJ ka i j <= 24 * Z.of_N (LpN K) - 42 * Z.of_nat K - 319 /\
   3 * p + 2 <= 2 * Z.of_nat K /\ Z.of_nat K <= 2 * p + 1.
 Proof.
-  intros Hj He H5 H15 K. destruct (Yq_form ka i j Hj He) as (z & Ez & Hz). pose proof (A_big ka Hk) as [HA HpA]. pose proof (p_big ka Hk) as Hp.
-  unfold K, Klean. rewrite (tokJ_TA ka i j z ltac:(lia) Ez), Ez. rewrite Ez in H5, H15.
+  intros He H5 H15 K. destruct (Yq_form ka i j He) as (z & Ez & Hz). pose proof (A_big ka Hk) as [HA HpA]. pose proof (p_big ka Hk) as Hp.
+  unfold K, Klean. rewrite (tokJ_TA ka i j z Ez), Ez. rewrite Ez in H5, H15.
   set (D := 4 * A - 15 * (5 * z + 2)).
   assert (HD : 1 <= D) by (unfold D; lia).
   pose proof (ar_lean A (uK ka) z HA (u_le ka Hk) Hz H5 HD) as [B1 B2]. fold D in B1, B2.
@@ -284,6 +284,6 @@ Proof.
 Qed.
 Lemma Yq_j1 i j : (2 <= j)%nat -> 0 <= expZ i (S j) -> 256 * Yq ka i (S j) = 1021 * Yq ka i j.
 Proof. unfold expZ. intros Hj He. apply Yq_step; lia. Qed.
-Lemma Yq_pos i j : (2 <= j)%nat -> 0 <= expZ i j -> 2 <= Yq ka i j.
-Proof. intros Hj He. destruct (Yq_form ka i j Hj He) as (z & Ez & Hz). lia. Qed.
+Lemma Yq_pos i j : 0 <= expZ i j -> 2 <= Yq ka i j.
+Proof. intros He. destruct (Yq_form ka i j He) as (z & Ez & Hz). lia. Qed.
 End K.

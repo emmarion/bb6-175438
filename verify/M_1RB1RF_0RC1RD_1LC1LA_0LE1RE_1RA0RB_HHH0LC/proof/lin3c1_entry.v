@@ -1,285 +1,258 @@
-From L3 Require Import r_to_t_count s_frame_to_shed.
-From BusyCoq Require BB62 Helper TM.
+From L3 Require Import r_to_t_count s_frame_to_shed e0_to_e0_fastphi.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump.
+From L3 Require lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3s7_blk.
+Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3s7_blk.
 From Coq Require Import List Arith Lia ZArith NArith Bool.
 Import ListNotations.
+(* The value of a word and the law of one round. *)
+Local Open Scope Z_scope.
+Definition edg (x : ps) : Z :=
+  match x with lin3k_phi.pA => 3 | pB => 2 | pBp => 1 | pC => 1 | pD => 0 | pDp => -1 end.
+Fixpoint Ew (w : list ps) : Z :=
+  match w with [] => 0 | x :: v => edg x * 4 ^ Z.of_nat (S (length v)) + Ew v end.
+Definition b2z (b : bool) : Z := if b then 1 else 0.
+Definition b2n (b : bool) : N := if b then 1%N else 0%N.
+Lemma p4S k : 4 ^ Z.of_nat (S k) = 4 * 4 ^ Z.of_nat k.
+Proof. rewrite Nat2Z.inj_succ, Z.pow_succ_r by lia. reflexivity. Qed.
+Lemma p4pos k : 0 < 4 ^ Z.of_nat k.
+Proof. apply Z.pow_pos_nonneg; lia. Qed.
+Lemma Ew_app u v : Ew (u ++ v) = 4 ^ Z.of_nat (length v) * Ew u + Ew v.
+Proof.
+  induction u as [|x u IH]; [cbn [app Ew]; lia|]. cbn [app Ew]. rewrite IH, length_app.
+  rewrite !p4S, Nat2Z.inj_add, Z.pow_add_r by lia. ring.
+Qed.
+Lemma Ew_ub w : Ew w <= 4 ^ Z.of_nat (S (length w)) - 4.
+Proof.
+  induction w as [|x v IH]; [cbn; lia|]. cbn [Ew length]. rewrite (p4S (S (length v))).
+  pose proof (p4pos (S (length v))). destruct x; cbn [edg]; lia.
+Qed.
+Lemma Ew_Dp v : Ew (pDp :: v) < 0.
+Proof. cbn [Ew edg]. pose proof (Ew_ub v). pose proof (p4pos (S (length v))). lia. Qed.
+Lemma rndc_law w : forall cin w' cout e, ~ In pBp w -> rndc cin w = (w', cout, e) ->
+  length w' = length w /\ e = true /\
+  Ew w' = Ew w - 4 * b2z cin + b2z cout * 4 ^ Z.of_nat (S (length w)) /\
+  (nfrz w' + b2n cout <= nfrz w + b2n cin)%N /\ (cellsW w' + b2n cout = cellsW w + b2n cin)%N.
+Proof.
+  induction w as [|x v IH]; intros cin w' cout e Hb H.
+  - cbn in H. injection H as <- <- <-. destruct cin; cbn; repeat split; lia.
+  - assert (Hb' : ~ In pBp v) by (intro; apply Hb; right; assumption).
+    assert (Hx : x <> pBp) by (intro; apply Hb; left; congruence).
+    destruct (rndc cin v) as [[v2 c] e0] eqn:E.
+    destruct (IH cin v2 c e0 Hb' E) as (L & Ee & EE & EF & EC).
+    rewrite rndc_cons, E in H by exact Hx. injection H as <- <- <-.
+    cbn [length Ew nfrz cellsW]. rewrite L, EE. rewrite (p4S (S (length v))).
+    set (p := 4 ^ Z.of_nat (S (length v))) in *.
+    split; [reflexivity|]. split; [exact Ee|].
+    destruct x; try congruence; destruct c; destruct cin; cbn [pre pinc cy edg b2z b2n nfz ccl] in *;
+      (split; [(clear - p;lia)|split; (clear - EC EF;lia)]).
+Qed.
+Theorem rnd_law w w' c e : rnd w = (w', c, e) ->
+  length w' = length w /\ Ew w' = Ew w - 4 * b2z e + b2z c * 4 ^ Z.of_nat (S (length w)) /\
+  ((e = true /\ ~ In pBp w /\ (cellsW w' + b2n c = cellsW w + 1)%N) \/
+   (e = false /\ (nfrz w' + b2n c < nfrz w)%N /\ (cellsW w' + 3 + b2n c = cellsW w)%N)).
+Proof.
+  intro H. destruct (bfree_or_split w) as [Hb | (u & v & -> & Hu)].
+  - destruct (rndc_law w true w' c e Hb H) as (L & -> & EE & EF & EC).
+    split; [exact L|]. split; [cbn [b2z] in *; lia|]. left. cbn [b2n] in EC. auto.
+  - unfold rnd in H. rewrite rndc_split in H by exact Hu.
+    destruct (rndc false u) as [[u1 c1] e1] eqn:E. injection H as <- <- <-.
+    destruct (rndc_law u false u1 c1 e1 Hu E) as (L & _ & EE & EF & EC).
+    rewrite !length_app. cbn [length]. rewrite L. split; [reflexivity|].
+    rewrite !Ew_app. cbn [Ew edg length b2z] in *. rewrite EE.
+    split.
+    + replace (S (length u + S (length v))) with (S (length u) + S (length v))%nat by lia.
+      rewrite (Nat2Z.inj_add (S (length u))), Z.pow_add_r by lia. ring.
+    + right. split; [reflexivity|]. rewrite !nfrz_app, !cellsW_app. cbn [nfrz cellsW nfz ccl b2n] in *. lia.
+Qed.
+Lemma carry_top w w' e : rnd w = (w', true, e) -> w = [] \/ exists v, w = pDp :: v.
+Proof.
+  destruct w as [|x v]; [auto|]. intro H. right. unfold rnd in H.
+  destruct x; cbn [rndc] in H; try (destruct (rndc true v) as [[v2 c] e0]);
+    apply (f_equal (fun t => snd (fst t))) in H; cbn [fst snd cy] in H; try discriminate. eexists. reflexivity.
+Qed.
+Lemma Ew_lb w : 4 - 4 ^ Z.of_nat (S (length w)) <= 3 * Ew w.
+Proof.
+  induction w as [|x v IH]; [cbn; lia|]. cbn [Ew length]. rewrite (p4S (S (length v))).
+  pose proof (p4pos (S (length v))). destruct x; cbn [edg]; lia.
+Qed.
+Lemma Ew_mod4 w : exists k, Ew w = 4 * k.
+Proof.
+  induction w as [|x v [k IH]]; [exists 0; reflexivity|]. cbn [Ew]. rewrite p4S, IH.
+  exists (edg x * 4 ^ Z.of_nat (length v) + k). ring.
+Qed.
 Local Open Scope nat_scope.
-Definition r1 (w : list ps) : list ps := fst (fst (rnd w)).
-Definition cr (w : list ps) : bool := snd (fst (rnd w)).
-Fixpoint iterw (n : nat) (w : list ps) : list ps := match n with O => w | S n' => r1 (iterw n' w) end.
-Fixpoint ccount (n : nat) (w : list ps) : nat :=
-  match n with O => 0 | S n' => ccount n' w + (if cr (iterw n' w) then 1 else 0) end.
-Definition canon (p : nat) (w : list ps) : Prop := exists rho, rho < Lp p /\ w = blk p rho.
+(* Rounds of a word: itw applies them, cc counts the carries out of it,
+   ix is its index. A round lowers the index by one, a carry adds L. *)
 Lemma rndc_len cin w : length (fst (fst (rndc cin w))) = length w.
 Proof.
   induction w as [|x w IH]; [reflexivity|].
   destruct x; cbn [rndc]; try reflexivity;
     destruct (rndc cin w) as [[w' c] e]; cbn [fst length] in *; rewrite IH; reflexivity.
 Qed.
-Lemma r1_len w : length (r1 w) = length w.
+Definition rw (w : list ps) : list ps := fst (fst (rnd w)).
+Fixpoint itw (n : nat) (w : list ps) : list ps := match n with O => w | S k => itw k (rw w) end.
+Lemma rw_length w : length (rw w) = length w.
 Proof. apply rndc_len. Qed.
-Lemma iterw_len n w : length (iterw n w) = length w.
-Proof. induction n; cbn [iterw]; [reflexivity|]. rewrite r1_len. exact IHn. Qed.
-Lemma iterw_add a b w : iterw (a + b) w = iterw a (iterw b w).
-Proof. induction a; cbn [iterw plus]; [reflexivity|]. rewrite IHa. reflexivity. Qed.
-Lemma iterw_S_in n w : iterw (S n) w = iterw n (r1 w).
-Proof. replace (S n) with (n + 1) by lia. rewrite iterw_add. reflexivity. Qed.
-Lemma ccount_S_in n : forall w, ccount (S n) w = (if cr w then 1 else 0) + ccount n (r1 w).
+Lemma itw_length n : forall w, length (itw n w) = length w.
+Proof. induction n as [|n IH]; intro w; [reflexivity|]. cbn [itw]. rewrite IH. apply rw_length. Qed.
+Lemma itw_add a : forall b w, itw (a + b) w = itw b (itw a w).
+Proof. induction a as [|a IH]; intros b w; [reflexivity|]. cbn [Nat.add itw]. apply IH. Qed.
+Lemma rnd_okG v : okG v -> exists e,
+  rnd v = (blkN (length v) (if (idx v =? 0)%N then LpN (length v) - 1 else idx v - 1)%N, (idx v =? 0)%N, e).
 Proof.
-  induction n as [|n IH]; intro w; [cbn; destruct (cr w); reflexivity|].
-  change (ccount (S (S n)) w) with (ccount (S n) w + (if cr (iterw (S n) w) then 1 else 0)).
-  rewrite IH, iterw_S_in. cbn [ccount]. lia.
+  intro Hv. destruct (okG_blk v Hv) as (Hf & Hlt & Hb).
+  set (p := length v) in *. set (rho := N.to_nat (idx v)).
+  assert (Hr : rho < Lp p) by (unfold rho; rewrite LpN_eq in Hlt; lia).
+  destruct (rnd_blk p rho Hr) as [e E]. exists e.
+  rewrite <- (N2Nat.id (idx v)) in Hb. fold rho in Hb. rewrite blkN_eq in Hb. rewrite Hb in E. rewrite E.
+  unfold predw.
+  destruct (Nat.eqb_spec rho 0) as [E0|E0]; destruct (N.eqb_spec (idx v) 0) as [E1|E1]; try (unfold rho in *; lia).
+  - rewrite <- blkN_eq. repeat f_equal. rewrite LpN_eq. lia.
+  - rewrite <- blkN_eq. repeat f_equal. unfold rho. lia.
 Qed.
-Lemma ccount_mono n m w : n <= m -> ccount n w <= ccount m w.
-Proof. induction 1; [lia|]. cbn [ccount]. lia. Qed.
-Definition baseZ (l : Z) (x : ps) : Z :=
-  match x with
-  | pDp => 1 - l | pD => 1 | pC => l + 1 | pBp => l + 2 | pB => 2 * l + 2 | pA => 3 * l + 2
-  end.
-Fixpoint Vz (w : list ps) : Z :=
-  match w with [] => 0 | x :: w' => (baseZ (Z.of_nat (Lp (length w'))) x + Vz w')%Z end.
-Lemma Lp_S_Z p : Z.of_nat (Lp (S p)) = (4 * Z.of_nat (Lp p) + 1)%Z.
-Proof. cbn [Lp]. lia. Qed.
-Lemma rndc_V cin w : let '(w', c, e) := rndc cin w in
-  Vz w' = (Vz w - (if e then (if cin then 1 else 0) else 1) + (if c then Z.of_nat (Lp (length w)) else 0))%Z.
+Theorem okG_rnd1 x v : okG v -> okG (rw (x :: v)).
 Proof.
-  induction w as [|x w IH].
-  - cbn. destruct cin; reflexivity.
-  - destruct (ps_eq_dec x pBp) as [->|Hx].
-    + cbn [rndc Vz length baseZ]. lia.
-    + rewrite rndc_cons by exact Hx. pose proof (rndc_len cin w) as HL.
-      destruct (rndc cin w) as [[w' c] e]. cbn [fst snd] in *.
-      cbn [Vz length]. rewrite HL, IH, Lp_S_Z.
-      destruct x; try congruence; destruct c; cbn [pre pinc cy baseZ]; lia.
+  intro Hv. unfold rw. destruct (ps_eq_dec x pBp) as [->|Hx].
+  { cbn. split; [exact Hv|exact I]. }
+  rewrite (rnd_cons x v Hx). cbn [fst]. destruct (rnd_okG v Hv) as [e E]. rewrite E. cbn [fst snd].
+  destruct (okG_blk v Hv) as (Hf & Hlt & Hb).
+  set (r' := (if (idx v =? 0)%N then (LpN (length v) - 1)%N else (idx v - 1)%N)).
+  assert (Hr' : (r' < LpN (length v))%N) by (unfold r'; destruct (N.eqb_spec (idx v) 0); lia).
+  cbn [okG]. split; [apply blk_okG; exact Hr'|]. rewrite blkN_length, (idx_blkN _ _ Hr').
+  unfold r'. destruct (N.eqb_spec (idx v) 0); destruct x; cbn [pre pinc]; try congruence; try exact I; lia.
 Qed.
-Theorem rnd_V w : Vz (r1 w) = (Vz w - 1 + (if cr w then Z.of_nat (Lp (length w)) else 0))%Z.
+Theorem okG_rw w : okG w -> okG (rw w).
+Proof. destruct w as [|x v]; [intros _; exact I|]. cbn [okG]. intros [Hv _]. apply okG_rnd1. exact Hv. Qed.
+Lemma okG_itw n : forall w, okG w -> okG (itw n w).
+Proof. induction n as [|n IH]; intros w H; [exact H|]. cbn [itw]. apply IH, okG_rw, H. Qed.
+Definition cyo (w : list ps) : bool := snd (fst (rnd w)).
+Fixpoint cc (n : nat) (w : list ps) : nat := match n with O => 0 | S k => (if cyo w then 1 else 0) + cc k (rw w) end.
+Definition ix (w : list ps) : Z := (Z.of_N (valW w) - Z.of_N (fex w))%Z.
+Lemma ix3 w : (3 * ix w = Ew w + Z.of_N (cellsW w) + 2 * Z.of_nat (length w))%Z.
 Proof.
-  unfold r1, cr, rnd. pose proof (rndc_V true w) as H.
-  destruct (rndc true w) as [[w' c] e]. cbn [fst snd]. rewrite H. destruct e; lia.
+  unfold ix. induction w as [|x v IH]; [reflexivity|]. cbn [valW fex Ew cellsW length].
+  pose proof (lin3z04_blk.pow_L (length v)) as EL. apply (f_equal Z.of_N) in EL. pose proof (LpN_pos (length v)).
+  destruct x; cbn [offp nfz edg ccl]; rewrite ?N2Z.inj_add, ?N2Z.inj_sub by lia; lia.
 Qed.
-Theorem iterw_V n w :
-  Vz (iterw n w) = (Vz w - Z.of_nat n + Z.of_nat (ccount n w) * Z.of_nat (Lp (length w)))%Z.
+Lemma ix_bnd w : (2 * Z.of_nat (length w) + 1 - Z.of_N (LpN (length w)) <= ix w < Z.of_N (LpN (length w)) + Z.of_nat (length w))%Z.
 Proof.
-  induction n as [|n IH]; [cbn; lia|]. cbn [iterw ccount]. rewrite rnd_V, IH, iterw_len.
-  destruct (cr (iterw n w)); lia.
+  unfold ix. induction w as [|x v IH]; [cbn; lia|]. cbn [valW fex length]. rewrite LpN_S. pose proof (LpN_pos (length v)).
+  destruct x; cbn [offp nfz]; lia.
 Qed.
-Theorem Vz_blk p : forall rho, rho < Lp p -> Vz (blk p rho) = Z.of_nat rho.
+Lemma ix_pos w : (0 <= Ew w)%Z -> (Z.of_nat (length w) <= ix w)%Z.
 Proof.
-  induction p as [|p IH]; intros rho Hr.
-  - cbn in Hr. assert (rho = 0) by lia. subst. reflexivity.
-  - pose proof (Lp_pos p) as Hl. cbn [Lp] in Hr. set (l := Lp p) in *.
-    destruct (Nat.eqb_spec rho 0) as [->|H0].
-    + rewrite blkS_0. cbn [Vz]. rewrite blk_len, IH by lia. cbn [baseZ]. fold l. lia.
-    + destruct (Nat.leb_spec rho l).
-      * rewrite blkS_D by lia. cbn [Vz]. rewrite blk_len, IH by lia. cbn [baseZ]. lia.
-      * destruct (Nat.leb_spec rho (2 * l)).
-        -- rewrite blkS_C by lia. cbn [Vz]. rewrite blk_len, IH by lia. cbn [baseZ]. fold l. lia.
-        -- destruct (Nat.eqb_spec rho (2 * l + 1)).
-           ++ rewrite blkS_b by lia. cbn [Vz]. rewrite blk_len, IH by lia. cbn [baseZ]. fold l. lia.
-           ++ destruct (Nat.leb_spec rho (3 * l + 1)).
-              ** rewrite blkS_B by lia. cbn [Vz]. rewrite blk_len, IH by lia. cbn [baseZ]. fold l. lia.
-              ** rewrite blkS_A by lia. cbn [Vz]. rewrite blk_len, IH by lia. cbn [baseZ]. fold l. lia.
+  induction w as [|x v IH]; [cbn; lia|]. destruct x; try (pose proof (Ew_Dp v); lia).
+  5: { cbn [Ew edg]. intro H. specialize (IH ltac:(lia)). unfold ix in *. cbn [valW fex offp nfz length]. lia. }
+  all: intros _; pose proof (ix_bnd v) as B; pose proof (LpN_pos (length v)); unfold ix in *;
+    cbn [valW fex offp nfz length]; lia.
 Qed.
-Lemma Vz_lower w : (Vz w + Z.of_nat (Lp (length w)) >= 2 * Z.of_nat (length w) + 1)%Z.
+Lemma ix_blk p r : r < Lp p -> ix (blk p r) = Z.of_nat r.
 Proof.
-  induction w as [|x w IH]; [cbn; lia|].
-  cbn [Vz length]. rewrite Lp_S_Z. pose proof (Lp_pos (length w)).
-  destruct x; cbn [baseZ]; lia.
+  intro H. rewrite <- blkN_eq. pose proof (valW_blkN p (N.of_nat r) ltac:(rewrite LpN_eq; lia)) as V. unfold ix. lia.
 Qed.
-Lemma canon_r1 p w : canon p w -> canon p (r1 w).
+(* The cells that n rounds read: a round reads four or removes a mark. *)
+Fixpoint readW (n : nat) (w : list ps) : nat := match n with O => 0 | S k => (if snd (rnd w) then 4 else 0) + readW k (rw w) end.
+Lemma readW_le n : forall w, readW n w <= 4 * n.
+Proof. induction n as [|n IH]; intro w; cbn [readW]; [lia|]. specialize (IH (rw w)). destruct (snd (rnd w)); lia. Qed.
+(* The account of n rounds: the value pays the cells read, a carry adds one full bank, and each round moves three cells to the left. *)
+Lemma itw_law n : forall w,
+  (Ew (itw n w) = Ew w + Z.of_nat (cc n w) * 4 ^ Z.of_nat (S (length w)) - Z.of_nat (readW n w))%Z /\
+  (cellsW (itw n w) + N.of_nat (cc n w) + N.of_nat (3 * n) = cellsW w + N.of_nat (readW n w))%N.
 Proof.
-  intros (rho & Hr & ->). destruct (rnd_blk p rho Hr) as [e He]. unfold r1. rewrite He. cbn [fst].
-  exists (predw p rho). split; [|reflexivity]. unfold predw. destruct (rho =? 0); lia.
+  induction n as [|n IH]; intro w; cbn [itw cc readW]; [lia|]. destruct (IH (rw w)) as [V C]. rewrite rw_length in V. unfold rw, cyo in *.
+  destruct (rnd w) as [[x c] e] eqn:E. destruct (rnd_law _ _ _ _ E) as (_ & V1 & C1). cbn [fst snd] in *.
+  destruct C1 as [(-> & _ & C1)|(-> & _ & C1)]; destruct c; cbn [b2z b2n] in *; split; lia.
 Qed.
-Lemma canon_iterw p w n : canon p w -> canon p (iterw n w).
-Proof. intro H. induction n; cbn [iterw]; [exact H|]. apply canon_r1. exact IHn. Qed.
-Lemma canon_cons p s x : canon p s -> x = pB \/ x = pC \/ x = pD -> canon (S p) (x :: s).
+(* So the value alone bounds the carries. *)
+Lemma carries n w a : (Z.of_nat (readW n w) <= Ew w + b2z a * 4 ^ Z.of_nat (S (length w)))%Z -> cc n w <= if a then 1 else 0.
 Proof.
-  intros (rho & Hr & ->) Hx. pose proof (Lp_pos p). cbn [Lp].
-  destruct Hx as [->|[->| ->]].
-  - exists (2 * Lp p + 2 + rho). split; [cbn [Lp] in *; lia|]. rewrite blkS_B by lia. f_equal. f_equal. lia.
-  - exists (Lp p + 1 + rho). split; [cbn [Lp] in *; lia|]. rewrite blkS_C by lia. f_equal. f_equal. lia.
-  - exists (1 + rho). split; [cbn [Lp] in *; lia|]. rewrite blkS_D by lia. f_equal. f_equal. lia.
+  intro B. destruct (itw_law n w) as [V _]. pose proof (Ew_ub (itw n w)) as U. rewrite itw_length in U.
+  pose proof (p4pos (S (length w))). destruct a; cbn [b2z] in B; nia.
 Qed.
-Lemma r1_cons x s : x <> pBp -> r1 (x :: s) = (if cr s then pinc (pre x) else pre x) :: r1 s.
+Lemma ix_itw n w : ix (itw n w) = (ix w - Z.of_nat n + Z.of_nat (cc n w) * Z.of_N (LpN (length w)))%Z.
 Proof.
-  intro Hx. unfold r1, cr, rnd. destruct x; try congruence; cbn [rndc];
-    destruct (rndc true s) as [[? ?] ?]; reflexivity.
+  destruct (itw_law n w) as [V C]. pose proof (ix3 w) as A. pose proof (ix3 (itw n w)) as B. rewrite itw_length in B.
+  pose proof (lin3z04_blk.pow_L (length w)) as EL. apply (f_equal Z.of_N) in EL.
+  assert (P : (4 ^ Z.of_nat (S (length w)) = 3 * Z.of_N (LpN (length w)) + 1)%Z) by lia. rewrite P in V. lia.
 Qed.
-Lemma r1_b s : r1 (pBp :: s) = pC :: s.
-Proof. reflexivity. Qed.
-Theorem R1 p s x : canon p s -> canon (S p) (r1 (x :: s)).
+Lemma itw_S n w : itw (S n) w = rw (itw n w).
+Proof. rewrite <- Nat.add_1_r, itw_add. reflexivity. Qed.
+Lemma cc_add a : forall b w, cc (a + b) w = cc a w + cc b (itw a w).
+Proof. induction a as [|a IH]; intros; [reflexivity|]. cbn [Nat.add cc itw]. rewrite IH. lia. Qed.
+Lemma cc_S n w : cc (S n) w = cc n w + (if cyo (itw n w) then 1 else 0).
+Proof. rewrite <- Nat.add_1_r, cc_add. cbn [cc]. lia. Qed.
+Lemma rw_cons x s : x <> pBp -> rw (x :: s) = (if cyo s then pinc (pre x) else pre x) :: rw s.
+Proof. intro H. unfold rw, cyo. rewrite (rnd_cons x s H). reflexivity. Qed.
+Lemma cyo_cons x s : x <> pBp -> cyo (x :: s) = cy x.
+Proof. intro H. unfold cyo. rewrite (rnd_cons x s H). reflexivity. Qed.
+(* The tail of a word loses at most one round to a mark at the head: the
+   mark becomes C, and the one carry that is left can only bring it to B. *)
+Lemma lag x s p : cc p s <= 1 -> forall k, k <= p ->
+  (exists y, itw k (x :: s) = y :: itw k s) \/
+  exists j y, k = S j /\ itw k (x :: s) = y :: itw j s /\ (y = pC \/ y = pD /\ cc j s = 1).
 Proof.
-  intros Hs. destruct (ps_eq_dec x pBp) as [->|Hx].
-  - rewrite r1_b. apply canon_cons; [exact Hs | tauto].
-  - rewrite (r1_cons x s Hx). destruct Hs as (sg & Hsg & ->).
-    destruct (rnd_blk p sg Hsg) as [e He]. unfold cr, r1. rewrite He. cbn [fst snd]. unfold predw.
-    cbn [Lp]. set (l := Lp p) in *.
-    destruct (Nat.eqb_spec sg 0) as [->|H0]; destruct x; try congruence; cbn [pre pinc].
-    + exists (3 * l + 1). split; [cbn [Lp] in *; lia|]. rewrite blkS_B by lia. fold l. do 2 f_equal; lia.
-    + exists (2 * l + 1). split; [cbn [Lp] in *; lia|]. rewrite blkS_b by lia. fold l. reflexivity.
-    + exists l. split; [cbn [Lp] in *; lia|]. rewrite blkS_D by lia. fold l. do 2 f_equal; lia.
-    + exists 0. split; [cbn [Lp] in *; lia|]. rewrite blkS_0. fold l. reflexivity.
-    + exists (3 * l + 1). split; [cbn [Lp] in *; lia|]. rewrite blkS_B by lia. fold l. do 2 f_equal; lia.
-    + exists (3 * l + 1 + sg). split; [cbn [Lp] in *; lia|]. rewrite blkS_A by lia. fold l. do 2 f_equal; lia.
-    + exists (2 * l + 1 + sg). split; [cbn [Lp] in *; lia|]. rewrite blkS_B by lia. fold l. do 2 f_equal; lia.
-    + exists (l + sg). split; [cbn [Lp] in *; lia|]. rewrite blkS_C by lia. fold l. do 2 f_equal; lia.
-    + exists sg. split; [cbn [Lp] in *; lia|]. rewrite blkS_D by lia. fold l. do 2 f_equal; lia.
-    + exists (3 * l + 1 + sg). split; [cbn [Lp] in *; lia|]. rewrite blkS_A by lia. fold l. do 2 f_equal; lia.
+  intros C k. induction k as [|k IH]; intro K; [left; eexists; reflexivity|].
+  destruct (IH ltac:(lia)) as [(y & E)|(j & y & -> & E & Y)]; rewrite itw_S, E.
+  - destruct (ps_eq_dec y pBp) as [->|N]; [right; exists k, pC; split; [reflexivity|split; [reflexivity|left; reflexivity]]|].
+    left. rewrite rw_cons, itw_S by exact N. eexists. reflexivity.
+  - right. exists (S j). rewrite rw_cons, <- itw_S by (destruct Y as [->|[-> _]]; discriminate).
+    eexists. split; [reflexivity|]. split; [reflexivity|].
+    replace p with (S j + (p - S j)) in C by lia. rewrite cc_add in C. rewrite cc_S in C |- *.
+    destruct Y as [->|[-> Y]]; destruct (cyo (itw j s)); cbn [pre pinc]; first [left; reflexivity|exfalso; lia|right; split; [reflexivity|lia]].
 Qed.
-Lemma carries_from_canon w n : 1 <= length w -> length w <= n <= length w + 2 ->
-  canon (length w) (iterw n w) -> ccount n w <= 1.
+Theorem settle w : okG (itw (length w) w).
 Proof.
-  intros H1 Hn (rho & Hr & HE).
-  pose proof (iterw_V n w) as HV. rewrite HE, Vz_blk in HV by exact Hr.
-  pose proof (Vz_lower w) as HL.
-  set (L := Z.of_nat (Lp (length w))) in *. set (c := Z.of_nat (ccount n w)) in *.
-  assert (Hc : (c * L < 2 * L)%Z) by lia.
-  assert (HLp : (0 < L)%Z) by (unfold L; pose proof (Lp_pos (length w)); lia).
-  apply Z.mul_lt_mono_pos_r in Hc; [|exact HLp]. unfold c in Hc. lia.
+  induction w as [|x s IH]; [exact I|]. cbn [length].
+  assert (C : cc (length s) s <= 1).
+  { pose proof (ix_itw (length s) s) as V. pose proof (ix_bnd s). pose proof (ix_bnd (itw (length s) s)) as B.
+    rewrite itw_length in B. nia. }
+  rewrite itw_S. destruct (lag x s _ C _ (le_n _)) as [(y & E)|(j & y & L & E & Y)]; rewrite E; [exact (okG_rnd1 _ _ IH)|].
+  rewrite rw_cons, <- itw_S, <- L by (destruct Y as [->|[-> _]]; discriminate). split; [exact IH|].
+  rewrite L, cc_S in C.
+  destruct Y as [->|[-> Y]]; destruct (cyo (itw j s)); cbn [pre pinc]; try exact I; lia.
 Qed.
-Fixpoint trj (x : ps) (s : list ps) (k : nat) : ps * nat * nat :=
-  match k with
-  | O => (x, 0, 0)
-  | S k' => let '(y, j, f) := trj x s k' in
-            match y with
-            | pBp => (pC, j, S f)
-            | _ => ((if cr (iterw j s) then pinc (pre y) else pre y), S j, f)
-            end
-  end.
-Lemma trj_ok x s k : let '(y, j, f) := trj x s k in iterw k (x :: s) = y :: iterw j s /\ j + f = k.
+
+Lemma ix_ok w : okG w -> (0 <= ix w < Z.of_N (LpN (length w)))%Z /\ blk (length w) (Z.to_nat (ix w)) = w.
 Proof.
-  induction k as [|k IH]; [split; reflexivity|]. cbn [trj iterw].
-  destruct (trj x s k) as [[y j] f]. destruct IH as [IH1 IH2]. rewrite IH1.
-  destruct (ps_eq_dec y pBp) as [->|Hy].
-  - rewrite r1_b. split; [reflexivity | lia].
-  - rewrite (r1_cons y _ Hy). destruct y; try congruence; (split; [reflexivity | lia]).
+  intro H. destruct (okG_blk w H) as (F & B & E). unfold ix, idx in *. split; [lia|].
+  rewrite <- blkN_eq. etransitivity; [|exact E]. f_equal. lia.
 Qed.
-Lemma trj_inv x s p : ccount p s <= 1 -> forall k, k <= p ->
-  let '(y, j, f) := trj x s k in f = 0 \/ (f = 1 /\ (y = pC \/ (y = pD /\ ccount j s = 1))).
+Lemma no_lap w n : length w <= n -> (Z.of_nat n <= ix w)%Z ->
+  cc n w = 0 /\ itw n w = blk (length w) (Z.to_nat (ix w - Z.of_nat n)).
 Proof.
-  intros Hc. induction k as [|k IH]; intro Hk; [left; reflexivity|].
-  pose proof (trj_ok x s k) as Hok. cbn [trj].
-  destruct (trj x s k) as [[y j] f]. destruct Hok as [_ Hjf].
-  specialize (IH ltac:(lia)).
-  assert (Hcj : ccount (S j) s <= 1) by (pose proof (ccount_mono (S j) p s ltac:(lia)); lia).
-  cbn [ccount] in Hcj.
-  destruct IH as [-> | (-> & [-> | (-> & Hcc)])].
-  - destruct y; try (left; reflexivity). right. split; [reflexivity | left; reflexivity].
-  - cbn [pre pinc]. right. split; [reflexivity|].
-    destruct (cr (iterw j s)) eqn:E; [right; split; [reflexivity|] | left; reflexivity].
-    cbn [ccount]. rewrite E. lia.
-  - cbn [pre pinc]. right. split; [reflexivity|].
-    destruct (cr (iterw j s)) eqn:E; [lia|]. right. split; [reflexivity|].
-    cbn [ccount]. rewrite E. lia.
+  intros L V. assert (G : okG (itw n w)).
+  { replace n with (length w + (n - length w)) by lia. rewrite itw_add. apply okG_itw, settle. }
+  destruct (ix_ok _ G) as [B E]. rewrite itw_length in B, E. pose proof (ix_itw n w) as I.
+  assert (C : cc n w = 0) by nia. rewrite C in I. split; [exact C|]. rewrite <- E at 1. do 2 f_equal. lia.
 Qed.
-Theorem entry w : canon (length w) (iterw (length w) w).
+(* As many rounds as letters carry at most once, and not at all from a value of at least 0. *)
+Lemma one_carry w (a : bool) : (a = false -> (0 <= Ew w)%Z) -> cc (length w) w <= if a then 1 else 0.
 Proof.
-  induction w as [|x s IH].
-  - exists 0. split; [cbn; lia | reflexivity].
-  - cbn [length]. remember (length s) as p eqn:Ep.
-    assert (Hcan : forall n, p <= n -> canon p (iterw n s)).
-    { intros n Hn. replace n with ((n - p) + p) by lia. rewrite iterw_add. apply canon_iterw. exact IH. }
-    assert (Hc : ccount p s <= 1).
-    { destruct (Nat.eq_dec p 0) as [E0|E0]; [rewrite E0; cbn; lia|].
-      assert (H : ccount (p + 2) s <= 1).
-      { apply carries_from_canon; [lia | lia | rewrite <- Ep; apply Hcan; lia]. }
-      pose proof (ccount_mono p (p + 2) s ltac:(lia)). lia. }
-    pose proof (trj_inv x s p Hc p (le_n _)) as Hinv. pose proof (trj_ok x s p) as Hok.
-    cbn [iterw]. destruct (trj x s p) as [[y j] f]. destruct Hok as [Hit Hjf]. rewrite Hit.
-    destruct Hinv as [-> | (-> & Hy)].
-    + replace j with p by lia. apply R1. apply Hcan. lia.
-    + assert (Hj : S j = p) by lia.
-      assert (Hcp : ccount (S j) s <= 1) by (rewrite Hj; exact Hc). cbn [ccount] in Hcp.
-      destruct Hy as [-> | (-> & Hcc)].
-      * rewrite r1_cons by discriminate. cbn [pre pinc].
-        change (r1 (iterw j s)) with (iterw (S j) s). rewrite Hj.
-        apply canon_cons; [apply Hcan; lia|]. destruct (cr (iterw j s)); tauto.
-      * rewrite r1_cons by discriminate. cbn [pre pinc].
-        destruct (cr (iterw j s)) eqn:E; [lia|].
-        change (r1 (iterw j s)) with (iterw (S j) s). rewrite Hj.
-        apply canon_cons; [apply Hcan; lia | tauto].
+  intro H. destruct a; [|rewrite (proj1 (no_lap w _ (le_n _) (ix_pos w (H eq_refl)))); lia].
+  pose proof (ix_itw (length w) w). pose proof (ix_bnd w). pose proof (ix_bnd (itw (length w) w)) as B. rewrite itw_length in B. nia.
 Qed.
-Corollary entry_after w n : length w <= n -> canon (length w) (iterw n w).
+Lemma iter_odd T : T = tE \/ T = t1 -> forall k w h, h + cc k w <= 1 ->
+  exists u, iterC k (enc (2 :: h :: dg w ++ [0])) T = Some (enc (2 :: (h + cc k w) :: dg (itw k w) ++ [0]), T, u).
 Proof.
-  intro Hn. replace n with ((n - length w) + length w) by lia. rewrite iterw_add.
-  apply canon_iterw. apply entry.
+  intro HT. induction k as [|k IH]; intros w h C; [exists 0; cbn; rewrite Nat.add_0_r; reflexivity|].
+  cbn [cc] in C. pose proof (bridge [h] w T ltac:(constructor; [lia|constructor]) HT) as B. cbn [app] in B.
+  cbn [iterC cc itw]. rewrite B. unfold rw, cyo in *. destruct (rnd w) as [[x c] e]. cbn [fst snd] in *.
+  replace (addLast c [2; h]) with [2; (if c then 1 else 0) + h] by (destruct c; reflexivity). cbn [app].
+  destruct (IH x ((if c then 1 else 0) + h) ltac:(lia)) as [u E]. rewrite E.
+  rewrite (Nat.add_assoc h), (Nat.add_comm h). eexists. reflexivity.
 Qed.
-Corollary carries_le1 w : 1 <= length w -> ccount (length w + 2) w <= 1.
-Proof. intro H. apply carries_from_canon; [exact H | lia | apply entry_after; lia]. Qed.
-Theorem entry_exact w n : length w <= n ->
-  exists rho, rho < Lp (length w) /\ iterw n w = blk (length w) rho /\
-  Z.of_nat rho = (Vz w - Z.of_nat n + Z.of_nat (ccount n w) * Z.of_nat (Lp (length w)))%Z.
+Theorem iter_odd_ovf T : T = tE \/ T = t1 -> forall k w, cc k w = 0 -> cyo (itw k w) = true ->
+  exists u, iterC (S k) (enc (2 :: 1 :: dg w ++ [0])) T = Some (enc (2 :: 2 :: dg (itw (S k) w) ++ [0]), T, u).
 Proof.
-  intro Hn. destruct (entry_after w n Hn) as (rho & Hr & HE). exists rho. split; [exact Hr|]. split; [exact HE|].
-  rewrite <- (Vz_blk _ _ Hr), <- HE. apply iterw_V.
-Qed.
-Lemma entry_no_carry w n : length w <= n -> (Z.of_nat n <= Vz w)%Z ->
-  ccount n w = 0 /\ iterw n w = blk (length w) (Z.to_nat (Vz w - Z.of_nat n)).
-Proof.
-  intros Hn HV. destruct (entry_exact w n Hn) as (rho & Hr & HE & HZ).
-  destruct (ccount n w) as [|c].
-  - split; [reflexivity|]. rewrite HE. f_equal. lia.
-  - rewrite Nat2Z.inj_succ in HZ. nia.
-Qed.
-Lemma round_plain H w T : Forall (fun x => x <= 1) H -> T = tE \/ T = t1 ->
-  exists c, roundT (enc (2 :: H ++ dg w ++ [0])) T = Some (enc (addLast (cr w) (2 :: H) ++ dg (r1 w) ++ [0]), T, c).
-Proof.
-  intros HH HT. rewrite (bridge H w T HH HT). unfold cr, r1. destruct (rnd w) as [[w' c] e]. eexists. reflexivity.
-Qed.
-Lemma addLast_1 c h : addLast c [2; h] = [2; (if c then 1 else 0) + h].
-Proof. destruct c; reflexivity. Qed.
-Theorem iter_odd T : T = tE \/ T = t1 -> forall k w h, h + ccount k w <= 1 ->
-  exists u, iterC k (enc (2 :: h :: dg w ++ [0])) T = Some (enc (2 :: (h + ccount k w) :: dg (iterw k w) ++ [0]), T, u).
-Proof.
-  intro HT. induction k as [|k IH]; intros w h Hh.
-  - exists 0. cbn. rewrite Nat.add_0_r. reflexivity.
-  - rewrite ccount_S_in in Hh |- *. rewrite iterw_S_in.
-    assert (Hh1 : h <= 1) by (destruct (cr w); lia).
-    destruct (round_plain [h] w T (Forall_cons _ Hh1 (Forall_nil _)) HT) as [c Hc].
-    cbn [iterC]. change (2 :: [h] ++ dg w ++ [0]) with (2 :: h :: dg w ++ [0]) in Hc. rewrite Hc.
-    rewrite addLast_1. cbn [app].
-    destruct (IH (r1 w) ((if cr w then 1 else 0) + h) ltac:(destruct (cr w); lia)) as [u Hu]. rewrite Hu.
-    exists (c + u).
-    replace (h + ((if cr w then 1 else 0) + ccount k (r1 w))) with ((if cr w then 1 else 0) + h + ccount k (r1 w))
-      by (destruct (cr w); lia). reflexivity.
-Qed.
-Theorem iter_odd_ovf T : T = tE \/ T = t1 -> forall k w, ccount k w = 0 -> cr (iterw k w) = true ->
-  exists u, iterC (S k) (enc (2 :: 1 :: dg w ++ [0])) T = Some (enc (2 :: 2 :: dg (iterw (S k) w) ++ [0]), T, u).
-Proof.
-  intros HT k w Hc0 Hcr.
-  destruct (iter_odd T HT k w 1 ltac:(lia)) as [u Hu]. rewrite Hc0, Nat.add_0_r in Hu.
-  destruct (round_plain [1] (iterw k w) T ltac:(repeat constructor) HT) as [c Hc].
-  change (2 :: [1] ++ dg (iterw k w) ++ [0]) with (2 :: 1 :: dg (iterw k w) ++ [0]) in Hc.
-  rewrite Hcr, addLast_1 in Hc. cbn [app] in Hc.
-  exists (u + c). replace (S k) with (k + 1) at 1 by lia.
-  eapply iterC_add; [exact Hu|apply iterC_one; exact Hc].
-Qed.
-Theorem odd_target w h : h <= 1 -> (h = 0 \/ (Z.of_nat (length w) <= Vz w)%Z) ->
-  h + ccount (length w) w <= 1 /\
-  exists s, 1 <= s <= 2 * Lp (length w) /\
-    Z.of_nat s = (Vz w + 1 - Z.of_nat (length w) + (1 - Z.of_nat h) * Z.of_nat (Lp (length w)))%Z /\
-    phiVO_hw (length w) s = ([h + ccount (length w) w], iterw (length w) w).
-Proof.
-  intros Hh Hc. set (P := length w).
-  assert (Hcc : h + ccount P w <= 1).
-  { destruct Hc as [-> | HV].
-    - destruct (Nat.eq_dec P 0) as [E|E]; [rewrite E; cbn; lia|].
-      pose proof (carries_le1 w ltac:(unfold P in *; lia)) as H1. fold P in H1.
-      pose proof (ccount_mono P (P + 2) w ltac:(lia)). lia.
-    - destruct (entry_no_carry w _ (le_n _) HV) as [H1 _]. fold P in H1. lia. }
-  split; [exact Hcc|].
-  destruct (entry_exact w P (le_n _)) as (rho & Hr & HE & HZ). fold P in Hr, HE, HZ.
-  exists (sof P (h + ccount P w) rho). rewrite HE, odd_codes by lia.
-  split; [unfold sof; destruct (_ =? 0); lia|]. split; [|reflexivity].
-  unfold sof. destruct (Nat.eqb_spec (h + ccount P w) 0); nia.
+  intros HT k w C0 C. destruct (iter_odd T HT k w 1 ltac:(lia)) as [u U]. rewrite C0 in U. cbn [Nat.add] in U.
+  pose proof (bridge [1] (itw k w) T ltac:(repeat constructor) HT) as B. rewrite itw_S. unfold cyo, rw in *.
+  destruct (rnd (itw k w)) as [[x c] e]. cbn [fst snd] in *. subst c.
+  eexists. rewrite <- Nat.add_1_r. eapply iterC_add; [exact U|apply iterC_one; exact B].
 Qed.
 Lemma after_gadget l W T Y T' c r : roundT (Tp :: T1 :: W) T = Some (Y, T', c) ->
   CBr l [3] W (tc T *> [S0]^^c *> r) -[tm]->* CHr l [] Y (tc T' *> r).
 Proof.
-  intro H. exact (proj1 (rest_sound [3] W T Y T' c l r H)).
+  intro H. exact (rest_sound [3] W T Y T' c l r H).
 Qed.
 Theorem shedT_sound l0 n Y Y' T T' c r : roundT (Tp :: T1 :: Y) T = Some (Y', T', c) ->
   cfgR l0 n (T1 :: T0 :: T1 :: Y) (tc T *> [S0]^^c *> r) -[tm]->+
@@ -291,16 +264,38 @@ Proof.
 Qed.
 Lemma Lp_ge5 p : 1 <= p -> 5 <= Lp p.
 Proof. intro H. destruct p as [|p]; [lia|]. cbn [Lp]. pose proof (Lp_pos p). lia. Qed.
-Lemma shed_out_split p : exists Y,
-  enc (1 :: 0 :: dg (blk (S p) (Lp (S p) - 1)) ++ [0]) = T1 :: T0 :: T1 :: Y /\ Tp :: T1 :: Y = enc (phiO p (2 * Lp p - 1)).
+(* The word on top of size p + 1 is A and the word on top of size p. So a register of that word, with any head digits D, has the
+   register of size p behind its first pair. c = 0 is the first index of size p, c = 1 the second. *)
+Lemma open_word en p c D : 1 <= p -> c <= 1 -> exists Y U,
+  encF (Fam true p en) (2 * Lp p - 1 - c) = (Tp :: T1 :: Y, U) /\
+  let R := regD en D (blk (S p) (Lp (S p) - 1 - c)) in (enc (fst R), snd R) = (enc D ++ T1 :: Y, U).
 Proof.
-  destruct (Nat.eq_dec p 0) as [->|Hp].
-  - exists [T1; T0]. split; reflexivity.
-  - pose proof (Lp_ge5 p ltac:(lia)) as H5. cbn [Lp].
-    replace (4 * Lp p + 1 - 1) with (4 * Lp p) by lia.
-    rewrite (blkS_A p) by lia. replace (4 * Lp p - 3 * Lp p - 2) with (Lp p - 2) by lia.
-    exists (T0 :: enc (dg (blk p (Lp p - 2)) ++ [0])). split; [reflexivity|].
-    unfold phiO. replace (2 * Lp p - 1 =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
-    replace (2 * Lp p - 1 <=? Lp p) with false by (symmetry; apply Nat.leb_gt; lia).
-    replace (2 * Lp p - 1 - Lp p - 1) with (Lp p - 2) by lia. reflexivity.
+  intros Hp Hc. pose proof (Lp_ge5 p Hp) as L. unfold encF. rewrite phiF_reg. unfold regF. cbn [regHw].
+  replace (2 * Lp p - 1 - c) with (sof p 0 (Lp p - 2 - c)) by (unfold sof; cbn [Nat.eqb]; lia). rewrite odd_codes by lia.
+  replace (Lp (S p) - 1 - c) with (4 * Lp p - c) by (cbn [Lp]; lia). rewrite blkS_A by lia.
+  replace (4 * Lp p - c - 3 * Lp p - 2) with (Lp p - 2 - c) by lia.
+  destruct (blk_split p (Lp p - 2 - c) Hp) as (w & x & ->).
+  destruct en as [T|]; cbn [regD fst snd]; [|change (pA :: w ++ [x]) with ((pA :: w) ++ [x]); unfold vtail; rewrite !removelast_snoc, !last_snoc];
+    do 2 eexists; (split; [reflexivity|]); rewrite enc_app; reflexivity.
+Qed.
+(* The register at its first index, the word of a stopped register: behind its first pair stands the fresh register one size smaller. *)
+Lemma next_open en p : 1 <= p -> exists Y U, encF (Fam true p en) (2 * Lp p - 2) = (Tp :: T1 :: Y, U) /\
+  encF (Fam true (S p) en) (2 * Lp (S p) - 1) = (Tp :: T1 :: T0 :: T1 :: Y, U).
+Proof.
+  intro Hp. destruct (open_word en p 1 [2; 0] Hp (le_n 1)) as (Y & U & A & B). exists Y, U.
+  replace (2 * Lp p - 1 - 1) with (2 * Lp p - 2) in A by lia. split; [exact A|]. pose proof (Lp_ge5 p Hp) as L.
+  unfold encF. rewrite phiF_reg. unfold regF. cbn [regHw].
+  replace (2 * Lp (S p) - 1) with (sof (S p) 0 (Lp (S p) - 1 - 1)) by (unfold sof; cbn [Nat.eqb Lp]; lia).
+  rewrite odd_codes by (cbn [Lp]; lia). exact B.
+Qed.
+(* A register that has run out sheds T1, T0, T1. Behind them stands the register one size smaller at its first index. *)
+Definition shed_head F X T := exists W,
+  enc (fst (endF F)) = T1 :: T0 :: T1 :: W /\ Tp :: T1 :: W = X /\ snd (endF F) = T.
+Lemma shed_next en p : endingOK en p -> let R := encF (Fam true p en) (2 * Lp p - 1) in
+  shed_head (Fam true (S p) en) (fst R) (snd R).
+Proof.
+  intros H R. destruct p as [|p].
+  - destruct en as [T|]; [exists [T1; T0]; repeat split|cbn in H; lia].
+  - destruct (open_word en (S p) 0 [1; 0] ltac:(lia) (Nat.le_0_l 1)) as (Y & U & A & B). rewrite Nat.sub_0_r in A, B. unfold R. rewrite A.
+    exists Y. exact (conj (f_equal fst B) (conj eq_refl (f_equal snd B))).
 Qed.

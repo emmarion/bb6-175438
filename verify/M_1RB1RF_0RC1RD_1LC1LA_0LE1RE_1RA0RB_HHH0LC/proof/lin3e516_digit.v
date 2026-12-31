@@ -1,6 +1,6 @@
 From Coq Require Import Arith ZArith Lia Znumtheory Zpow_facts.
-From L3 Require Import e39_to_w48_pow lin3e9_inv lin3e27_geo lin3e35_kap e37_to_e127_toti.
-Import lin3e39_inst lin3e504_age lin3e38_k2.
+From L3 Require Import e39_to_w48_pow lin3e9_inv lin3e27_geo lin3e35_kap.
+Import lin3e39_inst.
 Local Open Scope Z_scope.
 Unset Lia Cache. Unset Nia Cache.
 
@@ -29,20 +29,4 @@ Proof.
  - intros [q Q]. replace x with (cT ka i+q*mZ h) by lia. apply Z_mod_plus_full.
  - intro C. apply Z.mod_divide;[pose proof (mZ_pos h);lia|].
    rewrite Zminus_mod,C,Z.sub_diag. apply Zmod_0_l.
-Qed.
-Lemma root_class ka x : (3<=ka)%nat ->
- ((mZ (ka+5) | vL lam2 (kap2K ka) x) <-> x mod mZ (ka+5)=c2K ka).
-Proof.
- intro K. apply (tower_class ka 0 _ _ K).
- unfold PbK,P0K,lK. pose proof (lin3e35_kap.LpN_lin (ka-1)). lia.
-Qed.
-Lemma aged_class ka j x :
- (3<=ka)%nat ->
- (aged ka j x mod mZ (ka+5)=c2K ka <-> x mod mZ (ka+5)=c2K ka).
-Proof.
- intro K. rewrite <-!root_class,aged_mass by exact K. split.
- - intro D. apply (Gauss _ (muL lam2^Z.of_nat j));[exact D|].
-   apply rel_prime_Zpower_r;[lia|]. apply rel_prime_sym,rel_prime_Zpower_r;[lia|].
-   apply Zgcd_1_rel_prime. reflexivity.
- - apply Z.divide_mul_r.
 Qed.

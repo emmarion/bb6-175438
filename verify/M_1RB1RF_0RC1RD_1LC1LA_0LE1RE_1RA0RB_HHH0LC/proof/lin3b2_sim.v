@@ -1,10 +1,9 @@
 From L3 Require Import b2_to_s3_walk r_to_t_count.
-From BusyCoq Require BB62 Helper TM.
-From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3r_rules lin3r_round lin3b1_jump.
-Import lin3r_rules lin3r_round lin3t_round lin3b1_jump lin3b2_rle.
-From Coq Require Import List Arith Lia NArith PArith Bool.
-Import ListNotations.
+From BusyCoq Require Import Individual62.
+From L3 Require lin3b1_jump.
+Import lin3r_round lin3t_round lin3b1_jump lin3b2_rle.
+From Coq Require Import Lia NArith Bool.
+
 Definition pushc (b : Sym) (LL : list run) : list run :=
   match LL with
   | (b', k) :: L' => if sym_eqb b b' then (b', N.succ k) :: L' else (b, 1%N) :: LL
@@ -60,7 +59,7 @@ Proof.
     destruct R as [|[[] h] R']; intro H; injection H as <-.
     + destruct e; inversion E. replace u with 0%N by lia. reflexivity.
     + assert (h = g) by (destruct e, R'; inversion E; reflexivity).
-      rewrite pushm_den. cbn [den]. rewrite app_lpow_add. f_equal. f_equal. lia.
+      rewrite pushm_den. cbn [den]. rewrite <- lin3b1_jump.zeros_add. f_equal. f_equal. lia.
     + destruct e; inversion E; replace u with 0%N by lia; reflexivity.
   - intro H. injection H as <-. destruct e, R as [|[[] h] [|x R']]; try discriminate;
       cbn [edgeTail den]; rewrite !zeros_inf; reflexivity.
@@ -84,8 +83,25 @@ Proof.
     replace (N.to_nat a) with (2 + N.to_nat (a - 2)) by lia. rewrite lpow_add, Str_app_assoc. reflexivity.
 Qed.
 
+(* The cells of a register in run form, written in one pass over its letters. *)
+Definition push3 (R : list run) : list run := match R with (S1, k) :: r => (S1, (k + 3)%N) :: r | _ => (S1, 3%N) :: R end.
+Lemma push3_den R r : den (push3 R) r = [S1; S1; S1] *> den R r.
+Proof.
+  destruct R as [|[[] k] R]; [reflexivity|reflexivity|]. cbn [push3 den]. rewrite N.add_comm, N2Nat.inj_add, lpow_add, Str_app_assoc. reflexivity.
+Qed.
+Fixpoint runs (X : list rt) (R : list run) : list run :=
+  match X with
+  | [] => R
+  | Tp :: X' => pushc S0 (runs X' R) | T0 :: X' => push3 (runs X' R) | T1 :: X' => pushc S0 (push3 (runs X' R)) end.
+Lemma runs_den X R r : den (runs X R) r = flat X *> den R r.
+Proof.
+  induction X as [|x X IH]; [reflexivity|]. destruct x; cbn [runs]; rewrite ?pushc_den, ?push3_den, IH; reflexivity.
+Qed.
+Definition regR (X : list rt) (T : tailT) : list run := pushc S0 (runs X (rle_cells (tc T))).
+Lemma regR_den X T r : den (regR X T) r = S0 >> flat X *> tc T *> r.
+Proof. unfold regR. rewrite pushc_den, runs_den, rle_cells_den. reflexivity. Qed.
 Definition lm_out (L0 : list run) (n : N) (X : list rt) (T : tailT) (R2 : list run) : rcfg :=
-  (C, (S0, 2%N) :: (S1, n) :: L0, S1, rle_cells (S0 :: flat X ++ tc T) ++ R2).
+  (C, (S0, 2%N) :: (S1, n) :: L0, S1, regR X T ++ R2).
 Lemma cfgR_eq l0 n X r : cfgR l0 n X r = (C, (base l0 n, S1, S0 >> flat X *> r)).
 Proof. unfold cfgR, CHr. cbn [ls]. rewrite rs_flat. reflexivity. Qed.
 Definition dmax : N := 8.
@@ -94,12 +110,5 @@ Definition qmax : N := 100000.
 Lemma lm_out_display L0 n X T R2 l r :
   denoteAt (lm_out L0 n X T R2) l r = cfgR (den L0 l) (N.to_nat n) X (tc T *> den R2 r).
 Proof.
-  unfold lm_out, denoteAt. rewrite cfgR_eq, den_app, rle_cells_den. cbn [den Str_app].
-  rewrite Str_app_assoc. reflexivity.
-Qed.
-Definition LB (c c' : Q * tape) (k : N) : Prop := exists t, N.to_nat k <= t /\ c -[tm]->> t / c'.
-Lemma lm_out_den L0 n X T R2 :
-  denote (lm_out L0 n X T R2) = cfgR (den L0 0inf) (N.to_nat n) X (tc T *> den R2 0inf).
-Proof.
-  apply (lm_out_display _ _ _ _ _ 0inf 0inf).
+  unfold lm_out, denoteAt. rewrite cfgR_eq, den_app, regR_den. reflexivity.
 Qed.

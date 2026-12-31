@@ -170,7 +170,7 @@ Definition lowWord m r :=
   match m with
   | O => []
   | S p =>
-    let L := lin3e0_fastphi.LpF p in
+    let L := lin3b1_jump.LpN p in
     if r =? 0 then pDp :: atEnd p L (L-1)
     else if r <=? L then pD :: atEnd p L (r-1)
     else if r <=? 2*L then pC :: atEnd p L (r-L-1)
@@ -181,7 +181,7 @@ Definition lowWord m r :=
 Lemma lowWord_eq m r : lowWord m r = blkN m r.
 Proof.
   destruct m; [reflexivity|]. cbn [lowWord].
-  rewrite lin3e0_fastphi.LpF_eq, !atEnd_eq. reflexivity.
+  rewrite !atEnd_eq. reflexivity.
 Qed.
 
 (* At most four units per letter cover sD w. The consumer can
@@ -205,7 +205,6 @@ Proof.
   { rewrite <- blkFast_eq. apply (F []). }
   unfold readWord. cbv zeta. rewrite ofn_eq.
   pose proof (lower_ok (4*N.of_nat P) (S P) (3*rho+1) 0 0 ltac:(reflexivity)) as L.
-  change (4^N.of_nat 0) with 1 in L.
   destruct (lower _ _ _ _ _ _) as [[[n [|k]] q] v]; [exact B|].
   destruct L as (Len & Hv & Hc & T). destruct (upper n q []) as [w [|p]] eqn:E; [|exact B].
   destruct (upper_ok _ _ _ _ (Forall_nil _) E) as (HN & Hw & Ew).

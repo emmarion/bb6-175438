@@ -1,67 +1,67 @@
 (* 5 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
-From BusyCoq Require TM.
-From L3 Require Import e15_to_e17_bval c4_to_e30_gen d0_to_e18_cycle d25_to_s5_absorb e0_to_e0_fastphi e12_to_e12_place e1b_to_e1b_sim8 e22_aend_to_aend e29_to_e55_aoff
- e9_to_e16_pi m3_to_s6_dd r2_to_r6_sym r_to_t_count.
-From L3 Require lin3e35_kap.
+From L3 Require Import c3_to_d16_seeds.
+From L3 Require Import d18_to_d26_hand.
+From L3 Require Import d0_to_e18_cycle d25_to_s5_absorb e29_to_e55_aoff e9_to_e16_pi r2_to_r6_sym r_to_t_count c1_to_s8_bor.
+From L3 Require lin3e35_kap lin3e16_child.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 
 Module lin3e35_cst.
-Import lin3t_round lin3k_phi lin3b1_jump lin3r13_psi lin3s7_blk lin3r20_round lin3e9_unit lin3e9_inv lin3e16_child lin3e16_turn lin3e16_chk
- lin3e21_pass lin3e21_res lin3e30_gen lin3e35_kap.
-Lemma cellsW_le w : (cellsW w <= 3 * N.of_nat (length w))%N.
-Proof. induction w as [|x w IH]; [cbn; lia|]. cbn [cellsW length]. destruct x; cbn [ccl]; lia. Qed.
+Import lin3t_round lin3k_phi lin3b1_jump lin3r13_psi lin3s7_blk lin3r20_round lin3e9_unit lin3e9_inv lin3e16_child lin3e35_kap.
 Lemma kapG_le c n : (kapG c n <= 3 * N.of_nat n)%N.
-Proof. unfold kapG. pose proof (cellsW_le (blkN n (LpN n - c))) as H. rewrite blkN_length in H. exact H. Qed.
+Proof. unfold kapG. pose proof (lin3s9_fresh.cellsW_le (blkN n (LpN n - c))) as H. rewrite blkN_length in H. exact H. Qed.
 Local Open Scope Z_scope.
-Lemma cells0_gen n : (1 <= n)%nat -> N.of_nat (cellsFN (FO n t1) 0) = (14 + 6 * N.of_nat n + kapG 1 n)%N.
+Lemma cells0_gen n : N.of_nat (cellsFN (FO n t1) 0) = (14 + 6 * N.of_nat n + kapG 1 n)%N.
 Proof.
-  intro Hn. rewrite (cells_fam (FO n t1) 0 (or_intror eq_refl) (N.le_0_l _)).
+   rewrite (cells_fam (FO n t1) 0 (or_intror eq_refl)).
   unfold hdF, rrF, gB, kapG. cbn [isOdd levF baseF tlen tc length N.eqb]. lia.
 Qed.
-Theorem UoN_gen n : (1 <= n)%nat ->
-  lin3d25_window.UoN n = 6 * Z.of_N (LpN n) - 4 + Z.of_N (kapG 1 n) - Z.of_N (kapG 3 n).
+Theorem Uout_gen n : (1 <= n)%nat ->
+  lin3d25_comp.Uout n = 6 * Z.of_N (LpN n) - 4 + Z.of_N (kapG 1 n) - Z.of_N (kapG 3 n).
 Proof.
-  intro Hn. pose proof (cells0_gen n Hn) as E0. pose proof (cells_sc n Hn) as E1.
+  intro Hn. pose proof (cells0_gen n) as E0. pose proof (cells_sc n Hn) as E1.
   pose proof (kapG_le 3 n) as Hk. pose proof (LpN_lin n) as Hl. rewrite kap_kapG in E1.
-  unfold lin3d25_window.UoN, usedFN. rewrite N.sub_diag. unfold scN in E1.
+  rewrite lin3d25_window.Uout_used. unfold usedFN. rewrite N.sub_diag. unfold scN in E1.
   revert E0 E1. generalize (cellsFN (FO n t1) 0), (cellsFN (FO n t1) (2 * LpN n - 2)). intros a b E0 E1. lia.
 Qed.
-Lemma SWQ_gen n : N.of_nat (lin3s6_kd.SWQ n) = kapG 1 n.
+Lemma SW_gen n : N.of_nat (lin3d14_kappa.SW n) = kapG 1 n.
 Proof.
-  unfold lin3s6_kd.SWQ. rewrite lin3e1b_fastphi2.blkW2_eq, lin3e0_fastphi.blkW_fast, blkFast_eq, lin3e0_fastphi.LpF_eq.
-  apply dsum_dg.
+  unfold lin3d14_kappa.SW, kapG. rewrite lin3d14_kappa.dsum_dg, <- blkN_eq, LpN_eq. do 2 f_equal. lia.
 Qed.
 Lemma pow_L q : 2 ^ Z.of_nat (2 * q + 3) = 6 * Z.of_N (LpN q) + 2.
 Proof.
   induction q as [|q IH]; [reflexivity|]. rewrite LpN_S.
   replace (Z.of_nat (2 * S q + 3)) with (Z.of_nat (2 * q + 3) + 2) by lia. rewrite Z.pow_add_r by lia. lia.
 Qed.
-Theorem KdC_gen n : (1 <= n)%nat ->
-  lin3s6_kd.KdC n = 2 * Z.of_N (LpN n) - 2 * Z.of_nat n + 2 - Z.of_N (kapG 1 n).
+Lemma cA_gen n : lin3d25_comp.cA n = 6 * Z.of_nat n + 8 + 3 * Z.of_N (kapG 1 n).
+Proof. rewrite lin3d25_window.cA_Tthr. unfold lin3d16_comp.Tthr, lin3d14_kappa.e. pose proof (SW_gen n). lia. Qed.
+Theorem Kd_gen n :
+  lin3d27_death.Kd n = 2 * Z.of_N (LpN n) - 2 * Z.of_nat n + 2 - Z.of_N (kapG 1 n).
 Proof.
-  intro Hn. destruct n as [|p]; [lia|]. unfold lin3s6_kd.KdC, lin3m2_rcfg.death_cost, lin3d25_window.threshold.
-  rewrite lin3e0_fastphi.LpF_eq. pose proof (SWQ_gen (S p)). lia.
+  rewrite lin3d25_window.Kd_Tthr. unfold lin3d16_comp.Tthr, lin3d14_kappa.e. pose proof (SW_gen n). lia.
 Qed.
-Theorem cO_gen n : (1 <= n)%nat -> cO n (s0N n) = 6 * Z.of_nat n + 11 + Z.of_N (kapG 3 n).
+(* A fresh register takes 6 L of the toll and the levels below take 2 L; the digit sums of the two cancel. *)
+Theorem toll_gen n : (1 <= n)%nat -> lin3d27_death.tollL n = 8 * Z.of_N (LpN n) - 2 * Z.of_nat n - 2 - Z.of_N (kapG 3 n).
+Proof. intro Hn. unfold lin3d27_death.tollL. rewrite (Uout_gen n Hn), Kd_gen. lia. Qed.
+Theorem cO_gen n : (1 <= n)%nat -> cO n (2 * LpN n - 2) = 6 * Z.of_nat n + 11 + Z.of_N (kapG 3 n).
 Proof.
-  intro Hn. pose proof (LpN_ge5 n Hn) as H5. unfold cO, s0N, phiON.
+  intro Hn. pose proof (LpN_ge5 n Hn) as H5. unfold cO, phiON, phiVO_hwN, oddhw.
   destruct (N.eqb_spec (2 * LpN n - 2) 0); [lia|]. destruct (N.leb_spec (2 * LpN n - 2) (LpN n)); [lia|].
-  rewrite blkFast_eq, rl_enc. cbn [dsum length]. rewrite dsum_app, length_app, len_dg, blkN_length. cbn [dsum length].
+  cbn [fst snd app]. rewrite rl_enc. cbn [dsum length]. rewrite lin3d14_kappa.dsum_app, length_app, lin3d14_kappa.dg_len', blkN_length. cbn [dsum length].
   replace (2 * LpN n - 2 - LpN n - 1)%N with (LpN n - 3)%N by lia.
-  pose proof (dsum_dg (blkN n (LpN n - 3))) as E. unfold kapG. lia.
+  pose proof (lin3d14_kappa.dsum_dg (blkN n (LpN n - 3))) as E. unfold kapG. lia.
 Qed.
 Theorem psiE_gen n : psi (FE (S n) tE) 0 = - (6 * Z.of_nat n + 16 + Z.of_N (kapG 1 n)).
 Proof.
-  unfold psi. pose proof (cells_fam (FE (S n) tE) 0 (or_introl eq_refl) (N.le_0_l _)) as E.
+  unfold psi. pose proof (cells_fam (FE (S n) tE) 0 (or_introl eq_refl)) as E.
   unfold hdF, rrF, gB in E. cbn [isOdd levF baseF tlen tc length blkN N.eqb] in E. cbv zeta in E.
   cbn [cellsW ccl] in E. unfold kapG. lia.
 Qed.
 Theorem psiO_gen n : psi (FO n tE) 0 = - (6 * Z.of_nat n + 13 + Z.of_N (kapG 1 n)).
 Proof.
-  unfold psi. pose proof (cells_fam (FO n tE) 0 (or_introl eq_refl) (N.le_0_l _)) as E.
+  unfold psi. pose proof (cells_fam (FO n tE) 0 (or_introl eq_refl)) as E.
   unfold hdF, rrF, gB in E. cbn [isOdd levF baseF tlen tc length N.eqb] in E. unfold kapG. lia.
 Qed.
 Theorem cQ_gen n : (1 <= n)%nat -> Z.of_nat (cQ (S n)) = Z.of_N (kapG 3 n) + 3 - Z.of_N (kapG 2 n).
@@ -71,19 +71,23 @@ Proof.
   generalize (cellsFN (FO n t1) (scN n + 1)), (cellsFN (FO n t1) (scN n)), (cQ (S n)),
     (cellsW (blkN n (LpN n - 3))), (cellsW (blkN n (LpN n - 2))). intros a b c x y E E1 E2. lia.
 Qed.
-Theorem cOv_gen n : (Z.of_nat (lin3m2_ahalf.cOv (S n)) + Z.of_N (kapG 1 n) = 2 + Z.of_N (kapG 1 (S n))).
+Theorem overflow_kap n T c : roundT (enc (phiE (S n) 0)) T = Some (enc (3 :: dg (blk (S n) (Lp (S n) - 1)) ++ [0])%nat, T, c) ->
+  Z.of_nat c + Z.of_N (kapG 1 n) = 2 + Z.of_N (kapG 1 (S n)).
 Proof.
-  destruct (lin3m2_ahalf.cOv_spec (S n)) as [_ HO]. apply roundT_cells in HO. rewrite !rl_enc in HO.
-  unfold phiE in HO. cbn [dsum length tlen tc] in HO. rewrite !dsum_app, !length_app, !len_dg in HO. cbn [dsum length] in HO.
+  intro HO. apply roundT_cells in HO. rewrite !rl_enc in HO.
+  unfold phiE in HO. cbn [dsum length tlen tc] in HO. rewrite !lin3d14_kappa.dsum_app, !length_app, !lin3d14_kappa.dg_len' in HO.
+  cbn [dsum length] in HO.
   pose proof (blkN_eq (S n) 0) as B0. pose proof (blkN_eq (S n) (Lp (S n) - 1)) as B1.
   pose proof (LpN_eq (S n)) as EL. pose proof (LpN_pos (S n)) as HLp.
   replace (N.of_nat (Lp (S n) - 1)) with (LpN (S n) - 1)%N in B1 by lia. change (N.of_nat 0) with 0%N in B0.
   rewrite <- B0, <- B1 in HO. rewrite !blkN_length in HO.
-  pose proof (dsum_dg (blkN (S n) 0)) as D0. pose proof (dsum_dg (blkN (S n) (LpN (S n) - 1))) as D1.
+  pose proof (lin3d14_kappa.dsum_dg (blkN (S n) 0)) as D0. pose proof (lin3d14_kappa.dsum_dg (blkN (S n) (LpN (S n) - 1))) as D1.
   unfold kapG. set (w1 := blkN (S n) (LpN (S n) - 1)) in *.
   cbn [blkN N.eqb] in D0. cbv zeta in D0. cbn [cellsW ccl] in D0.
   cbn [blkN N.eqb] in HO. cbv zeta in HO. lia.
 Qed.
+Theorem cOv_gen n : Z.of_nat (lin3m2_ahalf.cOv (S n)) + Z.of_N (kapG 1 n) = 2 + Z.of_N (kapG 1 (S n)).
+Proof. exact (overflow_kap n tE _ (proj2 (lin3m2_ahalf.cOv_spec (S n)))). Qed.
 Lemma LpN_ge21 k : (2 <= k)%nat -> (21 <= LpN k)%N.
 Proof. intro H. destruct k as [|[|k]]; try lia. rewrite !LpN_S. pose proof (LpN_pos k). lia. Qed.
 Section Kappa.
@@ -97,7 +101,7 @@ Lemma P0_l : N.of_nat P0 = (23 * l + 4)%N.
 Proof. unfold P0, P0K, l. lia. Qed.
 Lemma l_ge : (21 <= l)%N.
 Proof. unfold l, lK. apply LpN_ge21. lia. Qed.
-Lemma P0_ge : (487 <= P0)%nat.
+Lemma P0_ge : (N.to_nat 487 <= P0)%nat.
 Proof. pose proof P0_l. pose proof l_ge. lia. Qed.
 Theorem kap1_PbK : kapG 1 (S P0) = N.of_nat (S P0).
 Proof.
@@ -115,36 +119,15 @@ Proof.
   pose proof (cQ_gen P ltac:(unfold P, PK; lia)) as E. unfold P in E.
   rewrite (kap2_K ka Hk), <- kap_kapG, (kap_K ka Hk) in E. unfold P. lia.
 Qed.
-Theorem psiE_K : psi (FE (S P0) tE) 0 = - (7 * Z.of_nat (S P0) + 12).
-Proof. rewrite psiE_gen. unfold P0. rewrite (kap1_P0K ka Hk). lia. Qed.
 Theorem psiO_K : psi (FO (S P) tE) 0 = - (7 * Z.of_nat (S P) + 14).
 Proof. rewrite psiO_gen. unfold P. rewrite (kap1_qK ka Hk). lia. Qed.
-Theorem cOv_K : lin3m2_ahalf.cOv (S P0) = 0%nat.
-Proof. pose proof (cOv_gen P0) as E. rewrite kap1_PbK in E. unfold P0 in *. rewrite (kap1_P0K ka Hk) in E. lia. Qed.
-Theorem UoP0_K : lin3d25_window.UoN P0 = 6 * Z.of_N (LpN P0) - 2.
+Theorem UK_K : lin3d27_death.tollL P = 8 * Z.of_N (LpN P) - 3 * Z.of_nat P - 4.
 Proof.
-  rewrite (UoN_gen P0 ltac:(pose proof P0_ge; lia)). unfold P0. rewrite (kap1_P0K ka Hk), (kap3_P0K ka Hk). lia.
+  rewrite (toll_gen P ltac:(unfold P, PK; lia)). unfold P. rewrite <- kap_kapG, (kap_K ka Hk). lia.
 Qed.
-Theorem UoP_K : lin3d25_window.UoN P = 6 * Z.of_N (LpN P) - 6.
-Proof.
-  rewrite (UoN_gen P ltac:(unfold P, PK; lia)). unfold P. rewrite (kap1_K ka Hk), <- kap_kapG, (kap_K ka Hk). lia.
-Qed.
-Theorem KdP0_K : lin3s6_kd.KdC P0 = 2 * Z.of_N (LpN P0) - 3 * Z.of_nat P0 - 1.
-Proof. rewrite (KdC_gen P0 ltac:(pose proof P0_ge; lia)). unfold P0. rewrite (kap1_P0K ka Hk). lia. Qed.
-Theorem KdP_K : lin3s6_kd.KdC P = 2 * Z.of_N (LpN P) - 3 * Z.of_nat P + 2.
-Proof. rewrite (KdC_gen P ltac:(unfold P, PK; lia)). unfold P. rewrite (kap1_K ka Hk). lia. Qed.
-Theorem UK_K : lin3d25_window.UoN P + lin3s6_kd.KdC P = 8 * Z.of_N (LpN P) - 3 * Z.of_nat P - 4.
-Proof. rewrite UoP_K, KdP_K. lia. Qed.
 Theorem U16_K : U16 P0 = 8 * Z.of_N (LpN P0) - 3 * Z.of_nat P0 + 1.
 Proof.
-  rewrite U16_fast. unfold U16c. rewrite lin3s9_uo.UoQ_eq, UoP0_K, KdP0_K. lia.
-Qed.
-Theorem hu_K : 0 <= U16 P0.
-Proof. rewrite U16_K. pose proof (LpN_lin P0). lia. Qed.
-Theorem Cz_K : Cz P0 = 6 * Z.of_N (LpN P0) - 3 * Z.of_nat P0 - 9.
-Proof.
-  unfold Cz. rewrite (cO_gen P0 ltac:(pose proof P0_ge; lia)). unfold P0. rewrite (kap3_P0K ka Hk).
-  unfold s0N. pose proof (LpN_lin (P0K ka)). lia.
+  unfold U16. rewrite (toll_gen P0 ltac:(pose proof P0_ge; lia)). unfold P0. rewrite (kap3_P0K ka Hk). lia.
 Qed.
 Theorem psiPE_K : psi (FE (2 * S P + 2) tE) 0 = - (7 * Z.of_nat (2 * S P + 2) + 8).
 Proof.
@@ -158,16 +141,12 @@ Qed.
 End Kappa.
 Theorem U16_gen n : (1 <= n)%nat -> U16 n = 8 * Z.of_N (LpN n) - 2 * Z.of_nat n + 2 - Z.of_N (kapG 3 n).
 Proof.
-  intro Hn. rewrite U16_fast. unfold U16c. rewrite lin3s9_uo.UoQ_eq, (UoN_gen n Hn), (KdC_gen n Hn). lia.
+  intro Hn. unfold U16. rewrite (toll_gen n Hn). lia.
 Qed.
-Theorem hu_gen n : (1 <= n)%nat -> 0 <= U16 n.
-Proof. intro Hn. rewrite (U16_gen n Hn). pose proof (kapG_le 3 n). pose proof (LpN_lin n). lia. Qed.
-Theorem hu16c_gen n : (1 <= n)%nat -> 0 <= U16c n 4.
-Proof. intro Hn. rewrite <- U16_fast. exact (hu_gen n Hn). Qed.
 End lin3e35_cst.
 
 Module lin3e35_hcr.
-Import lin3b1_jump lin3s7_blk lin3e9_inv lin3e16_child lin3e16_turn lin3e19_cert lin3e21_res lin3e35_kap lin3e35_cst.
+Import lin3b1_jump lin3s7_blk lin3e35_kap.
 Definition dK (ka : nat) : N := (30 * 2 ^ N.of_nat (PbK ka) + 505 * 4 ^ N.of_nat ka - 16)%N.
 Definition crK (ka : nat) : Z := (1020 * 2 ^ Z.of_nat (PbK ka) + 17170 * 4 ^ Z.of_nat ka - 1819)%Z.
 Local Open Scope Z_scope.
@@ -187,31 +166,6 @@ Section Kappa.
 Variable ka : nat.
 Hypothesis Hk : (3 <= ka)%nat.
 Let P0 := P0K ka.
-Lemma P0_Z : Z.of_nat P0 = 23 * Z.of_N (lK ka) + 4.
-Proof. unfold P0, P0K. lia. Qed.
-Theorem V0_K : V0 P0 = 6 * Z.of_nat P0 + 14.
-Proof. unfold V0. rewrite pow4_L. unfold P0. rewrite (Cz_K ka Hk). lia. Qed.
-Theorem c1Z_K kc : c1Z P0 (dK ka) kc =
-  20 * 2 ^ Z.of_nat (PbK ka) + 1010 * Z.of_N (lK ka) + 326 - 5 * (2 * Z.of_nat P0 + 2 + kc).
-Proof.
-  unfold c1Z. rewrite V0_K, dK_Z, (lK_Z ka ltac:(lia)).
-  match goal with |- ?a / 3 = ?b => replace a with (b * 3) by lia end. apply Z.div_mul. lia.
-Qed.
-Theorem hcr_K kc : debc P0 = 4%nat ->
-  30 * crK ka = 22185 * (30 * FF P0 - 1) * (17 * c1Z P0 (dK ka) kc)
-                - 255 * R30 P0 (c1Z P0 (dK ka) kc) (kpZ P0 kc) kc (debc P0) 0.
-Proof.
-  intro Hd. rewrite Hd, c1Z_K. unfold R30, KK, L30, PO30, CD15, kpZ. cbv zeta.
-  pose proof (psiO_K ka Hk) as EO. pose proof (cQ_K ka Hk) as EQ. unfold PK in EO, EQ. fold P0 in EO, EQ.
-  rewrite EO, EQ. unfold P0. rewrite (psiE_K ka Hk), (cOv_K ka Hk), (U16_K ka Hk), uE_zero. fold P0.
-  assert (HF : FF P0 = 4 * (3 * Z.of_N (LpN P0) + 1)).
-  { unfold FF. replace (Z.of_nat (P0 + 2)) with (Z.succ (Z.of_nat (S P0))) by lia. rewrite Z.pow_succ_r by lia. rewrite pow4_L. reflexivity. }
-  rewrite HF. unfold crK. rewrite (lK_Z ka ltac:(lia)).
-  replace (Z.of_nat (S (2 * P0 + 2))) with (2 * Z.of_nat P0 + 3) by lia.
-  replace (Z.of_nat (S P0)) with (Z.of_nat P0 + 1) by lia.
-  rewrite P0_Z. change (Z.of_nat 0) with 0. change (Z.of_nat 4) with 4.
-  generalize (2 ^ Z.of_nat (PbK ka)), (Z.of_N (LpN P0)), (Z.of_N (lK ka)). intros W L0 l. ring.
-Qed.
 Theorem hcr0_K : 0 <= crK ka.
 Proof.
   unfold crK. pose proof (Z.pow_nonneg 2 (Z.of_nat (PbK ka)) ltac:(lia)). pose proof (Z.pow_pos_nonneg 4 (Z.of_nat ka) ltac:(lia) ltac:(lia)). lia.
@@ -220,111 +174,11 @@ End Kappa.
 End lin3e35_hcr.
 
 Module lin3e35_wok.
-Import lin3e15_cross lin3e15_ucls lin3k_phi lin3b1_jump lin3s7_blk lin3r20_round lin3r20_jumpc lin3e9_unit lin3e9_inv lin3e22_climb lin3e35_kap lin3e35_cst lin3e35_hcr.
+Import lin3s7_blk lin3e9_unit lin3e9_inv lin3e35_kap lin3e35_cst lin3e35_hcr.
 Local Open Scope N_scope.
-Fixpoint alt (x y : ps) (t : list ps) (m : nat) : list ps := match m with O => t | S m' => x :: y :: alt x y t m' end.
-Lemma alt_len x y t : forall m, length (alt x y t m) = (2 * m + length t)%nat.
-Proof. induction m as [|m IH]; [reflexivity|]. cbn [alt length]. rewrite IH. lia. Qed.
-Lemma alt_NF x y t : nfz x = true -> nfz y = true -> NF t -> forall m, NF (alt x y t m).
-Proof. intros Hx Hy Ht. induction m as [|m IH]; [exact Ht|]. cbn [alt]. repeat constructor; assumption. Qed.
-Lemma alt_app x y t v : forall m, alt x y t m ++ v = alt x y (t ++ v) m.
-Proof. induction m as [|m IH]; [reflexivity|]. cbn [alt app]. rewrite IH. reflexivity. Qed.
-
-(* An alternating block multiplies the adjusted value by 16 for each pair.
-   The two equations for the constants can be checked on the prefix and suffix alone. *)
-Local Notation B n := (4 ^ N.of_nat n).
-Lemma alt_Tv u x y t m a b c :
-  let d := 4 * tdg x + tdg y in
-  a = B (length t) * (15 * Tv u + 4 * d) -> 15 * Tv t + c = b + d * B (S (length t)) ->
-  15 * Tv (u ++ alt x y t m) + c = a * B (2 * m) + b.
-Proof.
-  intros d -> H. rewrite Tv_app, alt_len. unfold d in *. rewrite pow4_S in H.
-  induction m as [|m IH].
-  - change (B (2 * 0)) with 1. cbn [alt Nat.mul Nat.add]. nia.
-  - cbn [alt Tv length]. rewrite alt_len. replace (2 * S m)%nat with (S (S (2 * m))) by lia.
-    cbn [Nat.add]. rewrite !pow4_S. rewrite Nat2N.inj_add, N.pow_add_r in *. lia.
-Qed.
-Lemma gdb_alt x y t n : gdb [x; y] = true -> gdb t = true -> gdb (alt x y t n) = true.
-Proof.
-  intros G H. induction n as [|n IH]; [exact H|]. cbn [alt gdb]. rewrite IH.
-  destruct x, y; try discriminate; reflexivity.
-Qed.
-Lemma pseq_refl a : pseq a a = true.
-Proof. induction a as [|x a IH]; [reflexivity|]. cbn [pseq]. rewrite IH. destruct x; reflexivity. Qed.
-Lemma accept_word cl P h c u l1 s1 l2 s2 : (h <= P)%nat -> (c mod 4 = Z.of_N (ub cl))%Z ->
-  Z.to_N ((AP P + uD cl - (c - c mod 4)) mod mZ h) = Tv (u ++ map unfz (uvi cl)) -> NF (u ++ map unfz (uvi cl)) ->
-  length (u ++ map unfz (uvi cl)) = h ->
-  okGS (u ++ uvi cl) = Some (l1, s1) -> okGS (u ++ uvo cl) = Some (l2, s2) -> N.of_nat (P - h) <= s1 -> N.of_nat (P - h) <= s2 ->
-  WokG (AP P) cl P h c = true.
-Proof.
-  intros H2 Hc HY Hn Hl E1 E2 Hs1 Hs2. unfold WokG. cbv zeta. rewrite HY, <- Hl, (lowW_Tv _ Hn), Tv_mod4.
-  assert (Ek : (length (u ++ map unfz (uvi cl)) - length (uvi cl))%nat = length u).
-  { rewrite length_app, length_map. clear;lia. }
-  rewrite Ek, firstn_app, Nat.sub_diag, firstn_all, firstn_O, app_nil_r.
-  rewrite skipn_app, Nat.sub_diag, skipn_all, skipn_O. cbn [app]. rewrite pseq_refl, E1, E2, Hl.
-  rewrite (proj2 (Nat.leb_le _ _) H2), (proj2 (Z.eqb_eq _ _) Hc).
-  rewrite (proj2 (N.leb_le _ _) Hs1), (proj2 (N.leb_le _ _) Hs2). reflexivity.
-Qed.
-Lemma Ym_c A Y h : (A mod 4 = 0)%Z -> (Y mod 4 = 0)%Z -> (0 <= Y < mZ h)%Z ->
-  (((A + 1 - Y) mod mZ h) mod 4 = 1 /\
-   (A - ((A + 1 - Y) mod mZ h - ((A + 1 - Y) mod mZ h) mod 4)) mod mZ h = Y)%Z.
-Proof.
-  intros HA HY Hb.
-  assert (E4 : (((A + 1 - Y) mod mZ h) mod 4 = 1)%Z).
-  { rewrite mod_mZ_4. rewrite (Z.div_mod A 4), (Z.div_mod Y 4), HA, HY by lia.
-    replace (4 * (A / 4) + 0 + 1 - (4 * (Y / 4) + 0))%Z with (1 + (A / 4 - Y / 4) * 4)%Z by lia.
-    rewrite Z.mod_add by lia. reflexivity. }
-  split; [exact E4|]. rewrite E4.
-  replace (A - ((A + 1 - Y) mod mZ h - 1))%Z with (A + 1 - (A + 1 - Y) mod mZ h)%Z by lia.
-  rewrite Zminus_mod_idemp_r. replace (A + 1 - (A + 1 - Y))%Z with Y by lia. apply Z.mod_small. exact Hb.
-Qed.
 Lemma pow_divide b x y : (0 <= x <= y)%Z -> (b ^ x | b ^ y)%Z.
 Proof. intro H. exists (b ^ (y - x))%Z. rewrite <- Z.pow_add_r by lia. f_equal. lia. Qed.
 Definition hK (ka : nat) : nat := if Nat.odd ka then (ka + 4)%nat else (ka + 5)%nat.
-Definition headK (ka : nat) := if Nat.odd ka then [lin3k_phi.pA; pC; pD] else [lin3k_phi.pA; pD; lin3k_phi.pA].
-Definition bodyK (ka : nat) := headK ka ++ alt pB pD [] (Nat.div2 ka).
-Definition omK (ka : nat) := bodyK ka ++ [pB; pD].
-Definition clK (ka : nat) : Z := ((AP (PK ka) + 1 - Z.of_N (Tv (omK ka))) mod mZ (hK ka))%Z.
-Lemma omK_len ka : length (omK ka) = hK ka.
-Proof.
-  pose proof (Nat.div2_odd ka) as E. unfold omK, bodyK, headK, hK.
-  rewrite !length_app, alt_len. destruct (Nat.odd ka); cbn [Nat.b2n length] in *; lia.
-Qed.
-Lemma omK_NF ka : NF (omK ka).
-Proof.
-  unfold omK, bodyK, headK. rewrite !NF_app. repeat split.
-  - destruct (Nat.odd ka); repeat constructor.
-  - apply alt_NF; [reflexivity|reflexivity|constructor].
-  - repeat constructor.
-Qed.
-(* Both parities have the same value up to the term at the window boundary. *)
-Lemma omK_Tv ka : 15 * Tv (omK ka) + 32 = 320 * B ka + 12 * B (S (hK ka)).
-Proof.
-  unfold omK, bodyK, headK. rewrite <-app_assoc, alt_app.
-  replace (320 * B ka + 12 * B (S (hK ka))) with ((if Nat.odd ka then 50432 else 49472) * B (2 * Nat.div2 ka) + 0).
-  - apply alt_Tv; [destruct (Nat.odd ka);reflexivity|reflexivity].
-  - unfold hK. pose proof (Nat.div2_odd ka) as E. remember (Nat.div2 ka) as m. clear Heqm.
-    destruct (Nat.odd ka); cbn [Nat.b2n] in *; subst ka;
-      rewrite pow4_S, !Nat2N.inj_add, !N.pow_add_r;
-      change (B 4) with 256 || change (B 5) with 1024;
-      change (B 1) with 4 || change (B 0) with 1; ring.
-Qed.
-Lemma omK_ok ka t s : okGS t = Some (LpN (length t), s) -> (2 <= length t)%nat -> 2 <= s ->
-  exists l r, okGS (bodyK ka ++ t) = Some (l, r) /\ 3 * LpN (S ka) <= r.
-Proof.
-  intros Ht Hlt Hs. unfold bodyK, headK. rewrite <- app_assoc, alt_app.
-  destruct (gdb_prefix _ t _ _ (gdb_alt pB pD [] (Nat.div2 ka) eq_refl eq_refl) Ht) as (l & r & E & R).
-  rewrite alt_app in E. cbn [app] in E.
-  pose proof (okGS_len _ _ _ E) as L.
-  assert (HL : LpN (S ka) <= LpN (length (alt pB pD t (Nat.div2 ka)))).
-  { assert (G : forall a b, (a <= b)%nat -> LpN a <= LpN b).
-    { intros a b Hab. induction Hab; [lia|rewrite LpN_S; lia]. }
-    apply G. rewrite alt_len. pose proof (Nat.div2_odd ka). destruct (Nat.odd ka); cbn [Nat.b2n] in *; lia. }
-  destruct (Nat.odd ka).
-  - eexists _, _. split; [apply okGS_A; [cbn [app okGS]; rewrite E; reflexivity|lia]|lia].
-  - pose proof (okGS_D _ _ _ (okGS_A _ _ _ E ltac:(lia))) as D.
-    eexists _, _. split; [exact (okGS_A _ _ _ D ltac:(lia))|lia].
-Qed.
 Section Kappa.
 Variable ka : nat.
 Hypothesis Hk : (3 <= ka)%nat.
@@ -339,74 +193,31 @@ Proof.
   pose proof P_l as E. unfold lK in E.
   replace (ka-1)%nat with (S (ka-2)) in E by lia. rewrite LpN_S in E. lia.
 Qed.
-Lemma APmod4 : (AP P mod 4 = 0)%Z.
+(* The class of the root: r is the gap in front of a marker, and AP P + 1 - r is what the gap leaves of the price of a fresh register.
+   Modulo 4^(h+1) this rest is the number T with 15 T + 32 = 320*4^ka + 12*4^(h+1). *)
+Definition atRoot (r : Z) := exists q, (15 * (AP P + 1 - r) + 32 = 320 * 4 ^ Z.of_nat ka + (12 + 15 * q) * mZ h)%Z.
+Lemma root_class r : (mZ h | 15 * r - 107 + 1010 * 4 ^ Z.of_nat ka)%Z -> atRoot r.
 Proof.
-  unfold P. rewrite (AP_K ka Hk). fold P. pose proof P_four. pose proof P_l.
-  destruct P; [lia|rewrite LpN_S;lia].
-Qed.
-Lemma Y_lt : (0 <= Z.of_N (Tv (omK ka)) < mZ h)%Z.
-Proof.
-  pose proof (lin3s7_blk.Tv_bnd (omK ka)) as H. rewrite omK_len in H. fold h in H. unfold mZ.
-  apply N2Z.inj_le in H. rewrite N2Z.inj_add, N2Z.inj_pow, nat_N_Z in H. change (Z.of_N 4) with 4%Z in H. lia.
-Qed.
-Lemma clK_m4 : (clK ka mod 4 = 1)%Z.
-Proof.
-  refine (proj1 (Ym_c (AP P) (Z.of_N (Tv (omK ka))) h APmod4 _ Y_lt)).
-  pose proof (Tv_mod4 (omK ka)) as H. apply (f_equal Z.of_N) in H. rewrite N2Z.inj_mod in H. exact H.
-Qed.
-Theorem wok_K : Wok P h (clK ka) = true.
-Proof.
-  pose proof (omK_ok ka [pB; pD] 7 eq_refl ltac:(cbn; lia) ltac:(lia)) as (l1 & s1 & E1 & Hs1).
-  pose proof (omK_ok ka [pB; pC; pC] 32 eq_refl ltac:(cbn; lia) ltac:(lia)) as (l2 & s2 & E2 & Hs2).
-  fold (omK ka) in E1.
-  assert (HS : N.of_nat (P - h) <= 3 * LpN (S ka)).
-  { pose proof P_l as EP. unfold lK in EP. replace (S ka) with (S (S (ka - 1))) by lia. rewrite !LpN_S. lia. }
-  refine (accept_word (uc110 pD) P h (clK ka) (bodyK ka ++ [pB]) l1 s1 l2 s2
-            _ clK_m4 _ _ _ _ _ _ _).
-  - pose proof P_l as EP. pose proof (LpN_lin (ka - 1)) as Hl. unfold lK in EP. pose proof h_bd. lia.
-  - change (uD (uc110 pD)) with 0%Z. rewrite Z.add_0_r, <- app_assoc.
-    pose proof (Tv_mod4 (omK ka)) as H. apply (f_equal Z.of_N) in H. rewrite N2Z.inj_mod in H.
-    unfold clK. fold P h. rewrite (proj2 (Ym_c (AP P) (Z.of_N (Tv (omK ka))) h APmod4 H Y_lt)). apply N2Z.id.
-  - rewrite <- app_assoc. apply omK_NF.
-  - rewrite <- app_assoc. apply omK_len.
-  - rewrite <- app_assoc. exact E1.
-  - rewrite <- app_assoc. exact E2.
-  - lia.
-  - lia.
-Qed.
-Theorem clK_15 : ((15 * clK ka - 107 + 1010 * 4 ^ Z.of_nat ka) mod mZ h = 0)%Z.
-Proof.
-  pose proof P_l as EP. pose proof (lK_Z ka ltac:(lia)) as Eu. pose proof (pow4_L P) as EQ.
-  pose proof (LpN_lin (ka - 1)) as Hl. fold (lK ka) in Hl. pose proof h_bd as Hh.
-  pose proof (f_equal Z.of_N (omK_Tv ka)) as EY.
-  rewrite !N2Z.inj_add, !N2Z.inj_mul, !N2Z.inj_pow, !nat_N_Z in EY. fold h in EY.
-  change (Z.of_N 4) with 4%Z in EY. fold (mZ h) in EY.
-  assert (D : (mZ h | 4 ^ Z.of_nat (S P))%Z) by (unfold mZ; apply pow_divide; lia).
-  pose proof (mZ_pos h) as Hm. pose proof (AP_K ka Hk) as EA. fold P in EA.
-  apply Z.mod_divide; [lia|]. unfold clK. fold P h. rewrite Z.mod_eq by lia.
-  destruct D as [q D]. exists (30*q-12-15*((AP P + 1 - Z.of_N (Tv (omK ka))) / mZ h))%Z. lia.
-Qed.
-Theorem res_K : ((crK ka + 255 * clK ka) mod mZ h = 0)%Z.
-Proof.
-  pose proof (mZ_pos h) as Hm. apply Z.mod_divide; [lia|].
-  replace (crK ka + 255 * clK ka)%Z with
-    (1020 * 2 ^ Z.of_nat (PbK ka) + 17 * (15 * clK ka - 107 + 1010 * 4 ^ Z.of_nat ka))%Z by (unfold crK; ring).
-  apply Z.divide_add_r; apply Z.divide_mul_r.
-  - pose proof h_bd. pose proof (LpN_lin (ka - 1)). unfold mZ, PbK, P0K, lK.
-    change 4%Z with (2 ^ 2)%Z. rewrite <- Z.pow_mul_r by lia. apply pow_divide. lia.
-  - apply Z.mod_divide; [lia|]. exact clK_15.
+  intros [k E]. pose proof P_l as EP. pose proof (lK_Z ka ltac:(lia)) as Eu. pose proof (pow4_L P) as EQ. pose proof (LpN_lin (ka - 1)) as Hl. fold (lK ka) in Hl.
+  pose proof h_bd as Hh. pose proof (AP_K ka Hk) as EA. fold P in EA.
+  destruct (pow_divide 4 (Z.of_nat (S h)) (Z.of_nat (S P)) ltac:(lia)) as [q D]. fold (mZ h) in D.
+  assert (exists a, mZ h = 15 * a + 1)%Z as [a M].
+  { exists ((mZ h - 1) / 15)%Z. assert (Ev : exists b, S h = (2 * b)%nat) by (unfold h, hK; pose proof (Nat.div2_odd ka); destruct (Nat.odd ka); cbn [Nat.b2n] in *; [exists (Nat.div2 ka + 3)%nat|exists (Nat.div2 ka + 3)%nat]; lia).
+    destruct Ev as [b Ev]. unfold mZ. rewrite Ev, Nat2Z.inj_mul, Z.pow_mul_r by lia. change (4 ^ Z.of_nat 2)%Z with 16%Z.
+    clear. induction b as [|b IH]; [reflexivity|]. rewrite Nat2Z.inj_succ, Z.pow_succ_r by lia. lia. }
+  assert (F : (15 * (AP P + 1 - r) + 32 = 320 * 4 ^ Z.of_nat ka + (30 * q - k) * mZ h)%Z) by lia.
+  exists ((30 * q - k - 12) / 15)%Z. rewrite F. f_equal. f_equal. rewrite M in F. lia.
 Qed.
 End Kappa.
 End lin3e35_wok.
 
 Module lin3e35_size.
-Import lin3t_round lin3b1_jump lin3r13_psi lin3s7_blk lin3r20_round lin3r20_jumpc lin3e9_unit lin3e9_inv lin3e26_step lin3e27_merge lin3e35_kap lin3e35_cst
- lin3e35_hcr.
+Import lin3t_round lin3b1_jump lin3r13_psi lin3s7_blk lin3r20_round lin3r20_jumpc lin3e9_unit lin3e27_merge lin3e35_kap lin3e35_cst.
 Local Open Scope Z_scope.
 Theorem psiO_L1_gen n : psi (FO (S n) tE) (LpN (S n) + 1) = 3 * Z.of_N (LpN (S n)) - 6 * Z.of_nat n - 16 - Z.of_N (kapG 1 n).
 Proof.
   unfold psi. pose proof (LpN_pos (S n)) as Hp.
-  pose proof (cells_fam (FO (S n) tE) (LpN (S n) + 1) (or_introl eq_refl) ltac:(cbn [maxSN]; lia)) as E.
+  pose proof (cells_fam (FO (S n) tE) (LpN (S n) + 1) (or_introl eq_refl)) as E.
   unfold hdF, rrF, gB in E. cbn [isOdd levF baseF tlen tc length] in E.
   destruct (N.eqb_spec (LpN (S n) + 1) 0) as [E0|_]; [lia|]. destruct (N.leb_spec (LpN (S n) + 1) (LpN (S n))) as [E1|_]; [lia|].
   replace (LpN (S n) + 1 - LpN (S n) - 1)%N with 0%N in E by lia.
@@ -417,25 +228,13 @@ Variable ka : nat.
 Hypothesis Hk : (3 <= ka)%nat.
 Let P0 := P0K ka.
 Let P := PK ka.
-Lemma P_ge : (976 <= P)%nat.
+Lemma P_ge : (N.to_nat 976 <= P)%nat.
 Proof. pose proof (P0_ge ka Hk). unfold P, PK. lia. Qed.
 Theorem Cw_K : Cw (S P) true = - 12 * Z.of_N (LpN P) - 3 * Z.of_nat P - 16.
 Proof.
   unfold Cw, Kc, offR. cbn [isOdd levF baseF tlen tc length regN N.eqb].
-  unfold P. rewrite (psiO_K ka Hk), uE_zero, (cQ_K ka Hk). rewrite LpN_S. lia.
+  unfold P. rewrite (psiO_K ka Hk), (cQ_K ka Hk). rewrite LpN_S. lia.
 Qed.
-Theorem D0_K : 2 * 4 ^ Z.of_nat (S P) - (KR P + Cw (S P) true) + Z.of_N (6 * LpN P - 6) = 12 * Z.of_nat P + 16.
-Proof. rewrite Cw_K. unfold P. rewrite (KR_K ka Hk), pow4_L. pose proof (LpN_pos (PK ka)). lia. Qed.
-Theorem hhbc_K : psi (FO (S P) tE) (LpN (S P) + 1) - psi (FO (S P) tE) 0 + Z.of_nat (lin3s3_fdesc.usedEndF (S P) t1)
-                 + Z.of_nat (cQ (S P)) + 8 * 4 ^ Z.of_nat P < KR P.
-Proof.
-  rewrite psiO_L1_gen. unfold P. rewrite (psiO_K ka Hk), uE_zero, (cQ_K ka Hk), (kap1_K ka Hk), (KR_K ka Hk). fold P.
-  pose proof (pow4_L P) as EQ. rewrite Nat2Z.inj_succ, Z.pow_succ_r in EQ by lia. rewrite LpN_S.
-  pose proof (LpN_lin P) as Hl. pose proof P_ge.
-  revert EQ. generalize (4 ^ Z.of_nat P). intros A EQ. lia.
-Qed.
-Theorem hl_K : (1400 <= 2 * LpN P)%N.
-Proof. pose proof (LpN_lin P). pose proof P_ge. lia. Qed.
 End Kappa.
 End lin3e35_size.
 

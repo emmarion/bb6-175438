@@ -1,153 +1,105 @@
-(* 11 former files, each a module of its old name. *)
+(* 10 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
-From BusyCoq Require BB62 Helper TM.
-From L3 Require Import b2_to_d1_level2 b2_to_s3_walk c3_to_d16_seeds c4_to_r14_win d18_to_d26_hand d20_to_d32_climb d25_to_s5_absorb d27_to_s14_ffast
- e0_to_e0_fastphi e15_to_e17_bval e22_aend_to_aend e9_to_e16_pi m3_to_s6_dd r2_to_r6_sym r_to_t_count.
+From L3 Require Import e35_to_e702_origin.
+From L3 Require lin3d38_level0.
+From L3 Require Import b2_to_d1_level2 b2_to_s3_walk c1_to_s8_bor c3_to_d16_seeds d18_to_d26_hand d20_to_d32_climb d25_to_e24_law_p1 d25_to_s5_absorb
+ d27_to_s14_ffast e12_to_e12_place e15_to_e17_bval e17_to_e54_endl e22_aend_to_aend e9_to_e16_pi one_fall r2_to_r6_sym r_to_t_count
+ lin3c1_entry d0_to_e18_cycle one_marker.
+From L3 Require lin3e82_word.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 
 Module lin3e22_fam.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3d25_train lin3d28_dd lin3r20_round lin3r20_jumpc lin3s7_blk lin3e9_unit
- lin3e15_psi lin3e15_cross lin3e17_word lin3e17_val lin3e17_law lin3e19_can lin3m2_ahalf lin3e22_climb lin3e22_aend.
+Import lin3e82_word lin3r_rules lin3r_round lin3t_round lin3k_phi lin3d25_train lin3d28_dd lin3r20_round lin3s7_blk lin3e9_unit lin3e15_psi
+ lin3e17_law lin3m2_ahalf lin3e22_climb lin3e22_aend.
 Local Open Scope N_scope.
-Definition winBase (p k0 jw : nat) (x : N) : bool :=
-  Nat.leb 2 k0 && Nat.leb k0 jw && Nat.leb (2 * k0 + jw) p && (4 * N.of_nat (2 * p + 1) + 7 <=? p4 k0)
-  && (x mod 4 =? 0) && negb ((x / p4 jw) mod 4 =? 3).
-Lemma winBase_ok p k0 jw x : winBase p k0 jw x = true ->
-  (2 <= k0)%nat /\ (k0 <= jw)%nat /\ (2 * k0 + jw <= p)%nat /\ 4 * N.of_nat (2 * p + 1) + 7 <= p4 k0 /\
-  x mod 4 = 0 /\ (x / p4 jw) mod 4 <> 3.
+(* The price of a fresh register of M letters behind the gap G. Its head digit is 0, which stands one bank above the digit 1. *)
+Definition freshPrice (M : nat) (G : N) : Z := (Ew (wFresh M) + 4 ^ Z.of_nat (S M) - Z.of_N (G - 2))%Z.
+(* A visit of the counter at x has the price x + 6 4^(p+1). *)
+Definition EvEOf (p : nat) (x : N) : Z := exitV p (S p) (Z.of_N x + 6 * 4 ^ Z.of_nat (S p)).
+Lemma EvEOf_15 p x : (15 * EvEOf p x = 7936 * 16 ^ Z.of_nat p - 480 * 4 ^ Z.of_nat p * Z.of_N (x + 2 * p4 (S p)) - 76)%Z.
 Proof.
-  unfold winBase. rewrite !andb_true_iff, !Nat.leb_le, N.leb_le, N.eqb_eq, negb_true_iff, N.eqb_neq. tauto.
+  unfold EvEOf. rewrite exitV_15, N2Z.inj_add, N2Z.inj_mul, lin3e19_can.p4_NZ, (p16 p).
+  replace (Z.of_nat (S (S p + p))) with (Z.of_nat p + Z.of_nat p + 2)%Z by lia. rewrite !Z.pow_add_r, Nat2Z.inj_succ, Z.pow_succ_r by lia. ring.
 Qed.
-Definition winA p k0 jw x := winBase p k0 jw x && okb (lowW x jw).
-Lemma mod4_p4 Y j : (Y mod p4 (S j)) mod 4 = Y mod 4.
-Proof. rewrite pow4_S, N.Div0.mod_mul_r, N.mul_comm, N.Div0.mod_add. apply N.Div0.mod_mod. Qed.
-Lemma winA_mod p k0 jw x x' : x' mod p4 (S jw) = x mod p4 (S jw) -> winA p k0 jw x' = winA p k0 jw x.
+Lemma EvEOf_le p x : (EvEOf p x <= 530 * 16 ^ Z.of_nat p)%Z.
 Proof.
-  intro E. unfold winA, winBase.
-  assert (E4 : x' mod 4 = x mod 4) by (rewrite <- (mod4_p4 x' jw), <- (mod4_p4 x jw), E; reflexivity).
-  assert (Ed : (x' / p4 jw) mod 4 = (x / p4 jw) mod 4).
-  { change (x' mod 4 ^ N.of_nat (S jw) = x mod 4 ^ N.of_nat (S jw)) in E.
-    rewrite <- (lin3r14_win.digit_mod x' jw (S jw)), <- (lin3r14_win.digit_mod x jw (S jw)), E by lia. reflexivity. }
-  assert (El : lowW x' jw = lowW x jw) by (rewrite lin3r20_jumpc.lowW_mod, E, <- lin3r20_jumpc.lowW_mod; reflexivity).
-  rewrite E4, Ed, El. reflexivity.
+  pose proof (EvEOf_15 p x). pose proof (Z.pow_pos_nonneg 16 (Z.of_nat p) ltac:(lia) ltac:(lia)).
+  pose proof (Z.mul_nonneg_nonneg (4 ^ Z.of_nat p) (Z.of_N (x + 2 * p4 (S p))) ltac:(apply Z.pow_nonneg; lia) ltac:(lia)). lia.
 Qed.
-Definition wFresh (P : nat) : list ps := blkN P (LpN P - 3).
-Lemma hc_dts q : map N.to_nat (dtsN (S q)) = lin3d32_climb.hc q.
-Proof.
-  induction q as [|q IH]; [reflexivity|].
-  change (dtsN (S (S q))) with (6 * lin3e0_fastphi.LpF (S q) :: dtsN (S q)).
-  change (lin3d32_climb.hc (S q)) with ((6 * Lp (S q))%nat :: lin3d32_climb.hc q).
-  cbn [map]. rewrite IH, lin3e0_fastphi.LpF_eq, LpN_eq. f_equal. lia.
-Qed.
-Lemma fresh_reg P : (1 <= P)%nat ->
-  enc (phiO P (lin3d44_partial.fresh P)) = reg true (wFresh P) /\
-  okG (wFresh P) /\ length (wFresh P) = P /\ 1 <= idx (wFresh P).
-Proof.
-  intro HP. unfold wFresh.
-  assert (HL : 5 <= LpN P) by (destruct P as [|P]; [lia|]; rewrite LpN_S; pose proof (LpN_pos P); lia).
-  assert (Hr : LpN P - 3 < LpN P) by lia.
-  assert (Hw : okG (blkN P (LpN P - 3))) by (apply blk_okG; exact Hr).
-  assert (Lw : length (blkN P (LpN P - 3)) = P) by apply blkN_length.
-  assert (Iw : idx (blkN P (LpN P - 3)) = LpN P - 3) by (apply idx_blkN; exact Hr).
-  split; [|split; [exact Hw | split; [exact Lw | lia]]].
-  destruct (reg_phi P true _ Hw Lw ltac:(lia)) as [E1 _]. rewrite Iw in E1.
-  assert (Est : stOf P true (LpN P - 3) = 2 * LpN P - 2).
-  { unfold stOf, offR. cbn [isOdd levF regN N.eqb Pos.eqb]. lia. }
-  rewrite Est in E1. rewrite (proj1 (phiFN_O P (2 * LpN P - 2))) in E1. rewrite <- E1.
-  unfold lin3d44_partial.fresh. f_equal. f_equal. rewrite LpN_eq. lia.
-Qed.
-Definition EvEOf (p : nat) (x : N) : Z :=
-  ((7936 * 16 ^ Z.of_nat p - 480 * 4 ^ Z.of_nat p * Z.of_N (x + 2 * p4 (S p)) - 76) / 15)%Z.
 Definition aOf (p : nat) (x G : N) : Z :=
   (EvEOf p x + 2 + Z.of_N (cellsW (wFresh (S p))) + Z.of_N G + Z.of_N (qK (p - 1)) + 4 * Z.of_nat p + 24)%Z.
 Definition lifeOf (p : nat) (x : N) : Z :=
   (EvEOf p x + 2 * Z.of_nat (2 * p + 4) + Z.of_N (gB (2 * p + 4) 0))%Z.
-Definition gOf (p : nat) (x g : N) : Z := (Z.of_N g - 4 - lifeOf p x - Z.of_nat (cOv (2 * p + 4)))%Z.
-Definition FreshRun (p : nat) (x G g : N) : Prop := forall l K rr,
+Definition gOf (p : nat) (x g : N) : Z := (Z.of_N g - 4 - lifeOf p x - Z.of_nat (lin3m2_ahalf.cOv (2 * p + 4)))%Z.
+Lemma lifeOf_pos p x : x < 2 * p4 (S p) -> (0 <= lifeOf p x)%Z.
+Proof.
+  intro H. enough (0 <= EvEOf p x)%Z by (unfold lifeOf; lia). pose proof (EvEOf_15 p x) as V.
+  assert (E : (Z.of_N (p4 (S p)) = 4 * 4 ^ Z.of_nat p)%Z) by (rewrite pow4_S, N2Z.inj_mul, N2Z.inj_pow, nat_N_Z; reflexivity).
+  pose proof (Z.pow_pos_nonneg 4 (Z.of_nat p) ltac:(lia) ltac:(lia)) as P. rewrite (p16 p), N2Z.inj_add, N2Z.inj_mul, E in V.
+  assert (Z.of_N x < 8 * 4 ^ Z.of_nat p)%Z by lia. nia.
+Qed.
+(* A pass stops after a cost of a, and the free gap left in front of the new register is g'. *)
+Definition OffOvf (M : nat) (Hs : list nat) (PE : nat) (G g : N) (a : Z) (g' : nat) : Prop := forall l K rr,
   exists rho nE,
-    (5 + 3 * Z.of_nat rho + Z.of_nat nE = aOf p x G)%Z /\
-    cfgR (ls l K) 2 (enc (phiO (S p) (lin3d44_partial.fresh (S p))))
-         (tc t1 *> [S0]^^(N.to_nat G) *> trainR (lin3d32_climb.hc (p - 1)) (Dd *> [S0]^^(N.to_nat g) *> rr)) -[tm]->+
-    lin3w_wipe.CHr l K (repeat Tp (S (3 + (3 * rho + nE))))
-         (WOv (2 * p + 4) *> [S0]^^(Z.to_nat (gOf p x g)) *> rr).
+    (5 + 3 * Z.of_nat rho + Z.of_nat nE = a)%Z /\
+    cfgR (ls l K) 2 (enc (phiO M (lin3d44_partial.fresh M)))
+         (tc t1 *> [S0]^^(N.to_nat G) *> trainR Hs (Dd *> [S0]^^(N.to_nat g) *> rr)) -[tm]->+
+    lin3t_round.CHr l K (repeat Tp (S (3 + (3 * rho + nE)))) (WOv PE *> [S0]^^g' *> rr).
+Definition FreshRun (p : nat) (x G g : N) : Prop :=
+  OffOvf (S p) (dts p) (2 * p + 4) G g (aOf p x G) (Z.to_nat (gOf p x g)).
 Definition freshE M p G g PE V B :=
   forall l rr, atRegisterE PE g V B l rr
     (cfgR l 2 (enc (phiO M (lin3d44_partial.fresh M)))
-      (tc t1 *> [S0]^^(N.to_nat G) *> trainR (lin3d32_climb.hc p) (Dd *> [S0]^^(N.to_nat g) *> rr))).
-Lemma ordinary_register p x G g : (1 <= p)%nat ->
-  (forall l rr, AEndOut p true (wFresh (S p)) G 2 g l rr) ->
-  (Ev (wFresh (S p)) - Z.of_N (G - 2) = Z.of_N (x + 2 * p4 (S p)))%Z ->
-  freshE (S p) (p - 1) G g (2 * p + 4)%nat (EvEOf p x)
-    (2 + Z.of_N (cellsW (wFresh (S p))) + Z.of_N (G + 4 + qK (p - 1)))%Z.
+      (tc t1 *> [S0]^^(N.to_nat G) *> train Long p (N.to_nat g) rr)).
+(* A landing register that finds room for its whole life overflows. *)
+Lemma fresh_ovf M p G g PE V B : freshE M p G g PE V B ->
+  let room := (Z.of_N g - 4 - (V + 2 * Z.of_nat PE + Z.of_N (gB PE 0)) - Z.of_nat (lin3m2_ahalf.cOv PE))%Z in
+  (0 <= room)%Z -> OffOvf M (dts p) PE G g (V + 2 * Z.of_nat PE + B + 12) (Z.to_nat room).
 Proof.
-  intros Hp HA ET l rr.
-  pose proof (read_end p (S p) _ _ _ _ _ _ _ Hp ltac:(lia) (HA l rr)) as Hit.
-  change (Z.of_nat (hdd true)) with 0%Z in Hit. rewrite ET in Hit.
-  assert (E : (4 * 4 ^ Z.of_nat (S p + p - 2) = 16 ^ Z.of_nat p)%Z).
-  { rewrite <- Z.pow_succ_r by lia. replace (Z.succ (Z.of_nat (S p + p - 2))) with (2 * Z.of_nat p)%Z by lia.
-    rewrite Z.pow_mul_r by lia. reflexivity. }
-  unfold EvEo in Hit.
-  replace (30720 * (0 + 1) * 4 ^ Z.of_nat (S p + p - 2) + 256 * 16 ^ Z.of_nat p)%Z
-    with (7936 * 16 ^ Z.of_nat p)%Z in Hit by (clear - E; lia).
-  fold (EvEOf p x) in Hit. replace (S p + p + 3)%nat with (2 * p + 4)%nat in Hit by lia.
-  rewrite (proj1 (fresh_reg (S p) ltac:(lia))).
-  replace (lin3d32_climb.hc (p - 1)) with (map N.to_nat (dtsN p))
-    by (replace p with (S (p - 1)) at 1 by lia; apply hc_dts).
-  rewrite (absQ_G p _ Hp), Z.add_0_r in Hit.
-  exact Hit.
+  intros H room HR l K rr. unfold room in *. exact (registerE_ovf _ _ _ _ _ _ _ _ (H (ls l K) rr) ltac:(lia)).
 Qed.
-Lemma fresh_of p x G g : (1 <= p)%nat ->
-  (forall l rr, AEndOut p true (wFresh (S p)) G 2 g l rr) ->
-  (Ev (wFresh (S p)) - Z.of_N (G - 2) = Z.of_N (x + 2 * p4 (S p)))%Z -> (0 <= gOf p x g)%Z -> FreshRun p x G g.
+Section Cross.
+Import lin3e17_any lin3e9_unit one_fall.
+Local Open Scope Z_scope.
+Local Notation q4 n := (4 ^ Z.of_nat n).
+(* THE CROSSING. A fresh register falls through a train as soon as its price is even and at least 8/15 of the train. No digit of the price is read.
+   If the gap is 0 modulo 4, the first marker adds the digit C instead of Dp, and the price goes on by the same rule. *)
+Definition crosses (q M : nat) (G : N) : Prop := (11 <= q)%nat /\ (1 <= M <= q + 3)%nat /\ (6 <= G)%N /\
+  Z.even (freshPrice M G) = true /\ 8 * q4 q <= 15 * freshPrice M G.
+Theorem fresh_cross q M G g : crosses q M G ->
+  freshE M q G g (M + q + 3)%nat (exitV q M (freshPrice M G)) (2 + Z.of_N (cellsW (wFresh M)) + Z.of_N (G + 4 + qK (q - 1))).
 Proof.
-  intros Hp HA ET Hroom l K rr.
-  pose proof (ordinary_register p x G g Hp HA ET (ls l K) rr) as Hit.
+  intros (QM & MQ & HG & Even & Low) l rr.
+  destruct (fresh_word M ltac:(lia)) as (EF & Kw & _ & Lw & _).
+  assert (R0 : Reg M true (wFresh M) G (freshPrice M G)) by (split; [exact Kw|split; [exact Lw|split; [exact HG|reflexivity]]]).
+  assert (Even2 : (2 | freshPrice M G)) by (apply Zeven_bool_iff, Zeven_ex in Even as [x E]; exists x; lia).
+  destruct (proj1 (long_fall q M true (wFresh M) G (freshPrice M G) QM MQ Even2 Low R0)) as (W & c & K & L & Fee & V & Run).
+  destruct (Run 2%nat) as (m & C & Path). exists W, m, c. split; [exact K|]. split; [exact L|]. split; [lia|]. split; [exact V|]. split; [cbn [hdd] in C; lia|].
+  unfold lin3d44_partial.fresh. rewrite EF. exact (Path g l rr).
+Qed.
+Lemma ordinary_register p x G g : (11 <= p)%nat -> (6 <= G)%N -> N.even x = true ->
+  Ew (wFresh (S p)) - Z.of_N (G - 2) = Z.of_N (x + 2 * p4 (S p)) ->
+  freshE (S p) p G g (2 * p + 4)%nat (EvEOf p x) (2 + Z.of_N (cellsW (wFresh (S p))) + Z.of_N (G + 4 + qK (p - 1))).
+Proof.
+  intros P11 HG Even ET. pose proof (lin3e19_can.p4_NZ (S p)) as PZ. pose proof (q4_pos p) as Qp. pose proof (q4S p) as QS.
+  assert (P : freshPrice (S p) G = Z.of_N x + 6 * q4 (S p)) by (unfold freshPrice; rewrite (q4S (S p)); lia).
+  apply N.even_spec in Even as [y ->].
+  assert (C : crosses p (S p) G).
+  { split; [lia|]. split; [lia|]. split; [exact HG|]. rewrite P. split; [|lia].
+    replace (Z.of_N (2 * y) + 6 * q4 (S p)) with (0 + 2 * (Z.of_N y + 3 * q4 (S p))) by lia. rewrite Z.even_add_mul_2. reflexivity. }
+  pose proof (fresh_cross p (S p) G g C) as F. rewrite P in F.
+  replace (S p + p + 3)%nat with (2 * p + 4)%nat in F by lia. exact F.
+Qed.
+End Cross.
+Lemma fresh_of p x G g : (11 <= p)%nat -> x < 2 * p4 (S p) -> N.even x = true -> 6 <= G ->
+  (Ew (wFresh (S p)) - Z.of_N (G - 2) = Z.of_N (x + 2 * p4 (S p)))%Z -> (0 <= gOf p x g)%Z -> FreshRun p x G g.
+Proof.
+  intros Hp Hx Even HG ET Hroom l K rr. pose proof (lifeOf_pos p x Hx).
+  pose proof (ordinary_register p x G g Hp HG Even ET (ls l K) rr) as Hit.
   unfold gOf, lifeOf in *. destruct (registerE_ovf _ _ _ _ _ _ _ _ Hit ltac:(lia)) as (rho & n & A & R).
   exists rho,n. split; [rewrite A;unfold aOf;lia|exact R].
-Qed.
-Theorem e22_fresh p k0 jw x G g : winA p k0 jw x = true -> x < 2 * p4 (S p) -> 6 <= G -> 4100 <= g ->
-  (Ev (wFresh (S p)) - Z.of_N (G - 2) = Z.of_N (x + 2 * p4 (S p)))%Z ->
-  (0 <= gOf p x g)%Z -> FreshRun p x G g.
-Proof.
-  intros HW Hxlt HG Hg ET Hroom.
-  apply andb_prop in HW as [B Hwj]. apply okb_ok in Hwj.
-  destruct (winBase_ok _ _ _ _ B) as (Hk0 & Hkj & Hp & Hsz & Hx4 & Hdj).
-  destruct (fresh_reg (S p) ltac:(lia)) as (ER & Hw & Lw & H1).
-  apply fresh_of; [(clear - HG Hdj Hk0 Hkj Hp;lia) | | exact ET | exact Hroom].
-  intros l rr. exact (e22_aend p k0 jw x Hk0 Hkj Hp Hsz Hx4 Hxlt Hdj true _ G 2 g l rr Hwj Hw Lw H1 HG Hg ET).
-Qed.
-Definition win0 p k0 jw x := winBase p k0 jw x && okb (lowW (4 * x) (jw + 1))
-  && match rev (lowW x jw) with
-     | pA :: pB :: rw1 =>
-         match lin3s7_blk.okGS (rev rw1 ++ [pA; pDp]) with Some (_, sl) => N.of_nat (S p) <=? sl | None => false end
-     | _ => false
-     end.
-Lemma aend0_out p k0 jw x G g : win0 p k0 jw x = true -> x < 2 * p4 (S p) -> 6 <= G -> 4100 <= g ->
-  (Ev (wFresh (S p)) - Z.of_N (G - 2) = Z.of_N (x + 2 * p4 (S p)))%Z ->
-  (1 <= p)%nat /\ forall l rr, AEndOut p true (wFresh (S p)) G 2 g l rr.
-Proof.
-  unfold win0. intros HW Hxlt HG Hg ET.
-  apply andb_prop in HW as [HW H8]. apply andb_prop in HW as [B H7]. apply okb_ok in H7.
-  destruct (winBase_ok _ _ _ _ B) as (H1' & H2 & H3 & H4 & H5 & H6).
-  destruct (rev (lowW x jw)) as [|[] [|[] rw1]] eqn:ER; try discriminate.
-  destruct (lin3s7_blk.okGS (rev rw1 ++ [pA; pDp])) as [[l0 sl0]|] eqn:EK; [|discriminate].
-  apply N.leb_le in H8.
-  assert (EW : lowW x jw = rev rw1 ++ [pB; pA]).
-  { rewrite <- (rev_involutive (lowW x jw)), ER. cbn [rev]. rewrite <- app_assoc. reflexivity. }
-  destruct (fresh_reg (S p) ltac:(lia)) as (ERg & Hw & Lw & H1).
-  split; [lia|].
-  intros l rr.
-  exact (e22_aend0 p k0 jw x H1' H2 H3 H4 H5 Hxlt H6 true _ G 2 g l rr (rev rw1) l0 sl0 H7 EW EK H8 Hw Lw H1 HG Hg ET).
-Qed.
-Theorem e22_fresh0 p k0 jw x G g : win0 p k0 jw x = true -> x < 2 * p4 (S p) -> 6 <= G -> 4100 <= g ->
-  (Ev (wFresh (S p)) - Z.of_N (G - 2) = Z.of_N (x + 2 * p4 (S p)))%Z ->
-  (0 <= gOf p x g)%Z -> FreshRun p x G g.
-Proof.
-  intros HW Hxlt HG Hg ET Hroom.
-  destruct (aend0_out p k0 jw x G g HW Hxlt HG Hg ET) as [Hp Out].
-  exact (fresh_of p x G g Hp Out ET Hroom).
 Qed.
 Section Orbit.
 Variables (x0 D : N).
@@ -159,85 +111,11 @@ Proof.
   cbn [xs]. rewrite Nat2N.inj_succ, N.pow_succ_r'. set (a := 16 ^ N.of_nat j) in *. set (d := 15 * x0 - D) in *.
   set (ad := a * d) in *. replace (16 * a * d) with (16 * ad) by (unfold ad; lia). lia.
 Qed.
-Lemma xs_step j : xs (S j) = xs j + 16 ^ N.of_nat j * (15 * x0 - D).
-Proof. pose proof (xs_inv j) as E. cbn [xs]. set (ad := 16 ^ N.of_nat j * (15 * x0 - D)) in *. lia. Qed.
-Lemma xs_cong j0 j : exists q, xs (j0 + j) = xs j0 + 16 ^ N.of_nat j0 * q.
-Proof.
-  induction j as [|j [q IH]]; [exists 0; rewrite Nat.add_0_r; lia|].
-  exists (q + 16 ^ N.of_nat j * (15 * x0 - D)). rewrite Nat.add_succ_r, xs_step, IH.
-  rewrite Nat2N.inj_add, N.pow_add_r. lia.
-Qed.
-Theorem winA_orbit p k0 jw j0 j : (S jw <= 2 * j0)%nat -> winA p k0 jw (xs (j0 + j)) = winA p k0 jw (xs j0).
-Proof.
-  intro H. apply winA_mod. destruct (xs_cong j0 j) as [q ->].
-  assert (E : 16 ^ N.of_nat j0 = p4 (S jw) * p4 (2 * j0 - S jw)).
-  { rewrite <- p4_add. replace (S jw + (2 * j0 - S jw))%nat with (2 * j0)%nat by lia.
-    rewrite Nat2N.inj_mul, N.pow_mul_r. reflexivity. }
-  rewrite E. replace (p4 (S jw) * p4 (2 * j0 - S jw) * q) with (p4 (2 * j0 - S jw) * q * p4 (S jw)) by lia.
-  apply N.Div0.mod_add.
-Qed.
-Theorem e22_cycle p k0 jw j0 j G g : (S jw <= 2 * j0)%nat -> winA p k0 jw (xs j0) = true ->
-  let x := xs (j0 + j) in
-  x < 2 * p4 (S p) -> 6 <= G -> 4100 <= g ->
-  (Ev (wFresh (S p)) - Z.of_N (G - 2) = Z.of_N (x + 2 * p4 (S p)))%Z -> (0 <= gOf p x g)%Z -> FreshRun p x G g.
-Proof.
-  intros Hj HW x. apply (e22_fresh p k0 jw). unfold x. rewrite (winA_orbit p k0 jw j0 j Hj). exact HW.
-Qed.
 End Orbit.
-Lemma p16_mod p : exists m, (16 ^ Z.of_nat p = 15 * m + 1)%Z.
-Proof.
-  induction p as [|p [m IH]]; [exists 0%Z; reflexivity|].
-  exists (16 * m + 1)%Z. rewrite Nat2Z.inj_succ, Z.pow_succ_r, IH by lia. ring.
-Qed.
-Lemma EvEOf_15 p x : (15 * EvEOf p x = 7936 * 16 ^ Z.of_nat p - 480 * 4 ^ Z.of_nat p * Z.of_N (x + 2 * p4 (S p)) - 76)%Z.
-Proof.
-  unfold EvEOf. set (A := (7936 * 16 ^ Z.of_nat p - 480 * 4 ^ Z.of_nat p * Z.of_N (x + 2 * p4 (S p)) - 76)%Z).
-  destruct (p16_mod p) as [m Em].
-  assert (EA : A = ((4096 * m + 268 - 32 * (4 ^ Z.of_nat p * Z.of_N x)) * 15)%Z).
-  { unfold A. rewrite N2Z.inj_add, N2Z.inj_mul, N2Z.inj_pow, nat_N_Z. change (Z.of_N 2) with 2%Z. change (Z.of_N 4) with 4%Z.
-    rewrite Nat2Z.inj_succ, Z.pow_succ_r by lia. pose proof (p16 p) as E2. rewrite Em in E2.
-    set (a := (4 ^ Z.of_nat p)%Z) in *.
-    replace (480 * a * (Z.of_N x + 2 * (4 * a)))%Z with (480 * (a * Z.of_N x) + 3840 * (a * a))%Z by ring.
-    rewrite Em, <- E2. ring. }
-  rewrite EA, Z.div_mul by lia. ring.
-Qed.
 End lin3e22_fam.
 
-Module lin3e22_chk.
-Import lin3b1_jump lin3r20_round lin3s7_blk lin3e15_psi lin3e17_law lin3e22_climb lin3e22_fam.
-Local Open Scope N_scope.
-Record lev := { EvF : Z; cwF : N; qKv : N; gBv : N; cOvv : N }.
-Definition kOK (p : nat) (K : lev) : bool :=
-  let wf := blkFast (S p) (lin3e0_fastphi.LpF (S p) - 3) in
-  (Ev wf =? EvF K)%Z && (cellsW wf =? cwF K) &&
-  (3 * Z.of_N (qKv K) =? 2 * 4 ^ Z.of_nat (S p) - 32 - 6 * Z.of_nat (p - 1))%Z &&
-  (cellsW (blkFast (2 * p + 4) 0) =? gBv K) && (N.of_nat (lin3m3_ovf.cOvN (2 * p + 4)) =? cOvv K).
-Definition EvEK (p : nat) (x : N) : Z :=
-  ((7936 * 16 ^ Z.of_nat p - 480 * 4 ^ Z.of_nat p * Z.of_N (x + 2 * p4 (S p)) - 76) / 15)%Z.
-Definition aK (p : nat) (K : lev) (x G : N) : Z :=
-  (EvEK p x + 2 + Z.of_N (cwF K) + Z.of_N G + Z.of_N (qKv K) + 4 * Z.of_nat p + 24)%Z.
-Definition gK (p : nat) (K : lev) (x g : N) : Z :=
-  (Z.of_N g - 4 - (EvEK p x + 2 * Z.of_nat (2 * p + 4) + Z.of_N (gBv K)) - Z.of_N (cOvv K))%Z.
-Lemma kOK_ok p K : kOK p K = true ->
-  Ev (wFresh (S p)) = EvF K /\ (forall x G, aOf p x G = aK p K x G) /\ (forall x g, gOf p x g = gK p K x g).
-Proof.
-  unfold kOK. cbv zeta. rewrite !blkFast_eq, lin3e0_fastphi.LpF_eq. fold (wFresh (S p)). fold (gB (2 * p + 4) 0).
-  intro H. apply andb_prop in H as [H H5]. apply andb_prop in H as [H H4].
-  apply andb_prop in H as [H H3]. apply andb_prop in H as [H1 H2].
-  apply Z.eqb_eq in H1. apply N.eqb_eq in H2. apply Z.eqb_eq in H3. apply N.eqb_eq in H4. apply N.eqb_eq in H5. rewrite lin3m3_ovf.cOvN_eq in H5.
-  split; [assumption|].
-  assert (EQ : qK (p - 1) = qKv K).
-  { pose proof (qK_closed (p - 1)) as E. destruct p as [|p].
-    - change (Z.of_nat 1) with 1%Z in H3. change (Z.of_nat (0 - 1)) with 0%Z in H3. rewrite Z.pow_1_r in H3. lia.
-    - replace (S p - 1)%nat with p in * by lia. lia. }
-  split.
-  - intros x G. unfold aOf, aK, EvEOf, EvEK. rewrite EQ. lia.
-  - intros x g. unfold gOf, gK, lifeOf, EvEOf, EvEK. lia.
-Qed.
-End lin3e22_chk.
-
 Module lin3e22_stop.
-Import lin3s7_blk lin3e15_psi lin3e19_can lin3e22_climb lin3e22_aend lin3e22_fam.
+Import lin3e82_word lin3s7_blk lin3e15_psi lin3e19_can lin3e22_climb lin3e22_fam.
 Local Open Scope N_scope.
 Definition cKap (k : nat) : N := 348 + 120 * p4 k.
 Definition DKap (k : nat) : N := 80 * p4 k - 8.
@@ -259,62 +137,39 @@ Proof.
 Qed.
 Lemma p16_p4 j : 16 ^ N.of_nat j = p4 (2 * j).
 Proof. rewrite Nat2N.inj_mul, N.pow_mul_r. reflexivity. Qed.
-Theorem stop_iff k P j : (1 <= k)%nat -> (k + 2 <= P)%nat ->
-  (xs (x0Kap k) (DKap k) j < 2 * p4 P <-> (2 * j + k + 2 <= P)%nat).
+Theorem stop_below k P j : (1 <= k)%nat -> (2 * j + k + 2 <= P)%nat -> xs (x0Kap k) (DKap k) j < 2 * p4 P.
 Proof.
-  intros Hk HP. pose proof (xs_closed k j) as E. rewrite p16_p4 in E.
-  set (X := xs (x0Kap k) (DKap k) j) in *. clearbody X. unfold cKap, DKap in E.
+  intros Hk Hle. pose proof (xs_closed k j) as E. rewrite p16_p4 in E. unfold cKap, DKap in *.
   assert (EKJ : p4 k * p4 (2 * j) = p4 (k + 2 * j)) by (rewrite p4_add; reflexivity).
-  split.
-  - intro Hlt. destruct (Nat.le_gt_cases (2 * j + k + 2) P) as [|Hgt]; [assumption|exfalso].
-    pose proof (p4_le P (S (k + 2 * j)) ltac:(lia)) as B. rewrite pow4_S in B.
-    lia.
-  - intro Hle.
-    assert (EP : p4 P = 16 * p4 (P - 2)).
-    { replace P with (S (S (P - 2))) at 1 by lia. rewrite !pow4_S. lia. }
-    pose proof (p4_le (k + 2 * j) (P - 2) ltac:(lia)) as B1.
-    pose proof (p4_le (S (2 * j)) (P - 2) ltac:(lia)) as B2. rewrite pow4_S in B2.
-    pose proof (p4_le k (P - 2) ltac:(lia)) as B3.
-    lia.
+  assert (EP : p4 P = 16 * p4 (P - 2)).
+  { replace P with (S (S (P - 2))) at 1 by lia. rewrite !pow4_S. lia. }
+  pose proof (lin3e19_can.p4_mono (k + 2 * j) (P - 2) ltac:(lia)) as B1.
+  pose proof (lin3e19_can.p4_mono (S (2 * j)) (P - 2) ltac:(lia)) as B2. rewrite pow4_S in B2.
+  pose proof (lin3e19_can.p4_mono k (P - 2) ltac:(lia)) as B3. lia.
 Qed.
-Definition winsB (p k0 jw kap j0 : nat) : bool :=
-  win0 p k0 jw (x0Kap kap) &&
-  forallb (fun i => winA p k0 jw (xs (x0Kap kap) (DKap kap) i)) (seq 1 j0) && Nat.leb (S jw) (2 * j0).
-Theorem counter_all p k0 jw kap j0 : winsB p k0 jw kap j0 = true -> (1 <= kap)%nat -> (kap + 2 <= S p)%nat ->
-  forall j, (2 * j + kap + 2 <= S p)%nat -> forall G g, 6 <= G -> 4100 <= g ->
-  (Ev (wFresh (S p)) - Z.of_N (G - 2) = Z.of_N (xs (x0Kap kap) (DKap kap) j + 2 * p4 (S p)))%Z ->
+Lemma xs_even k j : N.even (xs (x0Kap k) (DKap k) j) = true.
+Proof.
+  pose proof (xs_closed k j) as E. set (X := xs (x0Kap k) (DKap k) j) in *. clearbody X. unfold cKap, DKap in E.
+  replace ((348 + 120 * p4 k) * 16 ^ N.of_nat j) with (2 * ((174 + 60 * p4 k) * 16 ^ N.of_nat j)) in E by ring. apply N.even_spec. exists (X / 2). lia.
+Qed.
+Theorem counter_all p kap : (11 <= p)%nat -> (1 <= kap)%nat -> (kap + 2 <= S p)%nat ->
+  forall j, (2 * j + kap + 2 <= S p)%nat -> forall G g, 6 <= G ->
+  (Ew (wFresh (S p)) - Z.of_N (G - 2) = Z.of_N (xs (x0Kap kap) (DKap kap) j + 2 * p4 (S p)))%Z ->
   (0 <= gOf p (xs (x0Kap kap) (DKap kap) j) g)%Z -> FreshRun p (xs (x0Kap kap) (DKap kap) j) G g.
 Proof.
-  unfold winsB. intros HB Hk HP j Hj G g HG Hg ET Hroom.
-  apply andb_prop in HB as [HB H3]. apply andb_prop in HB as [H1 H2]. apply Nat.leb_le in H3.
-  rewrite forallb_forall in H2.
-  pose proof (proj2 (stop_iff kap (S p) j Hk HP) Hj) as Hxlt.
-  destruct j as [|j].
-  - exact (e22_fresh0 p k0 jw _ G g H1 Hxlt HG Hg ET Hroom).
-  - destruct (Nat.le_gt_cases (S j) j0) as [Hle|Hgt].
-    + apply (e22_fresh p k0 jw _ G g); try assumption. apply H2. apply in_seq. lia.
-    + replace (S j) with (j0 + (S j - j0))%nat in * by lia.
-      apply (e22_cycle (x0Kap kap) (DKap kap) (DKap_le kap) p k0 jw j0 (S j - j0) G g H3); try assumption.
-      apply H2. apply in_seq. destruct j0; [lia|]. lia.
+  intros P Hk HP j Hj G g HG. exact (fresh_of p _ G g P (stop_below kap (S p) j Hk Hj) (xs_even kap j) HG).
 Qed.
 End lin3e22_stop.
 
 Module lin3e23_body.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3c3_marker lin3d16_comp lin3d25_comp lin3d25_train lin3d26_debris lin3d27_death lin3d28_dd
- lin3d24_leftend lin3d38_level0 lin3m2_ahalf lin3e22_fam.
+Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3d16_comp lin3d25_comp lin3d25_train lin3d26_debris lin3d27_death lin3d28_dd lin3d24_leftend
+ lin3d38_level0 lin3e22_fam lin3e12_fall.
 Notation retS := lin3s3_ret.returned.
-Lemma retS_app A : forall B v, retS (A ++ B) v = retS B (retS A v).
-Proof. exact (lin3s3_ret.returned_app A). Qed.
-Lemma ret_run K W X : Forall (le 2) K -> lin3w_wipe.startsPO' W = true ->
-  lin3w_wipe.CHr 0inf (K ++ KA) W X -[tm]->+ Barr0 (retS K (rs (tl0 W) X)).
-Proof. exact (leftend_ret_frame K W X). Qed.
-Lemma rs_tl0_rep n X : rs (tl0 (repeat Tp (S n))) X = [S0]^^n *> X.
-Proof. cbn [repeat tl0]. pose proof (rs_repP n [] X) as E. rewrite app_nil_r in E. exact E. Qed.
 Section Walk.
 Variable Q : nat.
 Hypothesis HQ : 1 <= Q.
 Definition mOK (e : Z) (H : nat) : Prop :=
-  (e <= - Tthr Q)%Z /\ Z.even e = true /\ (0 <= Uout Q + e)%Z /\ (0 <= stepm Q e H + Uout Q)%Z.
+  (e <= - Tthr Q - Z.of_nat Q - 4)%Z /\ Z.even e = true /\ (0 <= Uout Q + e)%Z /\ (0 <= stepm Q e H + Uout Q)%Z.
 Fixpoint wOK (e : Z) (Hs : list nat) : Prop :=
   match Hs with [] => True | H :: Hs' => mOK e H /\ wOK (stepm Q e H) Hs' end.
 Fixpoint wEnd (e : Z) (Hs : list nat) : Z := match Hs with [] => e | H :: Hs' => wEnd (stepm Q e H) Hs' end.
@@ -327,8 +182,8 @@ Proof.
   induction Hs as [|H Hs IH]; intros e l0 r HO; [apply evstep_refl|].
   destruct HO as ((H1 & H2 & H3 & H4) & HO').
   cbn [trainR wMs wEnd]. eapply evstep_trans.
-  - apply progress_evstep. exact (lin3s2_train.comp1 Q l0 e H (trainR Hs r) HQ H1 H2 H3 H4).
-  - cbn [dstk]. rewrite ls_app'. apply IH. exact HO'.
+  - apply progress_evstep. exact (one_marker.comp1 Q l0 e H (trainR Hs r) HQ H1 H2 H3 H4).
+  - cbn [dstk]. rewrite lin3w_wipe.ls_append. apply IH. exact HO'.
 Qed.
 Variables (e : nat -> Z) (H : nat -> nat).
 Hypothesis He : forall i, e (S i) = stepm Q (e i) (H i).
@@ -352,12 +207,6 @@ Proof.
   - replace (S k + n) with (k + S n) by lia. exact HT.
 Qed.
 End Walk.
-Lemma death_tail q Y : trainR (map S (Mdeath q 2)) (mk6 *> [S0]^^6 *> Y) = trainR (lin3d32_climb.hc q) Y.
-Proof.
-  induction q as [|q IH]; [reflexivity|].
-  rewrite lin3d31_child.Mdeath_cons. change (lin3d32_climb.hc (S q)) with (6 * Lp (S q) :: lin3d32_climb.hc q).
-  cbn [map trainR]. rewrite IH. f_equal. f_equal. f_equal. cbn [Lp]. lia.
-Qed.
 Section WalkSeq.
 Variable Q : nat.
 Hypothesis HQ : 1 <= Q.
@@ -377,33 +226,60 @@ Proof.
   - cbn [Nat.add wOK]. split; [exact Hh | exact I].
 Qed.
 End WalkSeq.
-Lemma ret_debris Kc m0 Ms n X : Forall (le 2) Kc ->
-  lin3w_wipe.CHr 0inf (dstk (m0 :: Ms) ++ Kc ++ KA) (repeat Tp (S n)) X -[tm]->+
-  Barr0 (retS Kc ([S0]^^(S m0) *> trainR (map S Ms ++ [n]) X)).
+(* A row of blanks at the left end returns through the stack K. *)
+Lemma back K n X : Forall (le 2) K ->
+  lin3t_round.CHr 0inf (K ++ KA) (repeat Tp (S n)) X -[tm]->+ Barr0 (retS K ([S0]^^n *> X)).
 Proof.
-  intro HK. rewrite app_assoc.
-  pose proof (ret_run (dstk (m0 :: Ms) ++ Kc) (repeat Tp (S n)) X) as R.
-  rewrite retS_app, rs_tl0_rep, lin3d31_child.returned_gap in R.
-  apply R; [apply Forall_app; split; [apply dstk_ge2 | exact HK] | reflexivity].
+  intro HK. pose proof (lin3d38_level0.leftend_ret_frame K (repeat Tp (S n)) X HK eq_refl) as R.
+  rewrite lin3e13_turn.rs_tl0_rep in R. exact R.
 Qed.
-Lemma Mdeath_p p : 1 <= p -> Mdeath p 2 = (6 * Lp p - 1) :: Mdeath (p - 1) 2.
+Lemma ret_dstk K m0 Ms n X :
+  retS (dstk (m0 :: Ms) ++ K) ([S0]^^n *> X) = retS K ([S0]^^(S m0) *> trainR (map S Ms ++ [n]) X).
+Proof. rewrite lin3s3_ret.returned_app, lin3d31_child.returned_gap. reflexivity. Qed.
+(* A register whose gap exceeds the free width falls to the left end. *)
+Lemma fall p K G y R : Forall (le 2) K -> Z.of_nat G = (Uout p + y)%Z -> (Kd p <= y)%Z ->
+  cfgR (ls 0inf (K ++ KA)) 2 (enc (phiO p (2 * Lp p - 2))) (tc t1 *> [S0]^^G *> R) -[tm]->+
+  Barr0 (retS K (openTrain Long p (Z.to_nat (y - Kd p)) R)).
 Proof.
-  destruct p as [|q]; [lia|]. intros _. rewrite lin3d31_child.Mdeath_cons. replace (S q - 1) with q by lia.
-  f_equal. cbn [Lp]. lia.
+  intros HK HG HD.
+  eapply progress_trans; [apply (free_fall t1 p _ G (Z.to_nat (y - Kd p)) R (or_intror eq_refl)); lia|].
+  exact (lin3d38_level0.leftend_ret_frame K [Tp] _ HK eq_refl).
 Qed.
-Lemma Lp_pos1 p : 1 <= Lp p.
-Proof. destruct p; cbn [Lp]; lia. Qed.
-Lemma trainR_snoc0 T : forall g Z0, 1 <= g -> trainR (T ++ [g - 1]) ([S0] *> Z0) = trainR (T ++ [g]) Z0.
+(* A fresh register leaves one pair of digits and is fresh again, one size smaller. *)
+Lemma drop_fresh q l G g r y : Z.of_nat G = (Uout (S q) + Kturn q + y)%Z -> Z.of_nat g = (Uout q + y)%Z ->
+  cfgR l 2 (enc (phiO (S q) (2 * Lp (S q) - 2))) (tc t1 *> [S0]^^G *> r) -[tm]->*
+  cfgR (ls l (dstk [6 * Lp (S q) - 1])) 2 (enc (phiO q (2 * Lp q - 2))) (tc t1 *> [S0]^^g *> r).
 Proof.
-  induction T as [|h T IH]; intros g Z0 Hg; cbn [app trainR].
-  - destruct g as [|g]; [lia|]. replace (S g - 1) with g by lia.
-    change ([S0] *> Z0) with (S0 >> Z0). rewrite lin3w_episodes.zeros_snoc'. reflexivity.
-  - rewrite IH by exact Hg. reflexivity.
+  intros EG Eg. pose proof (Lp_pos (S q)) as L. cbn [dstk app].
+  replace (3 + (6 * Lp (S q) - 1)) with (6 + 3 * (2 * Lp (S q) - 2) + 2) by lia.
+  pose proof (drop_O t1 (S q) (2 * Lp (S q) - 2) 2 G g l r (or_intror eq_refl) ltac:(lia) ltac:(lia)) as R.
+  replace (S q - 1) with q in R by lia. apply R.
+  pose proof (Bgap_eq q). pose proof (Bgap_eq (S q)). pose proof (Bgap_Kd q). pose proof (Bgap_Kd (S q)).
+  cbn [Kd Lp] in *. lia.
+Qed.
+(* When one block is left, the register first drops one size and reads that block. Then it falls. *)
+Lemma fall_even p K G H e' st R : lin3m3_beven.Beven p G H e' st -> Forall (le 2) K ->
+  cfgR (ls 0inf (K ++ KA)) 2 (enc (phiO p (2 * Lp p - 2))) (tc t1 *> [S0]^^(N.to_nat G) *> trainR [N.to_nat H] R) -[tm]->+
+  Barr0 (retS K ([S0]^^(6 * Lp p) *> trainR [S (lin3s2_train.mmem (p - 1) e')]
+    (train Long p (Z.to_nat (st - Kd (p - 1))) R))).
+Proof.
+  intros (H3 & Ee & Room & Hc & Hev & Est & Hh & HKd) HK.
+  destruct p as [|[|q]]; [lia|lia|]. replace (S (S q) - 1) with (S q) in * by lia.
+  rewrite lin3s2_train.pw2_eq in *.
+  assert (Es : st = stepm (S q) e' (N.to_nat H)) by (rewrite Est, stepm_eq; unfold lin3s2_train.stepZ; rewrite N_nat_Z; lia).
+  clear Est. subst st.
+  eapply evstep_progress_trans.
+  { apply (drop_fresh (S q) _ _ (Z.to_nat (Uout (S q) + e')) _ e'); lia. }
+  eapply progress_trans; [exact (one_marker.comp1 (S q) _ e' (N.to_nat H) R ltac:(lia) Hc Hev ltac:(lia) Hh)|].
+  set (m := 6 * Lp (S (S q)) - 1). set (m1 := lin3s2_train.mmem (S q) e').
+  pose proof (fall (S q) (dstk [m; m1] ++ K) (Z.to_nat (Uout (S q) + stepm (S q) e' (N.to_nat H))) (stepm (S q) e' (N.to_nat H)) R) as F.
+  unfold openTrain in F. rewrite ret_dstk in F. replace (S m) with (6 * Lp (S (S q))) in F by (pose proof (Lp_pos (S (S q))); unfold m; lia).
+  apply F; [|lia|exact HKd]. apply Forall_app. split; [apply dstk_ge2|exact HK].
 Qed.
 Section Body.
 Variable p : nat.
 Hypothesis Hp : 1 <= p.
-Variables (KAc:list nat) (gA0 gB0 NA NB:nat).
+Variables (KAc:list nat) (gA0 gB0 NA:nat).
 Definition eA0 : Z := (Z.of_nat gA0 - Uout (S p))%Z.
 Definition eB0 : Z := (Z.of_nat gB0 - Uout p)%Z.
 Fixpoint eAB (i : nat) : Z * Z :=
@@ -423,23 +299,31 @@ Proof. reflexivity. Qed.
 Lemma eB_S i : eB (S i) = stepm p (eB i) (HB i).
 Proof. reflexivity. Qed.
 Definition gd : nat := 6 * Lp p.
+(* Visit k reads over the A stack with one mark for each earlier visit. The register of p+1 letters stands in front of its
+   whole train, at the gap eA k. *)
+Definition visK (k : nat) : list nat := dstk (map mA (seq 0 k)) ++ KAc.
+Definition visG (k : nat) : N := Z.to_N (Uout (S p) + eA k).
 Definition SA (k : nat) (Fb : N) (R : side) : Q * tape :=
-  cfgR (ls 0inf (KAc ++ KA)) 2 (enc (phiO (S p) (lin3d44_partial.fresh (S p))))
-    (tc t1 *> [S0]^^gA0 *> trainR (map HA (seq 0 k) ++ [gd])
-       (trainR (lin3d32_climb.hc (p - 1)) (Dd *> [S0]^^(N.to_nat Fb) *> R))).
+  cfgR (ls 0inf (visK k ++ KA)) 2 (enc (phiO (S p) (lin3d44_partial.fresh (S p))))
+    (tc t1 *> [S0]^^(N.to_nat (visG k)) *> train Long (S p) (N.to_nat Fb) R).
+(* A visit may take any part of the blanks in front of it as its own; the others belong to the tape behind it. *)
+Lemma SA_split k f g R : SA k (f + N.of_nat g) R = SA k f ([S0]^^g *> R).
+Proof. unfold SA. rewrite N2Nat.inj_add, Nat2N.id, train_zeros. reflexivity. Qed.
+(* What a row of h blanks in front of this stack becomes over the B stack: every blank over the last mark goes into the gap. *)
+Definition eT (k h : nat) : Z := (eB k + Z.of_nat h - Z.of_nat (S (mA k)))%Z.
+Lemma eT_S k h : eT (S k) h = stepm p (eB k) h.
+Proof. unfold eT. rewrite eB_S, !stepm_eq. unfold HB. clear. lia. Qed.
 Definition eAend (k : nat) : Z := stepm (S p) (eA k) gd.
 Definition GN (k : nat) : N := Z.to_N (Uout (S p) + eAend k).
 Definition n3 (k : nat) (x : N) : nat := Z.to_nat (aOf p x (GN k) - 2).
-Definition eBend (k : nat) (x : N) : Z := stepm p (eB k) (n3 k x).
+Definition eBend (k : nat) (x : N) : Z := eT (S k) (n3 k x).
 Definition FbN (k : nat) (x : N) : N := Z.to_N (eBend k x - Kd p).
 Record CycOK (k : nat) (x Fb : N) : Prop := {
-  cA_aff : forall i, i < k -> mOK (S p) (eA i) (HA i);
+  cA_aff : forall i, i < S k -> mOK (S p) (eA i) (HA i);
   cA_sp : mOK (S p) (eA k) gd;
   cFresh : FreshRun p x (GN k) Fb;
-  cB_aff : forall i, i < k -> mOK p (eB i) (HB i);
-  cB_sp : mOK p (eB k) (n3 k x);
+  cB_aff : forall i, i < S k -> mOK p (eB i) (HB i);
   cKd : (Kd p <= eBend k x)%Z;
-  cNB : NB <= hd O (map HB (seq 0 k) ++ [n3 k x]);
   cNA : NA <= HA 0 }.
 Lemma gA0_eq : gA0 = Z.to_nat (Uout (S p) + eA 0).
 Proof. change (eA 0) with eA0. unfold eA0. lia. Qed.
@@ -451,200 +335,116 @@ End Body.
 End lin3e23_body.
 
 Module lin3e23_seq.
-Import lin3d16_comp lin3d25_comp lin3d25_train lin3d27_death lin3e22_fam lin3e22_chk lin3e22_stop lin3e23_body.
+Import lin3s7_blk lin3e35_kap lin3b1_jump lin3e35_cst lin3d25_comp lin3d25_train lin3d27_death lin3e15_psi lin3e22_fam lin3e22_stop lin3e23_body.
 Local Open Scope Z_scope.
 Notation p4 k := (4 ^ N.of_nat k)%N.
-Record cst := { cUA : Z; cUB : Z; cCA : Z; cCB : Z; cTA : Z; cTB : Z; cKd : Z }.
-Definition cstOK (p : nat) (c : cst) : bool :=
-  (lin3s9_uo.UoQ (S p) =? cUA c) && (lin3s9_uo.UoQ p =? cUB c) &&
-  (lin3s13_konst.cAN13 (S p) =? cCA c) && (lin3s13_konst.cAN13 p =? cCB c) &&
-  (lin3s13_konst.TN13 (S p) =? cTA c) && (lin3s13_konst.TN13 p =? cTB c) && (lin3s13_konst.KdF13 p =? cKd c).
-Lemma cstOK_ok p c : (1 <= p)%nat -> cstOK p c = true ->
-  Uout (S p) = cUA c /\ Uout p = cUB c /\ cA (S p) = cCA c /\ cA p = cCB c /\
-  Tthr (S p) = cTA c /\ Tthr p = cTB c /\ Kd p = cKd c.
-Proof.
-  intros Hp H. unfold cstOK in H. repeat (apply andb_prop in H as [H ?]).
-  repeat match goal with H : Z.eqb _ _ = true |- _ => apply Z.eqb_eq in H end.
-  rewrite <- !lin3d25_window.UoN_eq, <- !lin3s9_uo.UoQ_eq.
-  rewrite !lin3d39_inst.cAN_eq by lia. rewrite <- !lin3s13_konst.cAN13_eq.
-  rewrite <- !lin3d25_window.TN_eq, <- !lin3s13_konst.TN13_eq.
-  rewrite <- lin3m2_rcfg.KdF_eq, <- lin3s13_konst.KdF13_eq.
-  repeat split; assumption.
-Qed.
+(* The three constants of a width, in the closed form that computes. *)
+Definition topCells (c : N) (P : nat) : Z := Z.of_N (cellsW (lin3e1b_fastphi2.blkW2 P (LpN P - c))).
+Definition UoutC (P : nat) : Z := 6 * Z.of_N (LpN P) - 4 + topCells 1 P - topCells 3 P.
+Definition cAC (P : nat) : Z := 6 * Z.of_nat P + 8 + 3 * topCells 1 P.
+Definition KdC (P : nat) : Z := 2 * Z.of_N (LpN P) - 2 * Z.of_nat P + 2 - topCells 1 P.
+Lemma topCells_eq c P : topCells c P = Z.of_N (kapG c P).
+Proof. unfold topCells. rewrite lin3e1b_fastphi2.blkW2_eq. reflexivity. Qed.
+Lemma consts P : (1 <= P)%nat -> Uout P = UoutC P /\ cA P = cAC P /\ Kd P = KdC P.
+Proof. intro H. unfold UoutC, cAC, KdC. rewrite !topCells_eq. exact (conj (Uout_gen P H) (conj (cA_gen P) (Kd_gen P))). Qed.
 Lemma mmem_S Q e : 1 <= 2 ^ muZ Q - cA Q - 3 * e ->
   Z.of_nat (S (lin3s2_train.mmem Q e)) = 2 ^ muZ Q - cA Q - 3 * e.
 Proof. unfold lin3s2_train.mmem. intro H. lia. Qed.
-Definition mok (U T e e' : Z) : bool := (e <=? - T) && Z.even e && (0 <=? U + e) && (0 <=? e' + U).
-Lemma mok_ok U T e e' : mok U T e e' = true -> e <= - T /\ Z.even e = true /\ 0 <= U + e /\ 0 <= e' + U.
-Proof.
-  unfold mok. intro H. repeat (apply andb_prop in H as [H ?]).
-  repeat match goal with H : Z.leb _ _ = true |- _ => apply Z.leb_le in H end. auto.
-Qed.
 Section Seq.
-Variables (p : nat) (c : cst) (K : lev) (kap : nat) (gA0 gB0 NA : Z).
+Variables (p : nat) (kap : nat) (gA0 gB0 : Z).
 Definition WA : Z := 2 ^ Z.of_nat (2 * S p + 3).
 Definition WB : Z := 2 ^ Z.of_nat (2 * p + 3).
-Definition stA (a b : Z) : Z := 4 * a + ((WB - cCB c - 3 * b) - WA) + cCA c.
-Definition stB (b a' : Z) : Z := 4 * b + ((WA - cCA c - 3 * a') - WB) + cCB c.
-Fixpoint zAB (i : nat) : Z * Z :=
-  match i with
-  | O => (gA0 - cUA c, gB0 - cUB c)
-  | S i' => let '(a, b) := zAB i' in let a' := stA a b in (a', stB b a')
+Definition stA (cA cB a b : Z) : Z := 4 * a + ((WB - cB - 3 * b) - WA) + cA.
+Definition stB (cA cB b a' : Z) : Z := 4 * b + ((WA - cA - 3 * a') - WB) + cB.
+(* The constants are shared by all rounds, so that the numbers of level 2 are cheap to compute. *)
+Definition zAB : nat -> Z * Z :=
+  let cA := cAC (S p) in let cB := cAC p in
+  fix go i := match i with
+  | O => (gA0 - UoutC (S p), gB0 - UoutC p)
+  | S i' => let '(a, b) := go i' in let a' := stA cA cB a b in (a', stB cA cB b a')
   end.
 Definition zA (i : nat) : Z := fst (zAB i).
 Definition zB (i : nat) : Z := snd (zAB i).
-Lemma zA_S i : zA (S i) = stA (zA i) (zB i).
-Proof. unfold zA, zB. cbn [zAB]. destruct (zAB i) as [a b]. reflexivity. Qed.
-Lemma zB_S i : zB (S i) = stB (zB i) (zA (S i)).
-Proof. unfold zA, zB. cbn [zAB]. destruct (zAB i) as [a b]. reflexivity. Qed.
-Definition gdZ : Z := 2 * 4 ^ Z.of_nat (S p) - 2.
-Definition eAeZ (i : nat) : Z := 4 * zA i + (gdZ - WA) + cCA c.
-Definition GZ (i : nat) : Z := cUA c + eAeZ i.
-Definition ccZ : Z := EvF K + 2 - 2 * 4 ^ Z.of_nat (S p) - cUA c - gdZ + WA - cCA c.
-Definition xZ (i : nat) : Z := EvF K - (GZ i - 2) - 2 * 4 ^ Z.of_nat (S p).
-Lemma xZ_eq i : xZ i = ccZ - 4 * zA i.
-Proof. unfold xZ, GZ, eAeZ, ccZ. lia. Qed.
+Lemma zAB_S i : zA (S i) = stA (cAC (S p)) (cAC p) (zA i) (zB i) /\ zB (S i) = stB (cAC (S p)) (cAC p) (zB i) (zA (S i)).
+Proof.
+  unfold zA, zB. change (zAB (S i)) with (let '(a, b) := zAB i in let a' := stA (cAC (S p)) (cAC p) a b in (a', stB (cAC (S p)) (cAC p) b a')).
+  destruct (zAB i) as [a b]. split; reflexivity.
+Qed.
 Definition xqN (i : nat) : N := xs (x0Kap kap) (DKap kap) (S i).
-Definition n3Z (i : nat) : Z := aK p K (xqN i) (Z.to_N (GZ i)) - 2.
-Definition eBeZ (i : nat) : Z := 4 * zB i + (n3Z i - WB) + cCB c.
-Definition FbZ (i : nat) : Z := eBeZ i - cKd c.
 Hypothesis Hp : (1 <= p)%nat.
 Hypothesis HgA : 0 <= gA0.
 Hypothesis HgB : 0 <= gB0.
-Hypothesis HC : cstOK p c = true.
-Hypothesis HK : kOK p K = true.
 Notation gAn := (Z.to_nat gA0).
 Notation gBn := (Z.to_nat gB0).
-Definition affOK (i : nat) : bool :=
-  mok (cUA c) (cTA c) (zA i) (zA (S i)) && mok (cUB c) (cTB c) (zB i) (zB (S i)) &&
-  (1 <=? WB - cCB c - 3 * zB i) && (1 <=? WA - cCA c - 3 * zA (S i)) && (1 <=? WA - cCA c - 3 * zA i).
-Definition affineTo (k : nat) := forall i, (i < k)%nat -> affOK i = true.
-Lemma affOK_ok i : affOK i = true ->
-  (zA i <= - cTA c /\ Z.even (zA i) = true /\ 0 <= cUA c + zA i /\ 0 <= zA (S i) + cUA c) /\
-  (zB i <= - cTB c /\ Z.even (zB i) = true /\ 0 <= cUB c + zB i /\ 0 <= zB (S i) + cUB c) /\
-  1 <= WB - cCB c - 3 * zB i /\ 1 <= WA - cCA c - 3 * zA (S i) /\ 1 <= WA - cCA c - 3 * zA i.
-Proof.
-  unfold affOK. intro H. repeat (apply andb_prop in H as [H ?]).
-  repeat match goal with H : Z.leb _ _ = true |- _ => apply Z.leb_le in H end.
-  repeat split; try assumption; try (apply mok_ok in H; tauto);
-    match goal with H0 : mok (cUB c) _ _ _ = true |- _ => apply mok_ok in H0; tauto end.
-Qed.
+(* What the i-th round of the two walks needs: both offsets are far enough below zero and even, and every gap is wide enough. *)
+Definition affOK (i : nat) : Prop :=
+  (3 * (zA i + Z.of_nat (S p) + 4) + cAC (S p) <= 2 /\ Z.even (zA i) = true /\ 0 <= UoutC (S p) + zA i /\ 0 <= zA (S i) + UoutC (S p)) /\
+  (3 * (zB i + Z.of_nat p + 4) + cAC p <= 2 /\ Z.even (zB i) = true /\ 0 <= UoutC p + zB i /\ 0 <= zB (S i) + UoutC p) /\
+  1 <= WB - cAC p - 3 * zB i /\ 1 <= WA - cAC (S p) - 3 * zA (S i) /\ 1 <= WA - cAC (S p) - 3 * zA i.
+Definition affineTo (k : nat) := forall i, (i < k)%nat -> affOK i.
 Lemma z_eq m : affineTo m ->
   forall i, (i <= m)%nat -> eA p gAn gBn i = zA i /\ eB p gAn gBn i = zB i.
 Proof.
-  intros HAf. destruct (cstOK_ok p c Hp HC) as (EUA & EUB & ECA & ECB & ETA & ETB & EKd).
+  intros HAf. destruct (consts (S p) ltac:(lia)) as (EUA & ECA & _). destruct (consts p ltac:(lia)) as (EUB & ECB & _).
   induction i as [|i IH]; intro Hi.
   - unfold eA, eB, zA, zB. cbn [eAB zAB fst snd]. unfold eA0, eB0. rewrite EUA, EUB. lia.
   - destruct (IH ltac:(lia)) as [Ea Eb].
-    destruct (affOK_ok i (HAf i ltac:(lia))) as (_ & _ & H3 & H4 & _).
+    destruct (HAf i ltac:(lia)) as (_ & _ & H3 & H4 & _).
     assert (EA' : eA p gAn gBn (S i) = zA (S i)).
     { rewrite eA_S. unfold HA, mB. rewrite stepm_eq, mmem_S; rewrite ?Ea, ?Eb, ?ECA, ?ECB; unfold muZ.
-      - rewrite zA_S. unfold stA, WA, WB. reflexivity.
+      - rewrite (proj1 (zAB_S i)). unfold stA, WA, WB. reflexivity.
       - exact H3. }
     split; [exact EA'|].
     rewrite eB_S. unfold HB, mA. rewrite stepm_eq, mmem_S; rewrite ?EA', ?Eb, ?ECA, ?ECB; unfold muZ.
-    + rewrite zB_S. unfold stB, WA, WB. reflexivity.
+    + rewrite (proj2 (zAB_S i)). unfold stB, WA, WB. reflexivity.
     + exact H4.
 Qed.
 (* The same affine prefix supplies the two walks and both initial heights. *)
 Lemma affine_runs m : (0 < m)%nat -> affineTo m ->
   (forall i, (i < m)%nat -> mOK (S p) (eA p gAn gBn i) (HA p gAn gBn i)) /\
   (forall i, (i < m)%nat -> mOK p (eB p gAn gBn i) (HB p gAn gBn i)) /\
-  Z.of_nat (HA p gAn gBn 0) = WB - cCB c - 3 * zB 0 /\
-  Z.of_nat (HB p gAn gBn 0) = WA - cCA c - 3 * zA 1.
+  Z.of_nat (HA p gAn gBn 0) = WB - cAC p - 3 * zB 0.
 Proof.
   intros Hm HAff. pose proof (z_eq m HAff) as HZ.
-  destruct (cstOK_ok p c Hp HC) as (EUA & EUB & ECA & ECB & ETA & ETB & _).
+  destruct (consts (S p) ltac:(lia)) as (EUA & ECA & _). destruct (consts p ltac:(lia)) as (EUB & ECB & _).
   split.
   - intros i Hi. destruct (HZ i ltac:(lia)) as [E1 _]. destruct (HZ (S i) ltac:(lia)) as [E2 _].
-    destruct (affOK_ok i (HAff i Hi)) as [A _]. unfold mOK. rewrite <- eA_S, E1, E2, ETA, EUA. exact A.
+    destruct (HAff i Hi) as [A _]. unfold mOK. rewrite <- eA_S, E1, E2, EUA. rewrite <- ECA, lin3d25_window.cA_Tthr in A. split; [lia|tauto].
   - split.
     + intros i Hi. destruct (HZ i ltac:(lia)) as [_ E1]. destruct (HZ (S i) ltac:(lia)) as [_ E2].
-      destruct (affOK_ok i (HAff i Hi)) as (_ & B & _). unfold mOK. rewrite <- eB_S, E1, E2, ETB, EUB. exact B.
-    + destruct (affOK_ok O (HAff O Hm)) as (_ & _ & A & B & _).
-      destruct (HZ O ltac:(lia)) as [_ EB]. destruct (HZ 1%nat ltac:(lia)) as [EA _].
-      unfold HA, HB, mA, mB. split.
-      * rewrite mmem_S; rewrite EB, ECB; [reflexivity | exact A].
-      * rewrite mmem_S; rewrite EA, ECA; [reflexivity | exact B].
+      destruct (HAff i Hi) as (_ & B & _). unfold mOK. rewrite <- eB_S, E1, E2, EUB. rewrite <- ECB, lin3d25_window.cA_Tthr in B. split; [lia|tauto].
+    + destruct (HAff O Hm) as (_ & _ & A & _). destruct (HZ O ltac:(lia)) as [_ EB].
+      unfold HA, mB. rewrite mmem_S; rewrite EB, ECB; [reflexivity | exact A].
 Qed.
-(* At the final pair only the outgoing heights change. *)
-Definition cycle_bounds (i : nat) (Fb : N) :=
-  6 <= GZ i /\ EvF K - (GZ i - 2) = Z.of_N (xqN i + 2 * p4 (S p)) /\
-  (4100 <= Fb)%N /\ 0 <= gK p K (xqN i) Fb /\ 0 <= n3Z i /\
-  0 <= eBeZ i + cUB c /\ cKd c <= eBeZ i /\ NA <= WB - cCB c - 3 * zB 0.
-Theorem cyc_ok k0w jw j0 k Fb : winsB p k0w jw kap j0 = true -> (1 <= kap)%nat -> (kap + 2 <= S p)%nat ->
-  (2 * S k + kap + 2 <= S p)%nat -> affineTo (S k) -> cycle_bounds k Fb ->
-  CycOK p gAn gBn (Z.to_nat NA) 0 k (xqN k) Fb /\
-  FbN p gAn gBn k (xqN k) = Z.to_N (FbZ k).
-Proof.
-  intros HW Hk HP Hj HAff (HG & EX & HF & HGK & H3 & HB & HKd & HNA).
-  destruct (cstOK_ok p c Hp HC) as (EUA & EUB & ECA & ECB & ETA & ETB & EKd).
-  destruct (kOK_ok p K HK) as (EE & Ea & Eg).
-  destruct (z_eq (S k) HAff k ltac:(lia)) as [EAk EBk].
-  destruct (affine_runs (S k) ltac:(lia) HAff) as (Ar & Br & HA0 & _).
-  assert (F1 : eAend p gAn gBn k = eAeZ k).
-  { unfold eAend. rewrite stepm_eq, EAk, ECA. unfold gd. rewrite lin3d32_climb.six_Lp. unfold muZ, eAeZ, gdZ, WA. reflexivity. }
-  assert (F2 : GN p gAn gBn k = Z.to_N (GZ k)).
-  { unfold GN. rewrite F1, EUA. reflexivity. }
-  assert (F3 : n3 p gAn gBn k (xqN k) = Z.to_nat (n3Z k)).
-  { unfold n3. rewrite Ea, F2. reflexivity. }
-  assert (F4 : eBend p gAn gBn k (xqN k) = eBeZ k).
-  { unfold eBend. rewrite stepm_eq, EBk, F3, ECB. rewrite Z2Nat.id by assumption. unfold muZ, eBeZ, WB. reflexivity. }
-  split.
-  2: { unfold FbN. rewrite F4, EKd. reflexivity. }
-  constructor.
-  - intros i Hi. apply Ar. lia.
-  - destruct (Ar k ltac:(lia)) as (A1 & A2 & A3 & _).
-    unfold mOK. fold (eAend p gAn gBn k). rewrite F1. unfold GZ in HG. repeat split; try assumption. lia.
-  - rewrite F2.
-    apply (counter_all p k0w jw kap j0 HW Hk HP (S k) Hj (Z.to_N (GZ k)) Fb).
-    + lia.
-    + assumption.
-    + rewrite EE. fold (xqN k). rewrite <- EX. lia.
-    + fold (xqN k). rewrite Eg. assumption.
-  - intros i Hi. apply Br. lia.
-  - destruct (Br k ltac:(lia)) as (B1 & B2 & B3 & _).
-    unfold mOK. fold (eBend p gAn gBn k (xqN k)). rewrite F4. rewrite <- EUB in HB. auto.
-  - rewrite F4, EKd. exact HKd.
-  - apply Nat.le_0_l.
-  - lia.
-Qed.
-Definition FbQ (k0 : nat) (Fb0 : N) (d : nat) : N := match d with O => Fb0 | S d' => Z.to_N (FbZ (k0 + d')) end.
 End Seq.
+(* the gap that the k rounds leave in front of the next train *)
+Definition GsF (p k : nat) (gA0 gB0 : Z) : N := Z.to_N (UoutC (S p) + zA p gA0 gB0 k).
 End lin3e23_seq.
 
 Module lin3e25_stop.
-Import lin3d26_debris lin3b2_rle lin3b2_sim lin3m2_ahalf lin3e22_fam lin3e22_chk lin3e22_stop lin3e23_body lin3e23_seq.
+Import lin3d26_debris.
 Lemma dstk_snoc' Ms : forall m, dstk (Ms ++ [m]) = [2; 3 + m] ++ dstk Ms.
 Proof.
   induction Ms as [|a Ms IH]; intro m; [reflexivity|].
   cbn [app dstk]. rewrite IH. cbn [app]. reflexivity.
 Qed.
-Lemma WOvR_den Pb Y r : den (rle_cells (lin3s10_core.WOvC Pb) ++ Y) r = WOv Pb *> den Y r.
-Proof. rewrite den_app, rle_cells_den, lin3s10_core.WOvC_eq, lin3m3_ovf.WOvN_eq. reflexivity. Qed.
 End lin3e25_stop.
 
 Module lin3e23_end.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3c3_marker lin3d25_comp lin3d25_train lin3d26_debris lin3d28_dd lin3d24_leftend lin3e22_fam
- lin3e22_chk lin3e22_stop lin3e23_body lin3e23_seq.
-Lemma trainR_app A : forall B r, trainR (A ++ B) r = trainR A (trainR B r).
-Proof. induction A as [|h A IH]; intros B r; [reflexivity|]. cbn [app trainR]. rewrite IH. reflexivity. Qed.
-Lemma hc_p p : 1 <= p -> lin3d32_climb.hc p = 6 * Lp p :: lin3d32_climb.hc (p - 1).
-Proof. destruct p as [|q]; [lia|]. intros _. replace (S q - 1) with q by lia. reflexivity. Qed.
-Theorem stop_state p KAc gA0 gB0 k Fb R : 1 <= p ->
+Import lin3e82_word lin3r_rules lin3r_round lin3t_round lin3k_phi lin3d25_comp lin3d25_train lin3d26_debris lin3d28_dd lin3d24_leftend lin3e15_psi lin3e22_fam
+ lin3e22_stop lin3e23_body.
+Theorem walk_A p KAc gA0 gB0 k Z : 1 <= p ->
   (forall i, i < k -> mOK (S p) (eA p gA0 gB0 i) (HA p gA0 gB0 i)) ->
-  SA p KAc gA0 gB0 k Fb R -[tm]->*
+  cfgR (ls 0inf (KAc ++ KA)) 2 (enc (phiO (S p) (lin3d44_partial.fresh (S p))))
+    (tc t1 *> [S0]^^gA0 *> trainR (map (HA p gA0 gB0) (seq 0 k)) Z) -[tm]->*
   cfgR (ls 0inf (dstk (map (mA p gA0 gB0) (seq 0 k)) ++ KAc ++ KA)) 2 (enc (phiO (S p) (lin3d44_partial.fresh (S p))))
-    (tc t1 *> [S0]^^(Z.to_nat (Uout (S p) + eA p gA0 gB0 k)) *>
-     trainR (lin3d32_climb.hc p) (Dd *> [S0]^^(N.to_nat Fb) *> R)).
+    (tc t1 *> [S0]^^(Z.to_nat (Uout (S p) + eA p gA0 gB0 k)) *> Z).
 Proof.
-  intros Hp HA1. unfold SA. rewrite trainR_app. change (trainR [gd p] ?x) with (mk6 *> [S0]^^(gd p) *> x).
-  rewrite (hc_p p Hp). cbn [trainR]. fold (gd p).
-  set (X := mk6 *> [S0]^^(gd p) *> trainR (lin3d32_climb.hc (p - 1)) (Dd *> [S0]^^(N.to_nat Fb) *> R)).
-  pose proof (walk_run (S p) ltac:(lia) (map (HA p gA0 gB0) (seq 0 k) ++ []) (eA p gA0 gB0 0) (ls 0inf (KAc ++ KA)) X) as W.
+  intros Hp HA1.
+  pose proof (walk_run (S p) ltac:(lia) (map (HA p gA0 gB0) (seq 0 k) ++ []) (eA p gA0 gB0 0) (ls 0inf (KAc ++ KA)) Z) as W.
   rewrite (wEnd_seq (S p) ltac:(lia) (eA p gA0 gB0) (HA p gA0 gB0) (eA_S p gA0 gB0) k 0 []) in W.
   rewrite (wMs_seq (S p) ltac:(lia) (eA p gA0 gB0) (HA p gA0 gB0) (eA_S p gA0 gB0) k 0 []) in W.
-  cbn [Nat.add wEnd wMs] in W. rewrite !app_nil_r in W. rewrite <- gA0_eq, <- ls_app' in W.
+  cbn [Nat.add wEnd wMs] in W. rewrite !app_nil_r in W. rewrite <- gA0_eq, <- lin3w_wipe.ls_append in W.
   2: exact Hp.
   apply W. rewrite <- (app_nil_r (map _ _)).
   apply (wOK_seq (S p) ltac:(lia) (eA p gA0 gB0) (HA p gA0 gB0) (eA_S p gA0 gB0) k 0 []).
@@ -652,42 +452,21 @@ Proof.
   - exact I.
 Qed.
 Local Open Scope Z_scope.
-Theorem stop_ok p c gA0 gB0 KAc k Fb R : (1 <= p)%nat -> 0 <= gA0 -> 0 <= gB0 -> cstOK p c = true ->
-  affineTo p c gA0 gB0 k ->
-  SA p KAc (Z.to_nat gA0) (Z.to_nat gB0) k Fb R -[tm]->*
-  cfgR (ls 0inf (dstk (map (mA p (Z.to_nat gA0) (Z.to_nat gB0)) (seq 0 k)) ++ KAc ++ KA)) 2
-    (enc (phiO (S p) (lin3d44_partial.fresh (S p))))
-    (tc t1 *> [S0]^^(Z.to_nat (cUA c + zA p c gA0 gB0 k)) *>
-     trainR (lin3d32_climb.hc p) (Dd *> [S0]^^(N.to_nat Fb) *> R)).
-Proof.
-  intros Hp HgA HgB HC HAff.
-  pose proof (z_eq p c gA0 gB0 Hp HgA HgB HC k HAff) as HZ.
-  destruct (cstOK_ok p c Hp HC) as (EUA & EUB & ECA & ECB & ETA & ETB & EKd).
-  destruct (HZ k (le_n k)) as [Ek _]. rewrite <- Ek, <- EUA.
-  apply stop_state; [exact Hp|].
-  intros i Hi. destruct (HZ i ltac:(lia)) as [E1 _]. destruct (HZ (S i) ltac:(lia)) as [E2 _].
-  destruct (affOK_ok p c gA0 gB0 i (HAff i Hi)) as ((A1 & A2 & A3 & A4) & _).
-  unfold mOK. rewrite <- eA_S, E1, E2, ETA, EUA. auto.
-Qed.
 Local Close Scope Z_scope.
 Definition Start (p : nat) (KAc : list nat) (G Fb : N) (R : side) : Q * tape :=
   cfgR (ls 0inf (KAc ++ KA)) 2 (enc (phiO (S p) (lin3d44_partial.fresh (S p))))
-    (tc t1 *> [S0]^^(N.to_nat G) *> trainR (lin3d32_climb.hc (p - 1)) (Dd *> [S0]^^(N.to_nat Fb) *> R)).
+    (tc t1 *> [S0]^^(N.to_nat G) *> train Long p (N.to_nat Fb) R).
 Local Open Scope Z_scope.
 Section StartZ.
-Variables (p : nat) (c : cst) (K : lev) (kap : nat) (gA0 gB0 NA NB0 : Z).
+Variables (p kap : nat).
 Definition x0N : N := xs (x0Kap kap) (DKap kap) 0.
-Definition G0Z : Z := EvF K + 2 - Z.of_N (x0N + 2 * 4 ^ N.of_nat (S p)).
-Definition n0Z : Z := aK p K x0N (Z.to_N G0Z) - 2.
-Definition dBZ : Z := (WA p - cCA c - 3 * zA p c gA0 gB0 0) - gB0.
-Definition y0Z : Z := n0Z - dBZ - cUB c.
-Definition Fb1Z : Z := y0Z - cKd c.
+Definition G0Z : Z := Ew (wFresh (S p)) + 2 - Z.of_N (x0N + 2 * 4 ^ N.of_nat (S p)).
 End StartZ.
 End lin3e23_end.
 
 Module lin3e25_body.
 Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3c3_marker lin3d25_comp lin3d25_train lin3d26_debris lin3d27_death lin3d28_dd lin3d24_leftend
- lin3d38_level0 lin3b2_rle lin3m2_ahalf lin3e22_fam lin3e22_chk lin3e22_stop lin3e23_body lin3e23_seq lin3e23_end.
+ lin3d38_level0 lin3b2_rle lin3m2_ahalf lin3e22_fam lin3e23_body lin3e23_seq lin3e23_end.
 Definition Fin (v : side) : Prop := exists X : list run, v = den X 0inf.
 Lemma Fin_den X : Fin (den X 0inf).
 Proof. exists X. reflexivity. Qed.
@@ -703,10 +482,41 @@ Proof.
   induction T as [|h T IH]; intros v Hv; [exact Hv|].
   cbn [trainR]. apply Fin_app, Fin_pow, IH, Hv.
 Qed.
+Lemma Fin_train w q g v : Fin v -> Fin (train w q g v).
+Proof. intro H. apply Fin_trainR, Fin_app, Fin_pow, H. Qed.
+Lemma Fin_open w q g v : Fin v -> Fin (openTrain w q g v).
+Proof. intro H. apply Fin_pow, Fin_train, H. Qed.
+(* One pass of the counter over the stack K stops with the blocks Hs and a free gap f in front of X (StopAt).
+   A row of h blanks that returns through K leads to the next stop (Turn). An overflow leaves such a row. *)
+Section Pass.
+Variables (M : nat) (Hs K : list nat) (G : N).
+Definition StopAt (f : N) (X : side) : Q * tape :=
+  cfgR (ls 0inf (K ++ KA)) 2 (enc (phiO M (lin3d44_partial.fresh M)))
+    (tc t1 *> [S0]^^(N.to_nat G) *> trainR Hs (Dd *> [S0]^^(N.to_nat f) *> X)).
+Definition Turn (h : nat) (f : N) : Prop := forall X, Fin X -> Barr0 (retS K ([S0]^^h *> X)) -[tm]->* StopAt f X.
+Hypothesis HK : Forall (le 2) K.
+Variables (PE : nat) (a : Z) (g' : nat).
+Lemma over f X : OffOvf M Hs PE G f a g' ->
+  StopAt f X -[tm]->+ Barr0 (retS K ([S0]^^(Z.to_nat (a - 2)) *> WOv PE *> [S0]^^g' *> X)).
+Proof using HK.
+  intro HO. destruct (HO 0inf (K ++ KA) X) as (rho & nE & Ea & W).
+  replace (3 + (3 * rho + nE)) with (Z.to_nat (a - 2)) in W by lia.
+  exact (progress_trans _ _ _ _ W (back K _ _ HK)).
+Qed.
+(* Both table columns make the same two turns. The input t changes only the first one. *)
+Theorem memo_prefix t f1 f2 (gap : nat) X : Turn (t - 2) f1 -> OffOvf M Hs PE G f1 a g' -> Turn (Z.to_nat (a - 2)) f2 -> Fin X ->
+  Barr0 (retS ([2; t] ++ K) ([S0]^^gap *> X)) -[tm]->* StopAt f2 (WOv PE *> [S0]^^g' *> mk6 *> [S0]^^gap *> X).
+Proof using HK.
+  intros T1 HO T2 HX. assert (H1 : Fin (mk6 *> [S0]^^gap *> X)) by apply (Fin_app mk6), Fin_pow, HX.
+  eapply evstep_trans; [exact (T1 _ H1)|].
+  eapply evstep_trans; [exact (progress_evstep _ _ _ (over f1 _ HO))|].
+  apply T2, Fin_app, Fin_pow, H1.
+Qed.
+End Pass.
 Section BodyF.
 Variable p : nat.
 Hypothesis Hp : 1 <= p.
-Variables (KAc KBc : list nat) (gA0 gB0 NA NB : nat).
+Variables (KAc KBc : list nat) (gA0 gB0 NA : nat).
 Hypothesis HKA : Forall (le 2) KAc.
 Hypothesis HKB : Forall (le 2) KBc.
 Local Notation eA := (eA p gA0 gB0).
@@ -716,567 +526,268 @@ Local Notation mB := (mB p gA0 gB0).
 Local Notation HA := (HA p gA0 gB0).
 Local Notation HB := (HB p gA0 gB0).
 Local Notation SA := (SA p KAc gA0 gB0).
+Local Notation visK := (visK p KAc gA0 gB0).
+Local Notation visG := (visG p gA0 gB0).
+Local Notation eT := (eT p gA0 gB0).
 Local Notation gd := (gd p).
-Local Notation eAend := (eAend p gA0 gB0).
-Local Notation GN := (GN p gA0 gB0).
 Local Notation n3 := (n3 p gA0 gB0).
-Local Notation eBend := (eBend p gA0 gB0).
 Local Notation FbN := (FbN p gA0 gB0).
-Local Notation CycOK := (CycOK p gA0 gB0 NA NB).
-Definition MemoBf : Prop := forall n v, Fin v -> NB <= n ->
-  Barr0 (retS KAc ([S0]^^(S (mA 0)) *> mk6 *> [S0]^^n *> v)) -[tm]->*
-  cfgR (ls 0inf (KBc ++ KA)) 2 (enc (phiO p (lin3d44_partial.fresh p))) (tc t1 *> [S0]^^gB0 *> mk6 *> [S0]^^n *> v).
+Local Notation CycOK := (CycOK p gA0 gB0 NA).
+(* The B column. The least row it reads is the one that a full cycle leaves on the A stack, and every further blank
+   goes into the gap. *)
+Definition MemoBf : Prop := forall n v, Fin v -> S (mA 0) <= n ->
+  Barr0 (retS KAc ([S0]^^n *> v)) -[tm]->*
+  cfgR (ls 0inf (KBc ++ KA)) 2 (enc (phiO p (lin3d44_partial.fresh p))) (tc t1 *> [S0]^^(gB0 + (n - S (mA 0))) *> v).
 Definition MemoAf : Prop := forall n v, Fin v -> NA <= n ->
   Barr0 (retS KBc ([S0]^^n *> v)) -[tm]->*
   cfgR (ls 0inf (KAc ++ KA)) 2 (enc (phiO (S p) (lin3d44_partial.fresh (S p)))) (tc t1 *> [S0]^^gA0 *> mk6 *> [S0]^^n *> v).
-(* A full cycle and both memoized starts use the same second
-   half. They differ only in the incoming height h and tape X. *)
-Lemma bhalfF (MA : MemoAf) (MB : MemoBf) k h X : Fin X ->
-  (forall i, i < k -> mOK p (eB i) (HB i)) -> mOK p (eB k) h -> (Kd p <= stepm p (eB k) h)%Z ->
-  NB <= hd O (map HB (seq 0 k) ++ [h]) -> NA <= HA 0 ->
-  Barr0 (retS KAc ([S0]^^(S (mA 0)) *> trainR (map HB (seq 0 k) ++ [h]) X)) -[tm]->*
-  SA (S k) (Z.to_N (stepm p (eB k) h - Kd p)) X.
-Proof using Hp HKB.
-  intros HX HBa HBs HKd HNB HNA.
-  pose proof (walk_seq p Hp eB HB (eB_S p gA0 gB0) k h (ls 0inf (KBc ++ KA)) X HBa HBs) as W5.
-  rewrite <- (gB0_eq p Hp gA0 gB0) in W5.
-  change (map (fun i => lin3s2_train.mmem p (eB i)) (seq 0 (S k))) with (map mB (seq 0 (S k))) in W5.
-  rewrite <- ls_app' in W5.
-  assert (W4 : Barr0 (retS KAc ([S0]^^(S (mA 0)) *> trainR (map HB (seq 0 k) ++ [h]) X)) -[tm]->*
-               cfgR (ls 0inf (KBc ++ KA)) 2 (enc (phiO p (2 * Lp p - 2)))
-                 (tc t1 *> [S0]^^gB0 *> trainR (map HB (seq 0 k) ++ [h]) X)).
-  { destruct (map HB (seq 0 k) ++ [h]) as [|h0 T] eqn:EL.
-    - destruct (map HB (seq 0 k)); discriminate.
-    - cbn [hd] in HNB. cbn [trainR]. exact (MB h0 (trainR T X) (Fin_trainR T X HX) HNB). }
-  destruct HBs as (_ & _ & _ & HBpos).
-  set (eE := stepm p (eB k) h) in *.
-  pose proof (lin3m1_shed.train_free_x p eE (Z.to_nat (Uout p + eE)) 0inf []
-                (dstk (map mB (seq 0 (S k))) ++ KBc ++ KA) 2 X Hp (Forall_nil _) ltac:(lia) HKd) as W6.
-  cbn [app] in W6.
-  assert (EW : lin3m1_shed.wlist [] p 2 = (6 * Lp p - 1) :: Mdeath (p - 1) 2).
-  { unfold lin3m1_shed.wlist. cbn [app]. apply Mdeath_p. exact Hp. }
-  rewrite EW in W6. cbn [hd tl lin3w_episodes.fw fold_left] in W6.
-  rewrite (rs_tl0_rep 6) in W6.
-  change lin3d27_death.Ddeath with Dd in W6.
-  rewrite death_tail in W6.
-  change (6 * Lp p) with gd in W6.
-  pose proof (ret_debris KBc (mB 0) (map mB (seq 1 k)) (gd - 1)
-                ([S0] *> trainR (lin3d32_climb.hc (p - 1)) (Dd *> [S0]^^(Z.to_nat (eE - Kd p)) *> X)) HKB) as W7.
-  change (mB 0 :: map mB (seq 1 k)) with (map mB (seq 0 (S k))) in W7.
-  eapply evstep_trans; [exact W4|].
-  eapply evstep_trans; [exact W5|].
-  apply progress_evstep.
-  eapply progress_trans; [exact W6|].
-  eapply progress_evstep_trans; [exact W7|].
-  assert (Egd : 1 <= gd) by (unfold lin3e23_body.gd; pose proof (Lp_pos1 p); lia).
-  rewrite trainR_snoc0 by exact Egd.
-  assert (HY : Fin (trainR (map S (map mB (seq 1 k)) ++ [gd])
-                 (trainR (lin3d32_climb.hc (p - 1)) (Dd *> [S0]^^(Z.to_nat (eE - Kd p)) *> X)))).
-  { apply Fin_trainR, Fin_trainR, Fin_app, Fin_pow, HX. }
-  pose proof (MA (HA 0) _ HY HNA) as W8.
-  unfold lin3e23_body.SA.
-  replace (N.to_nat (Z.to_N (eE - Kd p))) with (Z.to_nat (eE - Kd p)) by lia.
-  change (seq 0 (S k)) with (O :: seq 1 k). cbn [map app trainR].
-  rewrite (map_map mB S) in W8 |- *. change (fun i => S (mB i)) with HA in W8 |- *.
-  exact W8.
+Lemma visK_S k : visK (S k) = [2; 3 + mA k] ++ visK k.
+Proof. unfold lin3e23_body.visK. rewrite seq_S, map_app. cbn [Nat.add map]. rewrite lin3e25_stop.dstk_snoc'. reflexivity. Qed.
+Lemma visK_ge2 k : Forall (le 2) (visK k).
+Proof using HKA. apply Forall_app. split; [apply dstk_ge2|exact HKA]. Qed.
+(* One round trip of the counter. A row of blanks returns through the A stack and is read over the B stack.
+   However the register falls there, the row it leaves returns through the B stack and is read over the
+   A stack. Both parities of level, every cycle and the two table columns use this trip. *)
+Section Trip.
+Hypothesis MA : MemoAf.
+Hypothesis MB : MemoBf.
+Variable k : nat.
+Definition visKB : list nat := dstk (map mB (seq 0 k)) ++ KBc.
+Lemma visKB_ge2 : Forall (le 2) visKB.
+Proof using HKB. apply Forall_app. split; [apply dstk_ge2|exact HKB]. Qed.
+Theorem trip_in h X : Fin X -> (forall i, i < k -> mOK p (eB i) (HB i)) -> (k = O -> S (mA O) <= h) -> (0 <= Uout p + eT k h)%Z ->
+  Barr0 (retS (visK k) ([S0]^^h *> X)) -[tm]->*
+  cfgR (ls 0inf (visKB ++ KA)) 2 (enc (phiO p (2 * Lp p - 2))) (tc t1 *> [S0]^^(Z.to_nat (Uout p + eT k h)) *> X).
+Proof using Hp MB.
+  intros HX HB H0 HU. unfold visKB, lin3e23_body.visK. destruct k as [|j].
+  - specialize (H0 eq_refl). replace (Z.to_nat (Uout p + eT 0 h)) with (gB0 + (h - S (mA 0))); [exact (MB h X HX H0)|].
+    unfold lin3e23_body.eT in *. change (eB 0) with (eB0 p gB0) in *. unfold eB0 in *. lia.
+  - rewrite eT_S in *. change (seq 0 (S j)) with (O :: seq 1 j) at 1. cbn [map].
+    rewrite ret_dstk, (seq_map_shift mA j), map_map.
+    assert (B : mOK p (eB j) h) by (destruct (HB j ltac:(lia)) as (B1 & B2 & B3 & _); unfold mOK; repeat split; try assumption; lia).
+    pose proof (walk_seq p Hp eB (lin3e23_body.HB p gA0 gB0) (eB_S p gA0 gB0) j h (ls 0inf (KBc ++ KA)) X ltac:(intros i Hi; apply HB; lia) B) as W.
+    rewrite <- (gB0_eq p Hp gA0 gB0), <- lin3w_wipe.ls_append, app_assoc in W.
+    eapply evstep_trans; [|exact W]. change (fun i => S (mA (S i))) with (lin3e23_body.HB p gA0 gB0).
+    destruct (map (lin3e23_body.HB p gA0 gB0) (seq 0 j) ++ [h]) as [|h0 T] eqn:EL; [destruct (map _ (seq 0 j)); discriminate|].
+    pose proof (MB _ _ (Fin_trainR (h0 :: T) X HX) (le_n _)) as M. rewrite Nat.sub_diag, Nat.add_0_r in M. exact M.
+Qed.
+Theorem trip_out Y : Fin Y -> (forall i, i < k -> mOK (S p) (eA i) (HA i)) -> NA <= hd gd (map HA (seq 0 k)) ->
+  Barr0 (retS visKB ([S0]^^gd *> Y)) -[tm]->*
+  cfgR (ls 0inf (visK k ++ KA)) 2 (enc (phiO (S p) (lin3d44_partial.fresh (S p)))) (tc t1 *> [S0]^^(N.to_nat (visG k)) *> trainR [gd] Y).
+Proof using Hp MA.
+  intros HY HA HN. unfold lin3e23_body.visK, lin3e23_body.visG. rewrite Z_N_nat, <- app_assoc.
+  eapply evstep_trans; [|exact (walk_A p KAc gA0 gB0 k (trainR [gd] Y) Hp HA)]. rewrite <- lin3d31_child.trainR_app.
+  unfold visKB. change HA with (fun i => S (mB i)) in *. rewrite <- (map_map mB S) in *. destruct (map mB (seq 0 k)) as [|m ms].
+  - exact (MA gd Y HY HN).
+  - rewrite ret_dstk. exact (MA (S m) _ (Fin_trainR _ _ HY) HN).
+Qed.
+(* THE TURN OF THE COUNTER. A row in front of the stack of visit k turns to visit k, for the first visit as for every other. *)
+Theorem visit_turn h : (forall i, i < k -> mOK (S p) (eA i) (HA i)) -> (forall i, i < k -> mOK p (eB i) (HB i)) -> (k = O -> S (mA O) <= h) ->
+  (Kd p <= eT k h)%Z -> NA <= hd gd (map HA (seq 0 k)) ->
+  Turn (S p) (dts (S p)) (visK k) (visG k) h (Z.to_N (eT k h - Kd p)).
+Proof using Hp HKB MA MB.
+  intros HAa HBa H0 HK HN X HX. pose proof (Kd_nonneg p) as K0.
+  assert (U0 : (0 <= Uout p)%Z) by (apply lin3d25_comp.Uout_nonneg).
+  assert (HU : (0 <= Uout p + eT k h)%Z) by lia.
+  unfold StopAt. rewrite Z_N_nat.
+  eapply evstep_trans; [exact (trip_in h X HX HBa H0 HU)|].
+  eapply evstep_trans; [apply progress_evstep, (fall p visKB _ (eT k h) X visKB_ge2); [lia|exact HK]|].
+  exact (trip_out _ (Fin_trainR _ _ (Fin_app _ _ (Fin_pow _ _ HX))) HAa HN).
+Qed.
+End Trip.
+(* The first half of a cycle: the register takes its first marker and overflows. The marker leaves a mark on the stack, and the
+   row stands in front of it. *)
+Theorem cycle_row k x Fb R : CycOK k x Fb ->
+  SA k Fb R -[tm]->+ Barr0 (retS (visK (S k)) ([S0]^^(n3 k x) *> WOv (2 * p + 4) *> [S0]^^(Z.to_nat (gOf p x Fb)) *> R)).
+Proof using Hp HKA.
+  intros [_ (A1 & A2 & A3 & A4) HF _ _ _]. unfold lin3e23_body.SA, lin3e23_body.visG. rewrite Z_N_nat.
+  eapply progress_trans; [exact (one_marker.comp1 (S p) _ (eA k) gd _ ltac:(lia) A1 A2 A3 A4)|].
+  fold (mA k). rewrite <- lin3w_wipe.ls_append, app_assoc, <- visK_S, <- (Z_N_nat (Uout (S p) + _)).
+  exact (over (S p) (dts p) (visK (S k)) _ (visK_ge2 _) _ _ _ Fb R HF).
 Qed.
 Theorem cycle_runF k x Fb R : Fin R -> MemoAf -> MemoBf -> CycOK k x Fb ->
   SA k Fb R -[tm]->+ SA (S k) (FbN k x) (WOv (2 * p + 4) *> [S0]^^(Z.to_nat (gOf p x Fb)) *> R).
-Proof.
-  intros HR MA MB [HAa HAs HF HBa HBs HKd HNB HNA].
-  set (Dth := fun (f : nat) (r : side) => trainR (lin3d32_climb.hc (p - 1)) (Dd *> [S0]^^f *> r)).
-  set (X := WOv (2 * p + 4) *> [S0]^^(Z.to_nat (gOf p x Fb)) *> R).
-  assert (HX : Fin X) by (apply Fin_app, Fin_pow, HR).
-  pose proof (walk_seq (S p) ltac:(lia) eA HA (eA_S p gA0 gB0) k gd (ls 0inf (KAc ++ KA)) (Dth (N.to_nat Fb) R) HAa HAs) as W1.
-  rewrite <- (gA0_eq p Hp gA0 gB0) in W1. fold (eAend k) in W1.
-  change (map (fun i => lin3s2_train.mmem (S p) (eA i)) (seq 0 (S k))) with (map mA (seq 0 (S k))) in W1.
-  rewrite <- ls_app' in W1.
-  destruct (HF 0inf (dstk (map mA (seq 0 (S k))) ++ KAc ++ KA) R) as (rho & nE & Ea & W2).
-  replace (N.to_nat (GN k)) with (Z.to_nat (Uout (S p) + eAend k)) in W2 by (unfold lin3e23_body.GN; lia).
-  assert (En : 3 + (3 * rho + nE) = n3 k x) by (unfold lin3e23_body.n3; lia).
-  rewrite En in W2. fold X in W2.
-  pose proof (ret_debris KAc (mA 0) (map mA (seq 1 k)) (n3 k x) X HKA) as W3.
-  change (mA 0 :: map mA (seq 1 k)) with (map mA (seq 0 (S k))) in W3.
-  rewrite (seq_map_shift mA k), map_map in W3. change (fun i => S (mA (S i))) with HB in W3.
-  eapply evstep_progress_trans; [exact W1|].
-  eapply progress_trans; [exact W2|].
-  eapply progress_evstep_trans; [exact W3|].
-  exact (bhalfF MA MB k (n3 k x) X HX HBa HBs HKd HNB HNA).
-Qed.
-Definition MemoB0f (NB0 : nat) : Prop := forall n v, Fin v -> NB0 <= n ->
-  Barr0 (retS KAc ([S0]^^n *> v)) -[tm]->*
-  cfgR (ls 0inf (KBc ++ KA)) 2 (enc (phiO p (lin3d44_partial.fresh p)))
-       (tc t1 *> [S0]^^(n - (S (mA 0) - gB0)) *> v).
-(* Once the first run has reached X, the rest of cycle zero is
-   independent of how that run was obtained. *)
-Theorem cycle0_gen NB0 n0 G Fb R X : Fin X -> MemoAf -> MemoB0f NB0 ->
-  Start p KAc G Fb R -[tm]->+ lin3w_wipe.CHr 0inf (KAc ++ KA) (repeat Tp (S n0)) X ->
-  NB0 <= n0 -> NA <= gd ->
-  (Kd p <= Z.of_nat (n0 - (S (mA 0) - gB0)) - Uout p)%Z ->
-  Start p KAc G Fb R -[tm]->+
-  SA 0 (Z.to_N (Z.of_nat (n0 - (S (mA 0) - gB0)) - Uout p - Kd p)) X.
-Proof.
-  intros HX MA MB W1 HNB HNA HKd.
-  set (dB := S (mA 0) - gB0) in *.
-  set (y := (Z.of_nat (n0 - dB) - Uout p)%Z) in *.
-  pose proof (ret_run KAc (repeat Tp (S n0)) X HKA eq_refl) as W2. rewrite rs_tl0_rep in W2.
-  pose proof (MB n0 X HX HNB) as W3. fold dB in W3.
-  pose proof (lin3m1_shed.train_free_x p y (n0 - dB) 0inf [] (KBc ++ KA) 2 X Hp (Forall_nil _)
-                ltac:(unfold y; lia) HKd) as W4.
-  cbn [app] in W4.
-  assert (EW : lin3m1_shed.wlist [] p 2 = (6 * Lp p - 1) :: Mdeath (p - 1) 2).
-  { unfold lin3m1_shed.wlist. cbn [app]. apply Mdeath_p. exact Hp. }
-  rewrite EW in W4. cbn [hd tl lin3w_episodes.fw fold_left] in W4.
-  rewrite (rs_tl0_rep 6) in W4. change lin3d27_death.Ddeath with Dd in W4. rewrite death_tail in W4.
-  change (6 * Lp p) with gd in W4.
-  set (Y := trainR (lin3d32_climb.hc (p - 1)) (Dd *> [S0]^^(Z.to_nat (y - Kd p)) *> X)) in *.
-  assert (HY : Fin Y) by (apply Fin_trainR, Fin_app, Fin_pow, HX).
-  pose proof (ret_run KBc (repeat Tp (S (gd - 1))) ([S0] *> Y) HKB eq_refl) as W5. rewrite rs_tl0_rep in W5.
-  assert (Egd : 1 <= gd) by (unfold lin3e23_body.gd; pose proof (Lp_pos1 p); lia).
-  assert (E0 : [S0]^^(gd - 1) *> [S0] *> Y = [S0]^^gd *> Y).
-  { replace gd with (S (gd - 1)) at 2 by lia.
-    change ([S0] *> Y) with (S0 >> Y). rewrite lin3w_episodes.zeros_snoc'. reflexivity. }
-  rewrite E0 in W5.
-  pose proof (MA gd Y HY HNA) as W6.
-  eapply progress_trans; [exact W1|].
-  eapply progress_evstep_trans; [exact W2|].
-  eapply evstep_trans; [exact W3|].
-  apply progress_evstep.
-  eapply progress_trans; [exact W4|].
-  eapply progress_evstep_trans; [exact W5|].
-  unfold lin3e23_body.SA. cbn [seq map app trainR].
-  replace (N.to_nat (Z.to_N (y - Kd p))) with (Z.to_nat (y - Kd p)) by lia.
-  exact W6.
+Proof using Hp HKA HKB.
+  intros HR MA MB C. eapply progress_evstep_trans; [exact (cycle_row k x Fb R C)|]. destruct C as [HAa _ _ HBa HKd HNA].
+  exact (visit_turn MA MB (S k) _ HAa HBa ltac:(discriminate) HKd HNA _ (Fin_app _ _ (Fin_pow _ _ HR))).
 Qed.
 End BodyF.
 Local Open Scope Z_scope.
 Section SeqF.
-Variables (p : nat) (c : cst) (gA0 gB0 : Z).
+Variables (p : nat) (gA0 gB0 : Z).
 Hypothesis Hp : (1 <= p)%nat.
 Hypothesis HgA : 0 <= gA0.
 Hypothesis HgB : 0 <= gB0.
-Hypothesis HC : cstOK p c = true.
 Notation gAn := (Z.to_nat gA0).
 Notation gBn := (Z.to_nat gB0).
-Lemma mA0_eq : 1 <= WA p - cCA c - 3 * zA p c gA0 gB0 0 ->
-  Z.of_nat (S (mA p gAn gBn 0)) = WA p - cCA c - 3 * zA p c gA0 gB0 0.
+Lemma mA0_eq : 1 <= WA p - cAC (S p) - 3 * zA p gA0 gB0 0 ->
+  Z.of_nat (S (mA p gAn gBn 0)) = WA p - cAC (S p) - 3 * zA p gA0 gB0 0.
 Proof.
-  intro H. destruct (cstOK_ok p c Hp HC) as (EUA & EUB & ECA & ECB & ETA & ETB & EKd).
-  destruct (z_eq p c gA0 gB0 Hp HgA HgB HC O (fun i (Hi : (i < 0)%nat) => ltac:(lia)) O (le_n O)) as [E0 _].
+  intro H. destruct (consts (S p) ltac:(lia)) as (_ & ECA & _).
+  destruct (z_eq p gA0 gB0 Hp HgA HgB O (fun i (Hi : (i < 0)%nat) => ltac:(lia)) O (le_n O)) as [E0 _].
   pose proof (mmem_S (S p) (eA p (Z.to_nat gA0) (Z.to_nat gB0) 0)) as M. rewrite E0, ECA in M. unfold muZ in M.
   fold (WA p) in M. specialize (M H). rewrite <- E0 in M at 1. exact M.
 Qed.
 End SeqF.
 Local Close Scope Z_scope.
-Section Inst.
-Variables (p : nat) (KAc KBc : list nat) (gA0 gB0 : nat) (gSB gB1 gSA gA1 : N).
-Hypothesis RB : forall G X, (gSB <= G)%N ->
-  Barr0 (retS KAc ([S0]^^(N.to_nat G) *> den X 0inf)) -[tm]->*
-  cfgR (ls 0inf (KBc ++ KA)) 2 (enc (phiO p (lin3d44_partial.fresh p)))
-       (tc t1 *> [S0]^^(N.to_nat (gB1 + (G - gSB))) *> den X 0inf).
-Hypothesis RA : forall G X, (gSA <= G)%N ->
-  Barr0 (retS KBc ([S0]^^(N.to_nat G) *> den X 0inf)) -[tm]->*
-  cfgR (ls 0inf (KAc ++ KA)) 2 (enc (phiO (S p) (lin3d44_partial.fresh (S p))))
-       (tc t1 *> [S0]^^(N.to_nat gA1) *> mk6 *> [S0]^^(N.to_nat G) *> den X 0inf).
-Hypothesis EB : N.to_nat gSB = S (mA p gA0 gB0 0).
-Hypothesis EgB : N.to_nat gB1 = gB0.
-Hypothesis EgA : N.to_nat gA1 = gA0.
-Hypothesis HBle : (gB1 <= gSB)%N.
-Lemma memoBf_of NB : MemoBf p KAc KBc gA0 gB0 NB.
-Proof using RB EB EgB.
-  intros n v [X ->] _. pose proof (RB gSB ((S1, 6%N) :: (S0, N.of_nat n) :: X) (N.le_refl _)) as R.
-  cbn [den] in R. rewrite Nat2N.id in R.
-  replace (N.to_nat (gB1 + (gSB - gSB))) with gB0 in R by (clear - EgB; lia). rewrite EB in R. exact R.
-Qed.
-Lemma memoB0f_of NB0 : N.to_nat gSB <= NB0 -> MemoB0f p KAc KBc gA0 gB0 NB0.
-Proof using RB EB EgB HBle.
-  intros H0 n v [X ->] Hn. pose proof (RB (N.of_nat n) X ltac:(clear - H0 Hn; lia)) as R. rewrite Nat2N.id in R.
-  replace (N.to_nat (gB1 + (N.of_nat n - gSB))) with (n - (S (mA p gA0 gB0 0) - gB0)) in R by (clear - EB EgB HBle H0 Hn; lia).
-  exact R.
-Qed.
-Lemma memoAf_of NA : N.to_nat gSA <= NA -> MemoAf p KAc KBc gA0 NA.
-Proof using RA EgA.
-  intros H0 n v [X ->] Hn. pose proof (RA (N.of_nat n) X ltac:(clear - H0 Hn; lia)) as R. rewrite Nat2N.id, EgA in R. exact R.
-Qed.
-End Inst.
 End lin3e25_body.
 
+Module lin3e55_reent.
+Import lin3e82_word lin3r_rules lin3r_round lin3t_round lin3k_phi lin3d25_comp lin3d25_train lin3d28_climb lin3d44_partial lin3m2_reent lin3s2_train
+ lin3m3_reent lin3b1_jump lin3c3_marker lin3d14_kappa lin3d16_comp lin3d18_comp lin3d18_frame lin3d32_rho lin3d32_climb lin3e15_psi one_fall.
+Local Open Scope Z_scope.
+(* A fresh register at an even offset takes the marker in front of a wide gap, whatever its word is. *)
+Lemma climb_even P e H0 : (2 <= P)%nat -> 0 <= Uout P + e -> Z.even e = true -> cstep P e H0 <= - Tthr (S P) -> (20 * S P + 10 <= H0)%nat ->
+  let G0 := Z.to_nat (Uout P + e) in exists s2 k, let G1 := Z.to_nat (UO (S P) t1 s2 + cstep P e H0) in
+  (s2 <= 2 * Lp (S P))%nat /\ 0 <= UO (S P) t1 s2 + cstep P e H0 /\
+  (k + rl (enc (phiO (S P) s2)) + G1 = rl (enc (phiO P (fresh P))) + G0 + 6 + H0)%nat /\
+  forall l n r, cfgR l n (enc (phiO P (fresh P))) (tc t1 *> [S0]^^G0 *> mk6 *> [S0]^^H0 *> r) -[tm]->*
+    cfgR l (k + n) (enc (phiO (S P) s2)) (tc t1 *> [S0]^^G1 *> r).
+Proof.
+  intros P2 HU Even C HH G0. destruct (fresh_word P ltac:(lia)) as (EX & Ok & _ & Len & _).
+  pose proof (UO_reg P _ true _ ltac:(lia) Ok Len EX) as U. fold (Uout P) in U.
+  assert (B : beta P = c1 (S P) - 4 * c1 P + 4) by (apply beta_c1; lia).
+  assert (S3 : c1 (S P) <= 5 * Z.of_nat (S P) + 4).
+  { rewrite c1_formula by lia. unfold SW. pose proof (dsum_dg (blk (S P) (Lp (S P) - 1))) as D. pose proof (lin3s9_fresh.cellsW_le (blk (S P) (Lp (S P) - 1))) as W.
+    rewrite blk_len in W. lia. }
+  assert (T1 : 0 <= Tthr (S P)) by (unfold Tthr, lin3d14_kappa.e; lia). unfold cstep in *. rewrite B in *.
+  destruct (UO_mod4 P t1 (fresh P) (or_intror eq_refl) ltac:(unfold fresh; lia)) as [q Hq]. apply Z.even_spec in Even as [j Hj].
+  assert (E0 : Z.of_nat G0 = 4 * Z.of_nat q + 2 * j) by (unfold G0; rewrite <- Hj, <- Hq; unfold Uout, fresh in *; lia). clearbody G0.
+  assert (exists m g, G0 = (4 * m + g)%nat /\ (g = 0 \/ g = 2)%nat) as (m & g & Eg & Gg).
+  { exists (G0 / 4)%nat, (G0 mod 4)%nat. pose proof (Nat.div_mod_eq G0 4). pose proof (Nat.mod_upper_bound G0 4 ltac:(lia)). lia. }
+  assert (EG0 : Z.of_nat G0 = UO P t1 (fresh P) + e) by lia. unfold Uout in U. fold (fresh P) in U.
+  destruct (settle t1 g P true (wFresh P) m (N.of_nat H0) (or_intror eq_refl) ltac:(lia) ltac:(lia) Len) as (hb & w & G' & d & (K' & L' & G6 & V') & Run); [lia|lia|].
+  destruct (reg_index (S P) hb w K' L') as (i & A & F & _). rewrite LpN_eq in A.
+  pose proof (UO_reg (S P) _ hb w ltac:(lia) K' L' F) as U'. set (s2 := N.to_nat i) in *.
+  exists s2, d. cbv zeta. replace (Z.to_nat (UO (S P) t1 s2 + (4 * e + Z.of_nat H0 - (c1 (S P) - 4 * c1 P + 4)))) with (N.to_nat G') by lia.
+  assert (R : forall l n r, cfgR l n (enc (phiO P (fresh P))) (tc t1 *> [S0]^^G0 *> mk6 *> [S0]^^H0 *> r) -[tm]->*
+    cfgR l (d + n) (enc (phiO (S P) s2)) (tc t1 *> [S0]^^(N.to_nat G') *> r)).
+  { intros l n r. unfold fresh. rewrite EX, F, Eg. pose proof (Run n l r) as Q. rewrite Nat2N.id in Q. exact Q. }
+  split; [unfold s2; lia|]. split; [lia|]. split; [|exact R].
+  pose proof (lin3b1_jump.conserve_R 0 _ (tc t1 ++ [S0]^^G0 ++ mk6 ++ [S0]^^H0) (d + 0) _ (tc t1 ++ [S0]^^(N.to_nat G'))
+    ltac:(intros l r; rewrite !Str_app_assoc; exact (R l 0%nat r))) as Q.
+  rewrite !length_app, !lpow_length in Q. cbn [length mk6] in Q. lia.
+Qed.
+Local Open Scope nat_scope.
+Theorem reent_step_x P (e : Z) H0 H1 l0 r : (0 <= Uout P + e)%Z ->
+  2 <= P -> Z.even e = true -> 20 * S P + 10 <= H0 -> TrainOK (S P) (cstep P e H0) H1 ->
+  cfgR l0 2 (enc (phiO P (fresh P))) (tc t1 *> [S0]^^(Z.to_nat (Uout P + e)) *> trainR [H0; H1] r) -[tm]->+
+  cfgR (ls l0 [2; 3 + mRe P e H0]) 2 (enc (phiO (S P) (fresh (S P))))
+       (tc t1 *> [S0]^^(Z.to_nat (Uout (S P) + stepm (S P) (cstep P e H0) H1)) *> r).
+Proof.
+  intros HU HP Hev HH HT. destruct HT as (Hc1 & Hev1 & Hh1).
+  destruct (climb_even P e H0 HP HU Hev ltac:(lia) HH) as (s2 & k & Hs2 & U2 & Wk & Hrun). set (e1 := cstep P e H0) in *.
+  set (h := Z.to_nat (stepm (S P) e1 H1 + Uout (S P))).
+  assert (Hhz : Z.of_nat h = (stepm (S P) e1 H1 + Uout (S P))%Z) by (unfold h; lia).
+  destruct (even_marker (S P) s2 (k + 2) e1 l0 (Z.to_nat (UO (S P) t1 s2 + e1)) H1 r ltac:(lia) Hs2 Hc1 Hev1 ltac:(lia) Hh1) as (m & Hm & Hrun2). fold h in Hrun2.
+  assert (Em : m = mRe P e H0).
+  { unfold mRe, mReZ. unfold Vreg in Hm. rewrite cellsFO in Hm. fold e1.
+    assert (E1 : (e1 = 4 * e + Z.of_nat H0 - beta P)%Z) by reflexivity.
+    lia. }
+  subst m.
+  cbn [trainR]. eapply evstep_progress_trans; [exact (Hrun l0 2 _)|]. cbn [trainR] in Hrun2.
+  replace (Z.to_nat (Uout (S P) + stepm (S P) e1 H1)) with h by (unfold h; f_equal; lia).
+  unfold fresh. exact Hrun2.
+Qed.
+Theorem reent_run P G H0 H1 e st l0 r : (2 <= P)%nat -> Reent P G H0 H1 e st ->
+  cfgR l0 2 (enc (phiO P (fresh P))) (tc t1 *> [S0]^^(N.to_nat G) *> trainR [N.to_nat H0; N.to_nat H1] r) -[tm]->+
+  cfgR (ls l0 [2; 3 + mRe P e (N.to_nat H0)]) 2 (enc (phiO (S P) (fresh (S P))))
+       (tc t1 *> [S0]^^(Z.to_nat (Uout (S P) + st)) *> r).
+Proof.
+  intros HP (Ee & He & HH & Hc & Hev & Est & Hh). pose proof (Nat.lt_le_incl _ _ HP) as P1.
+  rewrite pw2_eq in *.
+  assert (Es : st = stepm (S P) (cstep P e (N.to_nat H0)) (N.to_nat H1)).
+  { rewrite Est, stepm_eq. unfold stepZ. rewrite N_nat_Z. lia. }
+  clear Est. subst st.
+  pose proof (reent_step_x P e (N.to_nat H0) (N.to_nat H1) l0 r ltac:(lia) HP He ltac:(lia) (conj Hc (conj Hev Hh))) as R.
+  replace (N.to_nat G) with (Z.to_nat (Uout P + e)) by lia.
+  exact R.
+Qed.
+End lin3e55_reent.
+
 Module lin3e55_even.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3c3_marker lin3d25_comp lin3d25_train lin3d26_debris lin3d27_death lin3d28_dd
- lin3d24_leftend lin3d38_level0 lin3m2_ahalf lin3m2_reent lin3m3_reent lin3m3_beven lin3d42_bend lin3e23_body lin3e23_end lin3e25_body lin3e25_stop
- lin3e55_reent.
-Definition OffOvf (M : nat) (Hs : list nat) (PE : nat) (G g : N) (a : Z) (g' : nat) : Prop := forall l K rr,
-  exists rho nE,
-    (5 + 3 * Z.of_nat rho + Z.of_nat nE = a)%Z /\
-    cfgR (ls l K) 2 (enc (phiO M (lin3d44_partial.fresh M)))
-         (tc t1 *> [S0]^^(N.to_nat G) *> trainR Hs (Dd *> [S0]^^(N.to_nat g) *> rr)) -[tm]->+
-    lin3w_wipe.CHr l K (repeat Tp (S (3 + (3 * rho + nE)))) (WOv PE *> [S0]^^g' *> rr).
-Definition OffPass (M : nat) (Hs : list nat) (Pm : nat) (G g : N) (cc : nat) (toks : list nat) : Prop := forall l R,
-  cfgR l 2 (enc (phiO M (lin3d44_partial.fresh M)))
-       (tc t1 *> [S0]^^(N.to_nat G) *> trainR Hs (Dd *> [S0]^^(N.to_nat g) *> WOv (S Pm) *> [S0]^^cc *> R)) -[tm]->+
-  cfgR (ls l toks) 2 (enc (phiO Pm (2 * Lp Pm - 2))) R.
+Import lin3r_rules lin3r_round lin3k_phi lin3b1_jump lin3d25_comp lin3d25_train lin3d27_death lin3d28_dd lin3d24_leftend lin3m2_ahalf lin3m2_reent
+ lin3m3_reent lin3m3_beven lin3e23_body lin3e25_body lin3e55_reent lin3e22_fam lin3d38_level0.
 Lemma LpN_nat6 q : N.to_nat (6 * LpN q) = 6 * Lp q.
 Proof. rewrite LpN_eq. lia. Qed.
-Lemma mshedB_2 q : lin3d42_bend.mshedB q 2 = 6 * Lp q - 1.
-Proof. unfold lin3d42_bend.mshedB. pose proof (Lp_pos1 q). lia. Qed.
+Lemma N_Z G : N.to_nat G = Z.to_nat (Z.of_N G).
+Proof. lia. Qed.
 Section Even.
 Variable p : nat.
 Hypothesis Hp : 3 <= p.
-Variables (KAc KBc : list nat) (gA0 gB0 NA NB : nat).
+Variables (KAc KBc : list nat) (gA0 gB0 NA : nat).
 Hypothesis HKA : Forall (le 2) KAc.
 Hypothesis HKB : Forall (le 2) KBc.
+Hypothesis MA : MemoAf p KAc KBc gA0 NA.
+Hypothesis MB : MemoBf p KAc KBc gA0 gB0.
 Local Notation eA := (eA p gA0 gB0).
 Local Notation eB := (eB p gA0 gB0).
-Local Notation mA := (mA p gA0 gB0).
-Local Notation mB := (mB p gA0 gB0).
 Local Notation HA := (HA p gA0 gB0).
 Local Notation HB := (HB p gA0 gB0).
-Local Notation gd := (gd p).
-Local Notation fresh := lin3d44_partial.fresh.
-Local Notation hc := lin3d32_climb.hc.
+Local Notation visK := (visK p KAc gA0 gB0).
+Local Notation visG := (visG p gA0 gB0).
 Variable k : nat.
 Hypothesis Hk : 1 <= k.
-Definition LA : side := ls 0inf (dstk (map mA (seq 0 k)) ++ KAc ++ KA).
-Definition StopCfg (Fb : N) (R : side) : Q * tape :=
-  cfgR LA 2 (enc (phiO (S p) (fresh (S p))))
-    (tc t1 *> [S0]^^(Z.to_nat (Uout (S p) + eA k)) *> trainR (hc p) (Dd *> [S0]^^(N.to_nat Fb) *> R)).
-Lemma walkA Y : (forall i, i < k -> mOK (S p) (eA i) (HA i)) ->
-  cfgR (ls 0inf (KAc ++ KA)) 2 (enc (phiO (S p) (fresh (S p)))) (tc t1 *> [S0]^^gA0 *> trainR (map HA (seq 0 k)) Y) -[tm]->*
-  cfgR LA 2 (enc (phiO (S p) (fresh (S p)))) (tc t1 *> [S0]^^(Z.to_nat (Uout (S p) + eA k)) *> Y).
-Proof using Hp Hk.
-  intro HA1.
-  pose proof (walk_run (S p) ltac:(lia) (map HA (seq 0 k) ++ []) (eA 0) (ls 0inf (KAc ++ KA)) Y) as W.
-  rewrite (wEnd_seq (S p) ltac:(lia) eA HA (eA_S p gA0 gB0) k 0 []) in W.
-  rewrite (wMs_seq (S p) ltac:(lia) eA HA (eA_S p gA0 gB0) k 0 []) in W.
-  cbn [Nat.add wEnd wMs] in W. rewrite !app_nil_r in W. rewrite <- (gA0_eq p ltac:(lia) gA0 gB0), <- ls_app' in W.
-  apply W. rewrite <- (app_nil_r (map _ _)).
-  apply (wOK_seq (S p) ltac:(lia) eA HA (eA_S p gA0 gB0) k 0 []).
-  - intros i Hi. apply HA1. lia.
-  - exact I.
-Qed.
-Variables (Gs Fb : N) (e st1 st2 : Z) (a1 : Z) (g1 : nat) (GB : N) (e2 st3 : Z) (cc : nat) (toks : list nat).
+Variables (GB : N) (e e2 st2 : Z).
 Let mR : nat := mRe (S p) e (6 * Lp p).
-Let n3 : nat := Z.to_nat (a1 - 2).
-Let hM : nat := S (lin3s2_train.mmem (p - 1) e2).
-Let Fb2 : nat := Z.to_nat (st3 - Kd (p - 1)).
 Hypothesis HAff : forall i, i < k -> mOK (S p) (eA i) (HA i).
-Hypothesis HGs : Z.of_N Gs = (Uout (S p) + eA k)%Z.
-Hypothesis HR1 : reentChk (S p) Gs (6 * LpN p) (6 * LpN (p - 1)) = Some (e, st1).
-Hypothesis HO1 : OffOvf (S (S p)) (hc (p - 2)) (2 * p + 4) (Z.to_N (Uout (S (S p)) + st1)) Fb a1 g1.
-Hypothesis Ha1 : (5 <= a1)%Z.
-Hypothesis HNB : NB <= hd O (map HB (seq 0 (k - 1)) ++ [S mR; n3]).
-Hypothesis HBa : forall i, i < k - 1 -> mOK p (eB i) (HB i).
-Hypothesis HBs : mOK p (eB (k - 1)) (S mR).
-Hypothesis HGB : Z.of_N GB = (Uout p + stepm p (eB (k - 1)) (S mR))%Z.
-Hypothesis HBE : bevenChk p GB (Z.to_N (a1 - 2)) = Some (e2, st3).
+Hypothesis HBa : forall i, i < k -> mOK p (eB i) (HB i).
+Hypothesis HGB : Z.of_N GB = (Uout p + eT p gA0 gB0 k (S mR))%Z.
 Hypothesis HNA : NA <= HA 0.
-Hypothesis HR2 : reentChk (S p) Gs (6 * LpN p) (N.of_nat hM) = Some (e, st2).
-Hypothesis HO2 : OffPass (S (S p)) (hc (p - 1)) (2 * p + 3) (Z.to_N (Uout (S (S p)) + st2)) (N.of_nat Fb2) cc toks.
-Hypothesis Hcc : cc <= g1.
-Definition EvenEnd (R : side) : Q * tape :=
-  cfgR (ls (ls LA [2; 3 + mR]) toks) 2 (enc (phiO (2 * p + 3) (2 * Lp (2 * p + 3) - 2))) ([S0]^^(g1 - cc) *> R).
-Definition X1 (R : side) : side := WOv (2 * p + 4) *> [S0]^^g1 *> R.
-Definition MidE (X : side) : Q * tape :=
-  lin3w_wipe.CHr 0inf (dstk (map mB (seq 0 k)) ++ KBc ++ KA) (repeat Tp (S (lin3d42_bend.mshedB p 2)))
-    ([S0] *> trainR (map S (lin3s2_train.mmem (p - 1) e2 :: Mdeath (p - 1) 2))
-       (mk6 *> rs (tl0 (repeat Tp 7)) (Ddeath *> [S0]^^Fb2 *> X))).
-Definition Mid (R : side) : Q * tape := MidE (X1 R).
-Definition ReCfg (X : side) : Q * tape :=
-  cfgR (ls LA [2; 3 + mR]) 2 (enc (phiO (S (S p)) (fresh (S (S p)))))
-    (tc t1 *> [S0]^^(Z.to_nat (Uout (S (S p)) + st2)) *> trainR (hc (p - 1)) (Dd *> [S0]^^Fb2 *> X)).
-Lemma bhalfE (h : nat) X : Fin X -> bevenChk p GB (N.of_nat h) = Some (e2, st3) ->
-  NB <= hd O (map HB (seq 0 (k - 1)) ++ [S mR; h]) -> MemoBf p KAc KBc gA0 gB0 NB ->
-  Barr0 (retS KAc ([S0]^^(S (mA 0)) *> trainR (map HB (seq 0 (k - 1)) ++ [S mR; h]) X)) -[tm]->+ MidE X.
-Proof using Hp Hk HBa HBs HGB.
-  intros HX HBEh HNBh MB. clear HNB.
-  assert (W4 : Barr0 (retS KAc ([S0]^^(S (mA 0)) *> trainR (map HB (seq 0 (k - 1)) ++ [S mR; h]) X)) -[tm]->*
-               cfgR (ls 0inf (KBc ++ KA)) 2 (enc (phiO p (2 * Lp p - 2)))
-                 (tc t1 *> [S0]^^gB0 *> trainR (map HB (seq 0 (k - 1)) ++ [S mR; h]) X)).
-  { destruct (map HB (seq 0 (k - 1)) ++ [S mR; h]) as [|h0 T] eqn:EL.
-    - destruct (map HB (seq 0 (k - 1))); discriminate.
-    - cbn [hd] in HNBh. cbn [trainR]. exact (MB h0 (trainR T X) (Fin_trainR T _ HX) HNBh). }
-  pose proof (walk_seq p ltac:(clear - Hp;lia) eB HB (eB_S p gA0 gB0) (k - 1) (S mR) (ls 0inf (KBc ++ KA)) (trainR [h] X) HBa HBs) as W5.
-  rewrite <- (gB0_eq p ltac:(clear - Hp;lia) gA0 gB0) in W5.
-  replace (S (k - 1)) with k in W5 by (clear - Hk;lia).
-  change (map (fun i => lin3s2_train.mmem p (eB i)) (seq 0 k)) with (map mB (seq 0 k)) in W5.
-  rewrite <- ls_app', <- trainR_app, <- app_assoc in W5. cbn [app] in W5.
-  destruct (beven_run p GB (N.of_nat h) e2 st3 (ls 0inf (dstk (map mB (seq 0 k)) ++ KBc ++ KA)) 2 X HBEh)
-    as (p' & EP & Hp' & Ee2 & Est3 & HKd & W6).
-  assert (EP1 : S p' = p - 1) by (clear - Hp EP;lia). rewrite EP1 in W6.
-  rewrite Nat2N.id in W6.
-  replace (N.to_nat GB) with (Z.to_nat (Uout p + stepm p (eB (k - 1)) (S mR))) in W6 by (clear - HGB;lia).
-  cbn [trainR] in W5.
-  eapply evstep_progress_trans; [exact W4|].
-  eapply evstep_progress_trans; [exact W5|].
-  exact W6.
+Hypothesis HR2 : Reent (S p) (visG k) (6 * LpN p) (N.of_nat (S (lin3s2_train.mmem (p - 1) e2))) e st2.
+(* The stack of visit k with the mark that the reentry leaves on it. *)
+Definition KE : list nat := [2; 3 + mR] ++ visK k.
+Lemma KE_ls : ls 0inf (KE ++ KA) = ls (ls 0inf (visK k ++ KA)) [2; 3 + mR].
+Proof. unfold KE. rewrite <- app_assoc. apply lin3w_wipe.ls_append. Qed.
+Lemma KE_ge2 : Forall (le 2) KE.
+Proof using HKA. repeat apply Forall_cons; [apply le_n|clear; lia|exact (visK_ge2 p KAc gA0 gB0 HKA k)]. Qed.
+(* On an even level the register falls at a mark one size below, and the way back reenters one size above. *)
+Theorem turn_even h st3 : Beven p GB (N.of_nat h) e2 st3 ->
+  Turn (S (S p)) (dts p) KE (Z.to_N (Uout (S (S p)) + st2)) h (Z.to_N (st3 - Kd (p - 1))).
+Proof using Hp HKB MA MB Hk HAff HBa HGB HNA HR2.
+  intros BE X HX. unfold StopAt. rewrite KE_ls, !Z_N_nat.
+  set (Y := train Long p (Z.to_nat (st3 - Kd (p - 1))) X).
+  set (hM := S (lin3s2_train.mmem (p - 1) e2)) in *.
+  assert (HY : Fin Y) by apply Fin_train, HX.
+  unfold KE. rewrite (ret_dstk (visK k) mR [] h X : retS ([2; 3 + mR] ++ visK k) _ = _).
+  eapply evstep_trans; [exact (trip_in p ltac:(lia) KAc KBc gA0 gB0 MB k (S mR) (trainR [h] X) (Fin_trainR [h] _ HX) HBa ltac:(lia) ltac:(rewrite <- HGB; lia))|].
+  rewrite <- HGB, <- N_Z, <- (Nat2N.id h).
+  eapply evstep_trans; [exact (progress_evstep _ _ _ (fall_even p (visKB p KBc gA0 gB0 k) _ _ _ _ X BE (visKB_ge2 p KBc gA0 gB0 HKB k)))|].
+  eapply evstep_trans; [apply (trip_out p ltac:(lia) KAc KBc gA0 gB0 NA MA k (trainR [hM] Y) (Fin_trainR [hM] _ HY) HAff); destruct k; [lia|exact HNA]|].
+  pose proof (reent_run (S p) (visG k) (6 * LpN p) (N.of_nat hM) e st2 (ls 0inf (visK k ++ KA)) Y ltac:(lia) HR2) as W.
+  rewrite LpN_nat6, Nat2N.id in W. exact (progress_evstep _ _ _ W).
 Qed.
-Lemma ahalfE X : Fin X -> MemoAf p KAc KBc gA0 NA ->
-  reentChk (S p) Gs (6 * LpN p) (N.of_nat hM) = Some (e, st2) -> MidE X -[tm]->+ ReCfg X.
-Proof using Hp Hk HKB HAff HGs HNA.
-  intros HX MA HR2h. clear HNB HBa HBs HGB.
-  assert (Eseq : seq 0 k = O :: seq 1 (k - 1)) by
-    (destruct k as [|k']; [clear - Hk;lia|]; cbn [seq]; f_equal; f_equal; clear - Hk;lia).
-  unfold MidE. set (Y := trainR (hc (p - 1)) (Dd *> [S0]^^Fb2 *> X)).
-  assert (EY : [S0] *> trainR (map S (lin3s2_train.mmem (p - 1) e2 :: Mdeath (p - 1) 2))
-                 (mk6 *> rs (tl0 (repeat Tp 7)) (Ddeath *> [S0]^^Fb2 *> X)) = [S0] *> trainR [hM] Y).
-  { cbn [map trainR]. rewrite (rs_tl0_rep 6). change Ddeath with Dd. rewrite death_tail. reflexivity. }
-  rewrite EY. rewrite Eseq. cbn [map].
-  pose proof (ret_debris KBc (mB 0) (map mB (seq 1 (k - 1))) (lin3d42_bend.mshedB p 2) ([S0] *> trainR [hM] Y) HKB) as W7.
-  rewrite mshedB_2 in W7 |- *.
-  assert (Egd : 1 <= gd) by (unfold lin3e23_body.gd; pose proof (Lp_pos1 p) as HL; clear - HL; lia).
-  change (6 * Lp p) with gd in W7 |- *.
-  rewrite trainR_snoc0 in W7 by exact Egd.
-  assert (HY : Fin (trainR (map S (map mB (seq 1 (k - 1))) ++ [gd]) (trainR [hM] Y))).
-  { apply Fin_trainR, Fin_trainR, Fin_trainR, Fin_app, Fin_pow, HX. }
-  pose proof (MA (HA 0) _ HY HNA) as W8.
-  pose proof (walkA (trainR [gd; hM] Y) HAff) as W9.
-  rewrite Eseq in W9. cbn [map trainR] in W9.
-  rewrite (map_map mB S) in W7, W8.
-  change (fun i => S (mB i)) with HA in W7, W8.
-  change (S (mB 0)) with (HA 0) in W7.
-  rewrite trainR_app in W7, W8. cbn [trainR] in W7, W8.
-  destruct (reent_run (S p) Gs (6 * LpN p) (N.of_nat hM) e st2 LA Y ltac:(clear - Hp;lia) HR2h) as (Ee & Est & Hst & W10).
-  rewrite LpN_nat6, Nat2N.id in W10. fold mR in W10.
-  replace (N.to_nat Gs) with (Z.to_nat (Uout (S p) + eA k)) in W10 by (clear - HGs;lia).
-  change (6 * Lp p) with gd in W10. cbn [trainR] in W10.
-  unfold ReCfg. fold Y.
-  eapply progress_evstep_trans; [exact W7|].
-  eapply evstep_trans; [exact W8|].
-  eapply evstep_trans; [exact W9|].
-  apply progress_evstep. exact W10.
-Qed.
-Lemma even_half1 R : Fin R -> MemoBf p KAc KBc gA0 gB0 NB -> StopCfg Fb R -[tm]->+ Mid R.
-Proof using All.
-  intros HR MB.
-  assert (HX : Fin (X1 R)) by (apply Fin_app, Fin_pow, HR).
-  unfold StopCfg. rewrite (hc_p p ltac:(clear - Hp;lia)), (hc_p (p - 1) ltac:(clear - Ha1 Hp;lia)).
-  replace (p - 1 - 1) with (p - 2) by lia.
-  set (Y := trainR (hc (p - 2)) (Dd *> [S0]^^(N.to_nat Fb) *> R)).
-  change (trainR (6 * Lp p :: 6 * Lp (p - 1) :: hc (p - 2)) (Dd *> [S0]^^(N.to_nat Fb) *> R))
-    with (trainR [6 * Lp p; 6 * Lp (p - 1)] Y).
-  destruct (reent_run (S p) Gs (6 * LpN p) (6 * LpN (p - 1)) e st1 LA Y ltac:(lia) HR1) as (Ee & Est & Hst & W1).
-  rewrite !LpN_nat6 in W1. fold mR in W1.
-  replace (N.to_nat Gs) with (Z.to_nat (Uout (S p) + eA k)) in W1 by lia.
-  unfold LA in W1. rewrite <- ls_app' in W1.
-  destruct (HO1 0inf ([2; 3 + mR] ++ dstk (map mA (seq 0 k)) ++ KAc ++ KA) R) as (rho & nE & Ea & W2).
-  rewrite Z_N_nat in W2.
-  assert (En : 3 + (3 * rho + nE) = n3) by (unfold n3; lia).
-  rewrite En in W2. fold (X1 R) in W2. cbn [ls] in W2.
-  assert (Eseq : seq 0 k = O :: seq 1 (k - 1)) by (destruct k as [|k']; [lia|]; cbn [seq]; f_equal; f_equal; lia).
-  assert (EK : [2; 3 + mR] ++ dstk (map mA (seq 0 k)) ++ KAc ++ KA =
-               dstk (mA 0 :: (map mA (seq 1 (k - 1)) ++ [mR])) ++ KAc ++ KA).
-  { rewrite app_assoc. f_equal. rewrite <- dstk_snoc'. rewrite Eseq. reflexivity. }
-  rewrite EK in W1, W2.
-  pose proof (ret_debris KAc (mA 0) (map mA (seq 1 (k - 1)) ++ [mR]) n3 (X1 R) HKA) as W3.
-  assert (ET : map S (map mA (seq 1 (k - 1)) ++ [mR]) ++ [n3] = map HB (seq 0 (k - 1)) ++ [S mR; n3]).
-  { rewrite map_app, (seq_map_shift mA (k - 1)), map_map. cbn [map]. rewrite <- app_assoc. reflexivity. }
-  rewrite ET in W3.
-  eapply progress_trans; [exact W1|].
-  eapply progress_trans; [exact W2|].
-  eapply progress_trans; [exact W3|].
-  replace (Z.to_N (a1 - 2)) with (N.of_nat n3) in HBE by (unfold n3; lia).
-  eapply bhalfE; eassumption.
-Qed.
-Lemma even_half2 R : Fin R -> MemoAf p KAc KBc gA0 NA -> Mid R -[tm]->+ EvenEnd R.
-Proof using All.
-  intros HR MA.
-  assert (HX : Fin (X1 R)) by (apply Fin_app, Fin_pow, HR).
-  pose proof (HO2 (ls LA [2; 3 + mR]) ([S0]^^(g1 - cc) *> R)) as W11.
-  rewrite Z_N_nat, Nat2N.id in W11.
-  replace (2 * p + 4) with (S (2 * p + 3)) in * by lia.
-  assert (EX : X1 R = WOv (S (2 * p + 3)) *> [S0]^^cc *> [S0]^^(g1 - cc) *> R).
-  { unfold X1. replace (2 * p + 4) with (S (2 * p + 3)) by lia.
-    replace g1 with (cc + (g1 - cc)) at 1 by (clear - Ha1 Hcc;lia). rewrite lpow_add, Str_app_assoc. reflexivity. }
-  eapply progress_trans.
-  - eapply ahalfE; eassumption.
-  - rewrite EX. exact W11.
-Qed.
-Theorem even_stop R : Fin R -> MemoAf p KAc KBc gA0 NA -> MemoBf p KAc KBc gA0 gB0 NB ->
-  StopCfg Fb R -[tm]->+ EvenEnd R.
-Proof using All.
-  intros HR MA MB. eapply progress_trans; [exact (even_half1 R HR MB) | exact (even_half2 R HR MA)].
+(* The register takes one marker and leaves two tokens. The next register overflows, and its row stands in front of the longer list. *)
+Theorem even_row Fb R st1 a1 g1 : Reent (S p) (visG k) (6 * LpN p) (6 * LpN (p - 1)) e st1 ->
+  OffOvf (S (S p)) (dts (p - 1)) (2 * p + 4) (Z.to_N (Uout (S (S p)) + st1)) Fb a1 g1 ->
+  SA p KAc gA0 gB0 k Fb R -[tm]->+
+  Barr0 (retS KE ([S0]^^(Z.to_nat (a1 - 2)) *> WOv (2 * p + 4) *> [S0]^^g1 *> R)).
+Proof using Hp HKA.
+  intros HR1 HO. unfold SA, train at 1. assert (E2 : dts (S p) = 6 * Lp p :: 6 * Lp (p - 1) :: dts (p - 1)).
+  { clear - Hp. destruct p as [|q]; [lia|]. replace (S q - 1) with q by lia. reflexivity. }
+  rewrite E2.
+  pose proof (reent_run (S p) (visG k) (6 * LpN p) (6 * LpN (p - 1)) e st1 (ls 0inf (visK k ++ KA)) (train Long (p - 1) (N.to_nat Fb) R) ltac:(clear - Hp; lia) HR1)
+    as W. rewrite !LpN_nat6 in W.
+  eapply progress_trans; [exact W|]. fold mR. rewrite <- KE_ls, <- (Z_N_nat (Uout (S (S p)) + st1)).
+  exact (over _ _ KE _ KE_ge2 _ _ _ Fb R HO).
 Qed.
 End Even.
 End lin3e55_even.
 
-Module lin3e70_pre.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3c3_marker lin3d25_comp lin3d25_train lin3d26_debris lin3d27_death lin3d28_dd
- lin3d24_leftend lin3d38_level0 lin3m2_ahalf lin3m2_reent lin3m3_reent lin3m3_beven lin3d42_bend lin3e23_body lin3e23_end lin3e25_body lin3e25_stop
- lin3e55_reent lin3e55_even.
-Section PreE.
-Variable p : nat.
-Hypothesis Hp : 3 <= p.
-Variables (KAc KBc : list nat) (gA0 gB0 NA NB : nat).
-Hypothesis HKA : Forall (le 2) KAc.
-Hypothesis HKB : Forall (le 2) KBc.
-Local Notation eA := (eA p gA0 gB0).
-Local Notation eB := (eB p gA0 gB0).
-Local Notation mA := (mA p gA0 gB0).
-Local Notation mB := (mB p gA0 gB0).
-Local Notation HA := (HA p gA0 gB0).
-Local Notation HB := (HB p gA0 gB0).
-Local Notation gd := (gd p).
-Local Notation fresh := lin3d44_partial.fresh.
-Local Notation hc := lin3d32_climb.hc.
-Variable k : nat.
-Hypothesis Hk : 2 <= k.
-Hypothesis MA : MemoAf p KAc KBc gA0 NA.
-Hypothesis MB : MemoBf p KAc KBc gA0 gB0 NB.
-Variables (Gs : N) (e : Z) (GB : N).
-Let mR : nat := mRe (S p) e (6 * Lp p).
-Local Notation LAk := (lin3e55_even.LA p KAc gA0 gB0 k).
-Hypothesis HAff : forall i, i < k -> mOK (S p) (eA i) (HA i).
-Hypothesis HGs : Z.of_N Gs = (Uout (S p) + eA k)%Z.
-Hypothesis HNB : NB <= HB 0.
-Hypothesis HBa : forall i, i < k - 1 -> mOK p (eB i) (HB i).
-Hypothesis HBs : mOK p (eB (k - 1)) (S mR).
-Hypothesis HGB : Z.of_N GB = (Uout p + stepm p (eB (k - 1)) (S mR))%Z.
-Hypothesis HNA : NA <= HA 0.
-Definition MidE (e2 st3 : Z) (X : side) : Q * tape :=
-  lin3w_wipe.CHr 0inf (dstk (map mB (seq 0 k)) ++ KBc ++ KA) (repeat Tp (S (lin3d42_bend.mshedB p 2)))
-    ([S0] *> trainR (map S (lin3s2_train.mmem (p - 1) e2 :: Mdeath (p - 1) 2))
-       (mk6 *> rs (tl0 (repeat Tp 7)) (Ddeath *> [S0]^^(Z.to_nat (st3 - Kd (p - 1))) *> X))).
-Definition ReCfg (st2 : Z) (Fb2 : nat) (X : side) : Q * tape :=
-  cfgR (ls LAk [2; 3 + mR]) 2 (enc (phiO (S (S p)) (fresh (S (S p)))))
-    (tc t1 *> [S0]^^(Z.to_nat (Uout (S (S p)) + st2)) *> trainR (hc (p - 1)) (Dd *> [S0]^^Fb2 *> X)).
-Lemma seq_k : seq 0 k = O :: seq 1 (k - 1).
-Proof. destruct k as [|k']; [lia|]. cbn [seq]. f_equal. f_equal. lia. Qed.
-Lemma hd_k h : hd O (map HB (seq 0 (k - 1)) ++ [S mR; h]) = HB 0.
-Proof. destruct k as [|[|k']]; try lia. reflexivity. Qed.
-Lemma bhalfE (h : nat) (e2 st3 : Z) X : Fin X -> bevenChk p GB (N.of_nat h) = Some (e2, st3) ->
-  Barr0 (retS KAc ([S0]^^(S (mA 0)) *> trainR (map HB (seq 0 (k - 1)) ++ [S mR; h]) X)) -[tm]->+ MidE e2 st3 X.
-Proof using Hp Hk MB HAff HGs HNB HBa HBs HGB HNA.
-  intros HX HBE.
-  eapply lin3e55_even.bhalfE; try eassumption; try lia.
-  rewrite hd_k. exact HNB.
-Qed.
-Lemma ahalfE (e2 st3 st2 : Z) X : Fin X ->
-  reentChk (S p) Gs (6 * LpN p) (N.of_nat (S (lin3s2_train.mmem (p - 1) e2))) = Some (e, st2) ->
-  MidE e2 st3 X -[tm]->+ ReCfg st2 (Z.to_nat (st3 - Kd (p - 1))) X.
-Proof using Hp HKB Hk MA HAff HGs HNB HBa HBs HGB HNA.
-  intros HX HR2.
-  eapply lin3e55_even.ahalfE; try eassumption; try lia.
-Qed.
-Definition K1E : list nat := [2; 3 + mR] ++ dstk (map mA (seq 0 k)).
-Lemma K1E_dstk : K1E = dstk (mA 0 :: (map mA (seq 1 (k - 1)) ++ [mR])).
-Proof. unfold K1E. rewrite <- dstk_snoc', seq_k. reflexivity. Qed.
-Lemma retS_K1E (h : nat) X :
-  retS (K1E ++ KAc) ([S0]^^h *> X) = retS KAc ([S0]^^(S (mA 0)) *> trainR (map HB (seq 0 (k - 1)) ++ [S mR; h]) X).
-Proof.
-  rewrite K1E_dstk, retS_app, lin3d31_child.returned_gap.
-  rewrite map_app, (seq_map_shift mA (k - 1)), map_map. cbn [map]. rewrite <- app_assoc. reflexivity.
-Qed.
-Lemma ret_K1E (n : nat) X :
-  lin3w_wipe.CHr 0inf (K1E ++ KAc ++ KA) (repeat Tp (S n)) X -[tm]->+
-  Barr0 (retS KAc ([S0]^^(S (mA 0)) *> trainR (map HB (seq 0 (k - 1)) ++ [S mR; n]) X)).
-Proof.
-  rewrite K1E_dstk.
-  pose proof (ret_debris KAc (mA 0) (map mA (seq 1 (k - 1)) ++ [mR]) n X HKA) as W3.
-  assert (ET : map S (map mA (seq 1 (k - 1)) ++ [mR]) ++ [n] = map HB (seq 0 (k - 1)) ++ [S mR; n]).
-  { rewrite map_app, (seq_map_shift mA (k - 1)), map_map. cbn [map]. rewrite <- app_assoc. reflexivity. }
-  rewrite ET in W3. exact W3.
-Qed.
-Lemma halfE (h : nat) (e2 st3 st2 : Z) X : Fin X -> bevenChk p GB (N.of_nat h) = Some (e2, st3) ->
-  reentChk (S p) Gs (6 * LpN p) (N.of_nat (S (lin3s2_train.mmem (p - 1) e2))) = Some (e, st2) ->
-  Barr0 (retS KAc ([S0]^^(S (mA 0)) *> trainR (map HB (seq 0 (k - 1)) ++ [S mR; h]) X)) -[tm]->+
-  ReCfg st2 (Z.to_nat (st3 - Kd (p - 1))) X.
-Proof.
-  intros HX HBE HR2.
-  eapply progress_trans; [exact (bhalfE h e2 st3 X HX HBE) | exact (ahalfE e2 st3 st2 X HX HR2)].
-Qed.
-Theorem memo_prefixE (t : nat) (e2 st3a st3b st2 : Z) (a : Z) (g' : nat) (G : nat) X : Fin X -> 3 <= t ->
-  bevenChk p GB (N.of_nat (t - 2)) = Some (e2, st3a) ->
-  reentChk (S p) Gs (6 * LpN p) (N.of_nat (S (lin3s2_train.mmem (p - 1) e2))) = Some (e, st2) ->
-  OffOvf (S (S p)) (hc (p - 1)) (2 * p + 5) (Z.to_N (Uout (S (S p)) + st2)) (Z.to_N (st3a - Kd (p - 1))) a g' ->
-  (5 <= a)%Z ->
-  bevenChk p GB (Z.to_N (a - 2)) = Some (e2, st3b) ->
-  Barr0 (retS ([2; t] ++ K1E ++ KAc) ([S0]^^G *> X)) -[tm]->+
-  ReCfg st2 (Z.to_nat (st3b - Kd (p - 1))) (WOv (2 * p + 5) *> [S0]^^g' *> mk6 *> [S0]^^G *> X).
-Proof.
-  intros HX Ht HBE1 HR2 HO Ha HBE2.
-  set (X1 := mk6 *> [S0]^^G *> X).
-  assert (HX1 : Fin X1) by (apply (Fin_app mk6), Fin_pow, HX).
-  set (X2 := WOv (2 * p + 5) *> [S0]^^g' *> X1).
-  assert (HX2 : Fin X2) by (apply Fin_app, Fin_pow, HX1).
-  assert (E0 : retS ([2; t] ++ K1E ++ KAc) ([S0]^^G *> X) = retS (K1E ++ KAc) ([S0]^^(t - 2) *> X1)).
-  { reflexivity. }
-  rewrite E0, retS_K1E.
-  eapply progress_trans; [exact (halfE (t - 2) e2 st3a st2 X1 HX1 HBE1 HR2)|].
-  unfold ReCfg at 1.
-  destruct (HO 0inf (K1E ++ KAc ++ KA) X1) as (rho & nE & Ea & W2).
-  rewrite !Z_N_nat in W2. fold X2 in W2.
-  assert (EL : ls LAk [2; 3 + mR] = ls 0inf (K1E ++ KAc ++ KA)).
-  { unfold lin3e55_even.LA, K1E. rewrite <- ls_app', <- app_assoc. reflexivity. }
-  rewrite EL.
-  eapply progress_trans; [exact W2|].
-  set (n3 := Z.to_nat (a - 2)).
-  assert (En : 3 + (3 * rho + nE) = n3) by (unfold n3; lia).
-  rewrite En.
-  eapply progress_trans; [exact (ret_K1E n3 X2)|].
-  replace (Z.to_N (a - 2)) with (N.of_nat n3) in HBE2 by (unfold n3; lia).
-  exact (halfE n3 e2 st3b st2 X2 HX2 HBE2 HR2).
-Qed.
-End PreE.
-End lin3e70_pre.
-
 Module lin3e57_ev.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3c3_marker lin3d14_kappa lin3d16_comp lin3d18_frame lin3d18_comp lin3d18_lock
- lin3d20_eA lin3d18_late lin3d16_seeds lin3d25_comp lin3d25_train lin3d26_debris lin3d44_partial lin3d27_death lin3d28_dd lin3d24_leftend lin3d38_level0 lin3m1_shed
- lin3e23_body.
+Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3d14_kappa lin3d18_frame lin3d25_comp lin3d25_train lin3d27_death lin3d28_dd
+ lin3d24_leftend lin3d38_level0 lin3m1_shed lin3e24_coord lin3e12_place lin3e23_body.
 Theorem child_die p s (y : Z) G K1 n R : 1 <= p -> s <= 2 * Lp (S p) -> Forall (le 2) K1 ->
   Z.of_nat G = (UO (S p) t1 s + y)%Z -> (0 <= Uout p + y - Kturn p)%Z -> (Kd p <= y - Kturn p)%Z ->
   cfgR (ls 0inf (K1 ++ KA)) n (enc (phiO (S p) s)) (tc t1 *> [S0]^^G *> R) -[tm]->+
-  Barr0 (retS K1 ([S0]^^(S (mS s n)) *> trainR (lin3d32_climb.hc p) (Dd *> [S0]^^(Z.to_nat (y - Kturn p - Kd p)) *> R))).
+  Barr0 (retS K1 ([S0]^^(S (mS s n)) *> train Long (S p) (Z.to_nat (y - Kturn p - Kd p)) R)).
 Proof.
   intros Hp Hs HK HG Hh HKd.
-  set (h := Z.to_nat (Uout p + y - Kturn p)).
-  pose proof (shed_x p s y G h (ls 0inf (K1 ++ KA)) n R Hp Hs HG ltac:(unfold h; lia)) as W1.
-  pose proof (death_walk p 0inf [] (K1 ++ KA) [mS s n] 2 h R Hp (Forall_nil _) ltac:(unfold h; lia)) as W2.
-  cbn [app] in W2.
-  assert (EW : wlist [mS s n] p 2 = mS s n :: Mdeath p 2) by reflexivity.
-  rewrite EW in W2. cbn [hd tl lin3w_episodes.fw] in W2.
-  rewrite (rs_tl0_rep 6) in W2. change lin3d27_death.Ddeath with Dd in W2. rewrite death_tail in W2.
-  replace (Z.to_nat (Z.of_nat h - Uout p - Kd p)) with (Z.to_nat (y - Kturn p - Kd p)) in W2 by (unfold h; lia).
-  set (Y := trainR (lin3d32_climb.hc p) (Dd *> [S0]^^(Z.to_nat (y - Kturn p - Kd p)) *> R)) in *.
-  pose proof (ret_run K1 (repeat Tp (S (mS s n))) ([S0] *> Y) HK eq_refl) as W3. rewrite rs_tl0_rep in W3.
-  assert (E0 : [S0]^^(mS s n) *> [S0] *> Y = [S0]^^(S (mS s n)) *> Y).
-  { change ([S0] *> Y) with (S0 >> Y). rewrite lin3w_episodes.zeros_snoc'. reflexivity. }
-  rewrite E0 in W3.
-  eapply progress_trans; [exact W1|].
-  eapply progress_trans; [exact W2|].
-  exact W3.
-Qed.
-Theorem child_comp1 m s0 n G H h l0 r :
-  let P := pk (S m) in let e := eAk (S m) in s0 <= 2 * Lp P ->
-  Z.of_nat G = (UO P t1 s0 + e)%Z -> Z.of_nat H = Hblank P e 1 h ->
-  exists k, (Z.of_nat (k + 4) = Vreg P n s0 - 3 * e + Fc P + 24)%Z /\
-    cfgR l0 n (enc (phiO P s0)) (tc t1 *> [S0]^^G *> mk6 *> [S0]^^H *> r) -[tm]->+
-    cfgR (ls l0 [2; 3 + k]) 2 (enc (phiO P (fresh P))) (tc t1 *> [S0]^^h *> r).
-Proof.
-  intros P e Hs0 HG HH.
-  destruct (A_landing m) as (s & Y & s2 & u & Hs & HU1 & HR & HM & HI & Hs2). fold P e in Hs, HU1, HR, HM, HI, Hs2.
-  pose proof (pk_ge (S m)) as HP. fold P in HP.
-  assert (Hg : s <= s0).
-  { destruct (le_dec s s0); [assumption|].
-    pose proof (UO_mono P s0 (s - 1) ltac:(lia) ltac:(lia)).
-    assert (U : UO P t1 (s - 1) = (UO P t1 s - 4)%Z)
-      by (unfold UO; rewrite (Ul_round _ _ _ _ _ _ HR); reflexivity).
-    lia. }
-  assert (Hused : Z.of_nat (usedF (FO P t1) s0 (s0 - s)) = (UO P t1 s0 - UO P t1 s)%Z)
-    by (rewrite usedF_UO by lia; replace (s0 - (s0 - s)) with s by lia; reflexivity).
-  set (N := S (S P)) in *.
-  destruct (comp_law_exact P s 1 l0 (3 * (s0 - s) + n) Y N s2 u h r ltac:(lia) Hs ltac:(lia) HR HM HI Hs2)
-    as (H' & HH' & Hrun & Hlaw).
-  assert (HV := Vreg_jump P n s0 s ltac:(lia) Hs0).
-  exists (3 + (3 * s2 + (3 * N + (3 + (3 * (s0 - s) + n))))).
-  split.
-  { assert (Hd : (M1pos P (3 * (s0 - s) + n) s 1 - Vreg P (3 * (s0 - s) + n) s = 1 - UO P t1 s)%Z)
-      by (unfold M1pos, Vreg; lia).
-    rewrite Hd, HV in Hlaw. change (gterm 1) with 24%Z in Hlaw.
-    revert Hlaw HU1. generalize (Vreg P n s0) (Fc P) (UO P t1 s). intros V F U Hlaw HU. lia. }
-  assert (EG : G = usedF (FO P t1) s0 (s0 - s) + 1) by lia. subst G.
-  assert (EH : H' = H) by (rewrite HU1 in HH'; replace (Z.of_nat 1 - (1 - e))%Z with e in HH' by (clear - Hg;lia); (clear - HH HH' Hg;lia)).
-  subst H'.
-  rewrite <- shed_base_ls. apply jump_then; [lia | lia | exact Hrun].
+  assert (Hn : (N.of_nat s <= 2 * LpN (S p))%N) by (rewrite LpN_eq; lia).
+  pose proof (bOf_UO p (N.of_nat s) Hp Hn) as E. rewrite Nat2N.id in E.
+  pose proof (level_run p t1 (N.of_nat s) (N.of_nat G) (ls 0inf (K1 ++ KA)) n R Hp (or_intror eq_refl) Hn ltac:(lia)) as W. rewrite !Nat2N.id in W.
+  eapply evstep_progress_trans; [exact W|].
+  apply (fall p ([2; 3 + mS s n] ++ K1) _ (y - Kturn p)%Z R); [|lia|exact HKd].
+  repeat apply Forall_cons; [lia|lia|exact HK].
 Qed.
 End lin3e57_ev.

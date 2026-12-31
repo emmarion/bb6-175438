@@ -1,16 +1,15 @@
 From BusyCoq Require Import Individual62.
 From L3 Require Import lin3k_phi lin3b1_jump lin3s7_blk lin3e9_inv lin3e9_inst.
 From Coq Require Import List Arith Lia NArith ZArith Bool.
-Import ListNotations.
 Local Open Scope N_scope.
 Unset Lia Cache.
 Unset Nia Cache.
 Definition kapG (c : N) (n : nat) : N := cellsW (blkN n (LpN n - c)).
 Lemma kap_kapG P : kap P = kapG 3 P.
 Proof. reflexivity. Qed.
-Lemma kapG_split t m c : 1 <= c -> c + N.of_nat m <= LpN t ->
+Lemma kapG_split t m c : c + N.of_nat m <= LpN t ->
   kapG c (m + t) = N.of_nat m + cellsW (blkN t (LpN t - (c + N.of_nat m))).
-Proof. intros H1 H2. unfold kapG. rewrite (blk_tops t m c H1 H2). apply cellsW_repA. Qed.
+Proof. intros H2. unfold kapG. rewrite (blk_top m t c H2). apply cellsW_repA. Qed.
 Lemma blkN_D p rho : 1 <= rho -> rho <= LpN p -> blkN (S p) rho = pD :: blkN p (rho - 1).
 Proof.
   intros H1 H2. cbn [blkN]. cbv zeta. destruct (N.eqb_spec rho 0); [lia|].
@@ -72,7 +71,7 @@ Lemma top_CDB k c n r : 1 <= c <= 3 -> r < LpN k ->
 Proof.
   intros C R E. set (a := (n - (k+3))%nat).
   replace n with (a + S (S (S k)))%nat by (unfold a; lia).
-  rewrite blk_tops by (try rewrite !LpN_S; lia). f_equal.
+  rewrite blk_top by (try rewrite !LpN_S; lia). f_equal.
   rewrite (blkN_C (S (S k))) by (rewrite !LpN_S; lia).
   rewrite (blkN_D (S k)) by (rewrite !LpN_S; lia).
   rewrite (blkN_B k) by (rewrite !LpN_S; lia).
@@ -84,7 +83,7 @@ Lemma top_BBC k c n r : 1 <= c <= 3 -> r < LpN k ->
 Proof.
   intros C R E. set (a := (n - (k+3))%nat).
   replace n with (a + S (S (S k)))%nat by (unfold a; lia).
-  rewrite blk_tops by (try rewrite !LpN_S; lia). f_equal.
+  rewrite blk_top by (try rewrite !LpN_S; lia). f_equal.
   rewrite (blkN_B (S (S k))) by (rewrite !LpN_S; lia).
   rewrite (blkN_B (S k)) by (rewrite !LpN_S; lia).
   rewrite (blkN_C k) by (rewrite !LpN_S; lia).
@@ -176,6 +175,8 @@ Qed.
 Definition lK (ka : nat) : N := LpN (ka - 1).
 Definition P0K (ka : nat) : nat := N.to_nat (23 * lK ka + 4).
 Definition PbK (ka : nat) : nat := S (P0K ka).
+(* The last gap of the list: the last one that fits in front of the register. *)
+Definition listEnd (ka : nat) : nat := (P0K ka - 2*ka - 7)/4.
 Definition PK (ka : nat) : nat := (2 * P0K ka + 2)%nat.
 Lemma lK_4 ka : (1 <= ka)%nat -> 3 * lK ka + 1 = 4 ^ N.of_nat ka.
 Proof. intro H. unfold lK. replace ka with (S (ka-1)) at 2 by lia. apply e0_to_e0_fastphi.lin3e0_fastphi.LpN_q. Qed.
@@ -195,13 +196,6 @@ Theorem kap1_K : kapG 1 P = N.of_nat P.
 Proof. pose proof sized. rewrite (regular_width k 0 P 1 2) by (unfold k in *; lia). lia. Qed.
 Theorem kap1_qK : kapG 1 (S P) = N.of_nat P + 2.
 Proof. pose proof sized. rewrite (regular_width k 0 (S P) 1 1) by (unfold k in *; lia). lia. Qed.
-Theorem kap1_P0K : kapG 1 P0 = N.of_nat P0 + 3.
-Proof.
-  destruct (regular_tail k 0 0 ltac:(unfold k; lia) ltac:(lia)) as [R A].
-  change (LpN 0) with 1 in R,A. unfold kapG.
-  rewrite (top_BBC k 1 P0 _ ltac:(lia) R) by (unfold P0, P0K, lK, k; lia).
-  rewrite cellsW_repA. cbn [cellsW ccl]. unfold P0, P0K, lK, k in *. lia.
-Qed.
 Theorem kap3_P0K : kapG 3 P0 = N.of_nat P0 + 1.
 Proof.
   rewrite (proj1 (near_B k 3 P0 1 ltac:(unfold k;lia) ltac:(lia) ltac:(lia)

@@ -1,10 +1,9 @@
 (* 3 former files, each a module of its old name. *)
 From Coq Require Import Bool Arith List NArith ZArith Lia.
-From Coq Require Znumtheory.
-From L3 Require lin3xx0_root lin3e9_inv lin3b1_jump lin3e35_kap lin3e93_sweep.
-From L3 Require Import e15_to_e17_bval e221_to_e308_gate e225_to_e226_exit e318_to_i23_rows
- e35_to_e702_origin e37_to_e127_toti e38_to_e239_charge e39_to_w48_pow e445_to_i49_final e478_to_e478_gen e556_to_i44_tape e702_to_xd9_head
- e772_bounds_to_bounds e774_to_e775_base e774_to_xu9_res exi_to_xx3_fit f57_to_xw7_clock f80_to_xv9_deep.
+From L3 Require e111_conv_to_int lin3e9_inv lin3b1_jump lin3e35_kap lin3e93_sweep.
+From L3 Require Import e15_to_e17_bval e225_to_e226_exit e318_to_i23_rows e35_to_e702_origin e37_to_e127_toti e38_to_e239_charge e39_to_w48_pow
+ e445_to_i49_final e478_to_e478_gen e702_to_xd9_head e772_bounds_to_bounds e774_to_e775_base e774_to_xu9_res exi_to_xx3_fit e556_to_i44_tape
+ e573_to_e601_four f57_to_xw7_clock f80_to_xv9_deep w58_to_xw2_room.
 Unset Lia Cache. Unset Nia Cache.
 Local Open Scope Z_scope.
 
@@ -12,9 +11,8 @@ Local Open Scope Z_scope.
 Module lin3xz3_num.
 (* The band AP .. 9 X has no thin set at either the root or an upper row.  Integers only.
    adicAt P f y : the price y of a row of size P is -w modulo 2^V, 3 | 3 w, 19 P <= 3 w <= P^2, and 2^V is large against the floor 4^f (lin3xx3_fit.floorOK), 4^f against P^2.
-   sliver_empty : no price between AP and 8 X + 11 P + 95;   below_empty : none with 512 X - 40 4^f < 15 A <= 512 X;
+   below_empty : none with 512 X - 40 4^f < 15 A <= 512 X;
    above_empty  : the amount left for a whole train cannot be smaller than the floor. *)
-Import Znumtheory.
 Local Open Scope Z_scope.
 Local Notation scale := lin3e774_residue.scale.
 Local Notation chargeAt := lin3e772_index.chargeAt.
@@ -38,7 +36,7 @@ Lemma power_hit V n R a :
 Proof.
  intros H A Dr Nz B.
  assert (Sp:(2^V | 4*(a*scale n)) \/ 4*(a*scale n)<=3*2^V).
- { unfold lin3e774_residue.scale. rewrite lin3xx0_root.pow4_two by lia.
+ { unfold lin3e774_residue.scale. rewrite lin3e134_tok.pow4_2 by lia.
    destruct A as [-> | ->].
    - destruct (power_split V (2*Z.of_nat n+2) H ltac:(lia)) as [D|D];
        rewrite Z.pow_add_r in D by lia;change (2^2) with 4 in D.
@@ -55,7 +53,7 @@ Proof.
  - exfalso. apply Nz. apply (small_zero _ _ Dr). destruct A;pose proof (lin3e774_residue.scale_pos n);nia.
 Qed.
 Lemma pow_div V n : 0<=V<=2*Z.of_nat n -> (2^V | 4^Z.of_nat n).
-Proof. intro H. rewrite lin3xx0_root.pow4_two by lia. apply lin3ex5_tie.pow2_div. lia. Qed.
+Proof. intro H. rewrite lin3e134_tok.pow4_2 by lia. apply lin3ex5_tie.pow2_div. lia. Qed.
 (* Express the window in units of 4^t. If the subtraction P−2t
    truncates, the center is 8 and positivity gives the lower bound. *)
 Lemma window_split P f t R : 0<R ->
@@ -75,24 +73,20 @@ Qed.
 Section Num.
 Variables (P f:nat) (y:Z).
 Hypothesis Ad : adicAt P f y.
-(* A gap smaller than eight LpN would force 3*y+3*w to equal 32*X.
+(* The price keeps a distance of eight LpN from the toll, on either side.
+   A smaller one would force 3*y+3*w to equal 32*X.
    Both are multiples of the same power of two, and the difference would
    be smaller than that power. Equality is impossible modulo three. *)
 Local Notation X := (4^Z.of_nat P).
-Theorem toll_gap t : 3*t=32*X-9*Z.of_nat P-20 -> y<t -> y+8*Z.of_N (lin3b1_jump.LpN f)<=t.
+Theorem toll_gap t : 3*t=32*X-9*Z.of_nat P-20 -> y+8*Z.of_N (lin3b1_jump.LpN f)<=t \/ t+8*Z.of_N (lin3b1_jump.LpN f)<=y.
 Proof.
- destruct Ad as ((F1 & _) & V & w & Vb & Dv & (W1 & W2) & Sm & Sq). intros T L.
+ destruct Ad as ((F1 & _) & V & w & Vb & Dv & (W1 & W2) & Sm & Sq). intros T.
  pose proof (lin3e17_law.LpN_Z f) as H. rewrite Nat2Z.inj_succ,Z.pow_succ_r in H by lia.
  unfold lin3e774_residue.scale in Sm,Sq.
  assert (D:(2^V | 3*y+3*w-32*X)) by (apply Z.divide_sub_r;[exact Dv|apply Z.divide_mul_r,pow_div;exact Vb]).
- destruct (Z_le_gt_dec (y+8*Z.of_N (lin3b1_jump.LpN f)) t);[assumption|].
+ destruct (Z_le_gt_dec (y+8*Z.of_N (lin3b1_jump.LpN f)) t);[left;assumption|].
+ destruct (Z_le_gt_dec (t+8*Z.of_N (lin3b1_jump.LpN f)) y);[right;assumption|exfalso].
  pose proof (small_zero _ _ D ltac:(lia)). lia.
-Qed.
-Theorem sliver_empty : ~(8*X-3*Z.of_nat P-12<y<8*X+11*Z.of_nat P+95).
-Proof.
- destruct Ad as ((F1 & _) & V & w & Vb & Dv & (W1 & W2) & Sm & Sq). intro B.
- assert (D2:(2^V | 3*y+3*w-24*X)) by (apply Z.divide_sub_r;[exact Dv|apply Z.divide_mul_r,pow_div;exact Vb]).
- pose proof (small_zero _ _ D2 ltac:(lia)). lia.
 Qed.
 Local Notation E := (15*chargeAt P y-512*X).
 Local Notation D0 w := (60*w-180*Z.of_nat P-240).
@@ -124,34 +118,31 @@ End Num.
 End lin3xz3_num.
 
 Module lin3xz3_adic.
-(* A common floor for a marker at the root or in any row above it.
-   i is the index in lamT and kapT, with i = 0 at the root.
-   The floor 8(k+j)+80 serves every i <= S j. The applications take
-   i = S j for an upper row and i = j = 0 at the root. *)
-Import Znumtheory lin3e41_tow.
+(* A floor for the marker of any entry i of the table. The root is the
+   entry 0. *)
+Import lin3e41_tow.
 Local Open Scope Z_scope.
 Local Notation scale := lin3e774_residue.scale.
-Definition floorR (k j:nat) : nat := (8*(k+j)+80)%nat.
+Definition floorR (k i:nat) : nat := (8*(k+i)+72)%nat.
 Section Row.
-Variables (k j i:nat).
-Hypothesis I : (i<=S j)%nat.
-Hypothesis K : (6<=k)%nat.
-Hypothesis J : (j+4<=k)%nat.
+Variables (k i:nat).
+Hypothesis I : (i+4<=k)%nat.
 Local Notation P := (lin3e38_lvl.PL k (S i)).
-Local Notation s := (Z.of_nat k+Z.of_nat j).
+Local Notation s := (Z.of_nat k+Z.of_nat i).
 Lemma size_low : 1000*Z.of_nat k<=Z.of_nat P.
 Proof.
- clear - K. pose proof (lin3i43_lean.size_at k (S i) ltac:(lia)) as E. pose proof (lin3f62_scale.line_pow k ltac:(lia)) as G.
+ pose proof (lin3i43_lean.size_at k (S i) ltac:(lia)) as E. pose proof (lin3f62_scale.line_pow k ltac:(lia)) as G.
  assert (B:4<=4^Z.of_nat (S i)) by (change 4 with (4^1) at 1;apply Z.pow_le_mono_r;lia).
  pose proof (Z.mul_le_mono_nonneg_r _ _ (46*4^Z.of_nat k-8) ltac:(lia) B). lia.
 Qed.
-Lemma pow_floor : 1000*scale (floorR k j)<=2^(16*(s+11)).
+Lemma pow_floor : 1000*scale (floorR k i)<=2^(16*(s+10)).
 Proof.
- clear. unfold lin3e774_residue.scale,floorR. rewrite lin3xx0_root.pow4_two by lia.
- replace (16*(s+11)) with (16+2*Z.of_nat (8*(k+j)+80)) by lia.
+ clear. unfold lin3e774_residue.scale,floorR. rewrite lin3e134_tok.pow4_2 by lia.
+ replace (16*(s+10)) with (16+2*Z.of_nat (8*(k+i)+72)) by lia.
  rewrite Z.pow_add_r by lia. apply Z.mul_le_mono_nonneg_r;[apply Z.pow_nonneg;lia|lia].
 Qed.
-Lemma floors : lin3xx3_fit.floorOK P (floorR k j) /\ Z.of_nat P*Z.of_nat P<=scale (floorR k j).
+Lemma floors : lin3xx3_fit.floorOK P (floorR k i) /\ Z.of_nat P*Z.of_nat P<=scale (floorR k i) /\
+ 64*lin3xw8b_num.thinF P<=scale (floorR k i).
 Proof.
  pose proof size_low as Lo. pose proof (lin3i43_lean.size_top k (S i) ltac:(lia)) as T.
  set (e:=2*(Z.of_nat k+Z.of_nat (S i))+4) in T.
@@ -159,59 +150,76 @@ Proof.
  { assert (E:0<=e) by (unfold e;lia). clearbody e.
    replace (e*2+6) with (6+(e+e)) by ring. rewrite !Z.pow_add_r by lia. change (2^6) with 64.
    unfold lin3e714_train.limit. rewrite Nat.pow_2_r,Nat2Z.inj_mul. nia. }
- assert (F:lin3xw8b_num.thinF P<=scale (floorR k j)).
- { unfold lin3xw8b_num.thinF. apply Z.le_trans with (2^11*(2^(e*2+6))^4).
-   - apply Z.mul_le_mono_nonneg_l;[lia|apply Z.pow_le_mono_l;lia].
-   - rewrite <- Z.pow_mul_r,<- Z.pow_add_r by (unfold e;lia).
-     unfold lin3e774_residue.scale,floorR. rewrite lin3xx0_root.pow4_two by lia.
+ assert (F:64*lin3xw8b_num.thinF P<=scale (floorR k i)).
+ { apply Z.le_trans with (2^14*2^(e*2+6)).
+   - unfold lin3xw8b_num.thinF,e111_conv_to_int.lin3e111_marg.BQ,lin3e93_sweep.passesZ. lia.
+   - rewrite <- Z.pow_add_r by (unfold e;lia).
+     unfold lin3e774_residue.scale,floorR. rewrite lin3e134_tok.pow4_2 by lia.
      apply Z.pow_le_mono_r;unfold e;lia. }
- split.
+ pose proof (lin3xw8b_num.low_F P P ltac:(lia)) as L. split;[|split;[|exact F]].
  - unfold lin3xx3_fit.floorOK. rewrite lin3e93_sweep.p4_eq. unfold floorR in *.
-   split;[lia|]. split;[lia|]. split;[apply Nat.div_le_lower_bound;lia|exact F].
- - pose proof (lin3xw8b_num.low_F P P ltac:(lia)) as L. unfold lin3xw8b_num.lowW in L. lia.
+   split;[lia|]. split;[lia|]. split;[apply Nat.div_le_lower_bound;lia|refine (Z.le_trans _ _ _ _ F);lia].
+ - unfold lin3xw8b_num.lowW in L. lia.
 Qed.
 (* The same exponent works for the price at the last marker and for
    both earlier prices that determine the fee. *)
-Lemma age_room : (2*(8*(k+j+11))<=lin3e35_kap.PbK k)%nat.
+Lemma age_room : (2*(8*(k+i+10))<=lin3e35_kap.PbK k)%nat.
 Proof.
-  clear - K J. pose proof (lin3f62_scale.line_pow k ltac:(lia)).
+  pose proof (lin3f62_scale.line_pow k ltac:(lia)).
   pose proof (lin3e35_hcr.lK_Z k ltac:(lia)).
   unfold lin3e35_kap.PbK, lin3e35_kap.P0K. lia.
 Qed.
-Variables (d:ldat) (r:Z) (u h:nat).
+Variables (r:Z) (u h:nat).
+Local Notation d := (mkLd k i).
 Hypothesis Ld : LvD d.
-Hypothesis El : dlam d=lin3e39_inst.lamT i.
-Hypothesis Ek : dkap d=lin3e39_inst.kapT k i.
-Hypothesis Ep : dP d=P.
-Lemma marked : (h<=u)%nat -> Z.of_nat (k+j+11)<=2^Z.of_nat i*Z.of_nat (u-h) ->
- (2^(16*(s+11)) | lin3e573_order.valueAt d r u h-lin3e39_inst.cT k i).
+Lemma marked : (h<=u)%nat -> Z.of_nat (k+i+10)<=2^Z.of_nat i*Z.of_nat (u-h) ->
+ (2^(16*(s+10)) | lin3e573_order.valueAt d r u h-lin3e39_inst.cT k i).
 Proof.
-  clear I Ep. intros Hu Far. set (a := (8*(k+j+11))%nat).
+  intros Hu Far. set (a := (8*(k+i+10))%nat).
   assert (G : (a<=8*2^i*(u-h))%nat).
   { unfold a. apply Nat2Z.inj_le. rewrite !Nat2Z.inj_mul, Nat2Z.inj_pow.
     change (Z.of_nat 2) with 2. change (Z.of_nat 8) with 8. lia. }
-  replace (2^(16*(s+11))) with (4^Z.of_nat a)
-    by (rewrite lin3xx0_root.pow4_two by lia; f_equal; unfold a; lia).
-  apply (lin3xw7_clock.price_digits d r k i u h a ltac:(lia) Ld El Ek Hu age_room G).
+  replace (2^(16*(s+10))) with (4^Z.of_nat a)
+    by (rewrite lin3e134_tok.pow4_2 by lia; f_equal; unfold a; lia).
+  apply (lin3xw7_clock.price_digits d r k i u h a ltac:(lia) Ld eq_refl eq_refl Hu age_room G).
 Qed.
-Theorem value_adicAt : (h<=u)%nat -> Z.of_nat (k+j+11)<=2^Z.of_nat i*Z.of_nat (u-h) ->
- lin3xz3_num.adicAt (dP d) (floorR k j) (lin3e573_order.valueAt d r u h).
+Theorem value_adicAt : (h<=u)%nat -> Z.of_nat (k+i+10)<=2^Z.of_nat i*Z.of_nat (u-h) ->
+ lin3xz3_num.adicAt (dP d) (floorR k i) (lin3e573_order.valueAt d r u h).
 Proof.
-  intros Hu Far. destruct floors as (Fo & Sq). rewrite Ep. split; [exact Fo|].
+  intros Hu Far. destruct floors as (Fo & Sq & _). change (dP d) with P. split; [exact Fo|].
   pose proof (lin3i43_lean.price_cone k i ltac:(lia)) as [(L & U) _]. pose proof size_low.
-  exists (16*(s+11)), (-(lin3e39_inst.cT k i)). split; [lia|]. split.
+  exists (16*(s+10)), (-(lin3e39_inst.cT k i)). split; [lia|]. split.
   - replace (3*lin3e573_order.valueAt d r u h + 3*(-lin3e39_inst.cT k i))
       with (3*(lin3e573_order.valueAt d r u h - lin3e39_inst.cT k i)) by ring.
     apply Z.divide_mul_r. exact (marked Hu Far).
   - split; [lia|]. split; [exact pow_floor|exact Sq].
 Qed.
 End Row.
+(* From the date of a row on, its last marker keeps a distance from the
+   toll that no register can bridge: at least half of the turns came after
+   the marker, so its price has enough settled digits. *)
+Theorem clear_after k i r u v : let d:=mkLd k i in
+ (i+4<=k)%nat -> lin3e725_tag.plainRow d r -> lin3xw7_clock.dateOK k i u -> (u<=v)%nat -> lin3f56_lean.clearOK d r v.
+Proof.
+ intros d I A D V w y p x U Y. pose proof (proj1 A) as Vi.
+ pose proof (proj1 (lin3e664_prefix.usable d r w Vi)) as B.
+ pose proof (Nat.div_mod_eq w 2). pose proof (Nat.mod_upper_bound w 2 ltac:(lia)).
+ pose proof (lin3xw7_clock.elapsed k i u (w/2) I D ltac:(lia)) as G.
+ pose proof (Nat.mul_le_mono_l (w/2) (w-lin3e659_bound.wideMarker d r w) (2^i) ltac:(lia)) as Far.
+ assert (Ad:lin3xz3_num.adicAt p (floorR k i) x).
+ { apply (value_adicAt k i I r w _ (proj1 Vi));[lia|].
+   pose proof (Nat.le_trans _ _ _ G Far) as Age. apply Nat2Z.inj_le in Age. rewrite Nat2Z.inj_mul,Nat2Z.inj_pow in Age. change (Z.of_nat 2) with 2 in Age. lia. }
+ pose proof (lin3xw8b_num.cost_F p y Y) as Cost. pose proof (proj2 (proj2 (floors k i I))) as Fl. change (lin3e38_lvl.PL k (S i)) with p in Fl.
+ pose proof (lin3xz3_num.toll_gap p _ x Ad _ (lin3h78_wide.toll_form p (lin3e38_lvl.regPL k (S i) ltac:(lia)))) as Gap.
+ pose proof (lin3e17_law.LpN_Z (floorR k i)) as H1. rewrite Nat2Z.inj_succ,Z.pow_succ_r in H1 by lia.
+ unfold lin3e774_residue.scale in Fl. lia.
+Qed.
 End lin3xz3_adic.
 
 Module lin3xy4_rest.
 (* The thin set misses the rest of the fee at any row, by its 2-adic residue (thinL_none), and the rest in closed form (restForm, rest_form).
    Pure integers, no machine. *)
-Import Znumtheory lin3e35_kap lin3b1_jump lin3xz3_num.
+Import lin3b1_jump lin3xz3_num.
 Local Open Scope Z_scope.
 Section Thin.
 Variables (P n:nat) (Kc h g1 B0:Z).
@@ -221,7 +229,6 @@ Hypotheses (Hq:(n<=2*P+2)%nat) (Kc0:0<Kc) (Hu:exists m,13<=m /\ Nc=3*m+1) (H0:0<
  (Hn:B0=8*Z.of_N (LpN n)-6*Z.of_nat P-4)
  (Hs:12*lin3xw8b_num.thinF P+4*Kc+5000<2^(2*h)).
 Local Notation D := (2^(2*h)).
-Local Notation F := (lin3xw8b_num.thinF P).
 Local Notation R := (3*g1+Kc).
 Local Notation Q := (4^Z.of_nat (S n)).
 (* Set r to three times the deficit, shifted to a multiple
@@ -229,13 +236,11 @@ Local Notation Q := (4^Z.of_nat (S n)).
    8·4^(w+1) and 5·4^(w+1), respectively. *)
 Theorem thinL_none : ~lin3xw8b_num.thinL P n B0 (Z.to_N g1).
 Proof.
- pose proof (proj1 (lin3xw8b_num.low_F P 0 ltac:(lia))) as F0.
  destruct Hu as (m & M & Em). pose proof (lin3e35_hcr.pow4_L n) as Lp.
  set (r:=8*Q-R).
  assert (Dr:(D | r)).
  { apply Z.divide_sub_r;[apply Z.divide_mul_r,pow_div;lia|exact Hd]. }
  assert (Nr:r<>0) by (unfold r;lia).
- assert (Er:r=3*(B0-g1)-Nc) by (unfold r;lia).
  unfold lin3xw8b_num.thinL. rewrite Z2N.id by lia. intros [A|[B|(w & _ & W & _ & Ws)]].
  - pose proof (small_zero D R Hd ltac:(lia)). lia.
  - apply Nr. exact (small_zero D r Dr ltac:(lia)).
@@ -251,6 +256,15 @@ Proof.
    pose proof (power_hit (2*h) (S w) r a ltac:(lia) A Dr Nr ltac:(lia)). lia.
 Qed.
 End Thin.
+Import lin3xw2_room.
+(* The shorter top rung and its smaller cost cancel in this formula. *)
+Lemma need_at P side : lin3e42_fast.RegA P ->
+ Z.of_N (needB side (2*P+2))=(8*Z.of_N (lin3b1_jump.LpN (topB side (2*P+2)))-6*Z.of_nat P-4)%Z.
+Proof.
+ intros (Rg & Ch & _).
+ pose proof (lin3xd0_room.bnE_form P Ch ltac:(pose proof (proj1 Rg);lia)).
+ pose proof (need_shift (2*P+2) ltac:(lia)). unfold needB,topB. destruct side;lia.
+Qed.
 Local Notation scale := lin3e774_residue.scale.
 Section Rest.
 Variables (P:nat) (x b c:Z).
@@ -270,10 +284,9 @@ Proof.
  pose proof (lin3e38_sz.KR_R P Rg) as KE. pose proof (lin3e38_sz.UK_R P Rg) as UE.
  pose proof (lin3e38_sz.L_A P Rg) as LA. pose proof (lin3e38_sz.A_big P Rg) as Big.
  pose proof (lin3e38_lvk.OG_exact P Rg) as OG. cbv zeta in OG.
- pose proof (proj1 (lin3e722_place.gain_band P b RA B0)) as G.
  rewrite (lin3v08_short.short_cost_form P P P _ (proj1 (proj2 RA)) ltac:(lia)).
  pose proof (lin3xh4_merge.even_form P (lin3e775_seed.lowStart P x)) as Cs.
- unfold lin3e271_full.train_cost,lin3e9_inv.gz,lin3e227_upper.tollL,restForm. cbv zeta.
+ unfold lin3e271_full.train_cost,lin3e271_full.middleFee,lin3e9_inv.gz,restForm. cbv zeta.
  unfold lin3e775_seed.lowStart,lin3e772_index.chargeAt,scale in Cs|-*.
  set (a:=X) in *.
  split.

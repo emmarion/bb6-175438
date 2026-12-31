@@ -1,22 +1,20 @@
-From L3 Require Import b2_to_s3_walk d0_to_e18_cycle e235_to_x75_room e270_to_e615_leaf e318_to_i23_rows e39_to_w48_pow e415_to_e415_join e556_to_i44_tape
+From L3 Require Import b2_to_s3_walk d0_to_e18_cycle e235_to_x75_room e270_to_e615_leaf e318_to_i23_rows e39_to_w48_pow e556_to_i44_tape
  e724_to_xv5_poly.
-(* Once the first turn has placed the slot, a line row acts on the free suffix. *)
+(* The turn of a row at its date, the arrival at that date, and the walk of
+   a whole stack of rows. *)
 From Coq Require Import List Arith ZArith NArith Lia.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3r_rules.
-Import lin3r_rules lin3e20_zone lin3b2_rle lin3e41_tow lin3e565_seed lin3e570_row lin3e594_prefix lin3e716_rear lin3i36_visit lin3e636_base lin3e636_ports.
+Import lin3r_rules lin3e20_zone lin3b2_rle lin3e41_tow lin3e565_seed lin3e570_row lin3i36_visit lin3e636_base lin3e636_ports.
 Import ListNotations.
 Local Open Scope nat_scope.
 Unset Lia Cache.
 Unset Nia Cache.
 Local Notation tapeMap := (list run -> list run).
-(* The turn consumes the suffix T and leaves a kept rear with slot B.
-   Without a carry the slot is built on T itself. *)
-Definition turnsOn (d:ldat) (r:Z) (u:nat) T B : Prop := forall z j G a b,
- lin3e729_caller.returnedRow d r u z [] -> lin3e729_caller.returnFields d r u=(j,G,a,b) ->
- lin3e716_turn.slotWalk d r u (u/2) G a b T B.
-Definition turnsTo d r u (Z0:tapeMap) := forall T,turnsOn d r u T (Z0 T).
-(* Arrival is the same for all deadlines at or after the cut, whether the row pays or carries. *)
+(* The turn at the date u with the slot v, on the suffix T. *)
+Definition turnsOn (d:ldat) (r:Z) (u:nat) v T B : Prop :=
+ lin3e675_drop.rowTurn (dP d) (rowIn d r u) (lin3e594_prefix.saved d r u (u/2)) (lin3e729_slots.slotRuns (dP d) v T) B.
+(* Arrival is the same for all deadlines at or after the cut. *)
 Lemma arrive d r h u m A R t c : u<=thirdDate h+3 -> thirdDate h<=u<=m ->
  (forall x,thirdDate h<=x<u -> rowFund d r x) ->
  visitsV (dP d) (rowIn d r) m A -> overV A d r R h t c ->
@@ -33,12 +31,13 @@ Proof.
  split;[exact Pw|]. split;[unfold lin3e729_caller.returnFields;rewrite U;exact View|exact (eq_trans Tail T)].
 Qed.
 
-(* With no carry we can use the tape as it stands. A carry needs one
-   additional walk on that tape before the row below can use it. *)
-Definition advance (carry:bool) P x (R U:list run) :=
- if carry then lin3e672_lean.walks P x [] R [] U else U=R.
-(* At the tenth visit the returned tape is already determined.
-   A nonempty interval from the stop to the deadline makes progress. *)
+(* What a stack of rows does from the tenth visit of its top row on.
+   A stands for everything below the stack: A R j z c says that in the
+   machine c the row next to it has had j visits and holds z, with the tape R
+   behind. l puts the rows of the stack on top of A, each at the date of
+   a call (lin3h53_stack.layersAt). At the end the lowest row of the stack has
+   had its m visits, and the stack with the tape W of its top row is B.
+   A nonempty interval from its stop u to its deadline m makes progress. *)
 Definition rowsPassM P g (l:visitState->visitState) W u m (B:tapeMap) : Prop :=
  forall A R t c, visitsV P g m A -> l A R 10 t c ->
  exists dst,c -[tm]->* dst /\ A (B (runsZ W t R)) m [] dst /\ (u<m -> c -[tm]->+ dst).

@@ -1,8 +1,7 @@
 From L3 Require Import r_to_t_count.
-From BusyCoq Require Helper TM.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3r_rules lin3r_round.
-Import lin3r_rules lin3r_round lin3r_count lin3t_round lin3t_count.
+From L3 Require lin3r_round.
+Import lin3r_round lin3t_round.
 From Coq Require Import List Arith Lia ZArith Bool.
 Import ListNotations.
 Local Open Scope nat_scope.
@@ -20,8 +19,6 @@ Proof.
   intro HE. destruct E as [|e E] using rev_ind; [congruence|].
   rewrite app_assoc, !addLast_snoc, app_assoc. reflexivity.
 Qed.
-Lemma addLast_false D : addLast false D = D.
-Proof. reflexivity. Qed.
 Definition stk (D : list nat) : list nat := rev (map (fun x => x + 2) D).
 Lemma tl0_dt k X : tl0 (dt (S k) ++ X) = dt k ++ X.
 Proof. destruct k; reflexivity. Qed.
@@ -35,8 +32,7 @@ Proof.
   unfold wstep. replace (v + 2 - 2) with v by lia.
   destruct D as [|d D].
   - cbn. rewrite app_nil_r, <- app_assoc. reflexivity.
-  - fold (stk (d :: D)).
-    replace (repeat Tp v ++ T1 :: tl0 W) with (dt (S v) ++ tl0 W) by (cbn [dt]; rewrite <- app_assoc; reflexivity).
+  - replace (repeat Tp v ++ T1 :: tl0 W) with (dt (S v) ++ tl0 W) by (cbn [dt]; rewrite <- app_assoc; reflexivity).
     rewrite IH by (try discriminate; apply nz_dt). rewrite tl0_dt.
     replace (inc_head ((d :: D) ++ [v])) with (inc_head (d :: D) ++ [v]) by reflexivity.
     rewrite enc_app. cbn [enc]. rewrite app_nil_r, <- !app_assoc. reflexivity.
@@ -57,6 +53,8 @@ Proof. decide equality. Qed.
 Definition pdig (x : ps) : list nat :=
   match x with pA => [1;0] | pB => [1;1] | pBp => [1;2] | pC => [0;0] | pD => [0;1] | pDp => [0;2] end.
 Fixpoint dg (w : list ps) : list nat := match w with [] => [] | x :: w' => pdig x ++ dg w' end.
+(* The cells of a register on the tape: the head digits Hd and the word X. *)
+Definition regP (Hd : list nat) (X : list ps) : list rt := enc ((2 :: Hd) ++ dg X ++ [0]).
 Definition pinc (x : ps) : ps := match x with pA => pB | pB => pBp | pC => pD | pD => pDp | y => y end.
 Definition pre (x : ps) : ps := match x with pDp => pA | y => y end.
 Definition cy (x : ps) : bool := match x with pDp => true | _ => false end.
@@ -97,7 +95,6 @@ Lemma roundT_head H Y T : Forall (fun x => x <= 1) H ->
   roundT (enc (2 :: H ++ Y)) T = rest (stk (1 :: H)) (enc Y) T.
 Proof.
   intro HH. change (enc (2 :: H ++ Y)) with (Tp :: T1 :: enc (H ++ Y)).
-  change (roundT (Tp :: T1 :: enc (H ++ Y)) T) with (rest [3] (enc (H ++ Y)) T).
   apply rest_ext. rewrite enc_app. change [3] with (stk [1]). rewrite sw01 by exact HH. reflexivity.
 Qed.
 Lemma rndc_cons cin x w : x <> pBp ->
@@ -292,8 +289,7 @@ Proof.
       destruct (Nat.eqb_spec (l - 1) 0) as [Hz|Hz]; cbn [pinc].
       * rewrite (blkS_B p) by (unfold l in *; lia). fin.
       * rewrite (blkS_A p) by (unfold l in *; lia). fin.
-    + replace (rho =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
-      destruct (Nat.leb_spec rho l).
+    + destruct (Nat.leb_spec rho l).
       *
         rewrite (blkS_D p) by (unfold l in *; lia). rewrite rnd_cons by discriminate.
         destruct (IH' (rho - 1) ltac:(unfold l in *; lia)) as [E1 E2]. rewrite E1, E2. unfold predw.
@@ -368,128 +364,17 @@ Proof.
   - replace (sof P h r - 1) with (sof P h (r - 1)) by (unfold sof; destruct (h =? 0); lia).
     apply odd_codes; lia.
 Qed.
-Theorem conjE P rho T : T = tE \/ T = t1 -> 1 <= rho < Lp P ->
-  exists c, roundT (enc (phiE P rho)) T = Some (enc (phiE P (rho - 1)), T, c).
-Proof.
-  intros HT Hr. destruct (rnd_blk P rho ltac:(lia)) as [e He].
-  pose proof (bridge [] (blk P rho) T (Forall_nil _) HT) as HB. rewrite He in HB. cbn [app] in HB.
-  unfold predw in HB. replace (rho =? 0) with false in HB by (symmetry; apply Nat.eqb_neq; lia).
-  eexists. unfold phiE. exact HB.
-Qed.
-Theorem ovfE P T : T = tE \/ T = t1 ->
-  exists c, roundT (enc (phiE P 0)) T = Some (enc (3 :: dg (blk P (Lp P - 1)) ++ [0]), T, c).
-Proof.
-  intros HT. destruct (rnd_blk P 0 (Lp_pos P)) as [e He].
-  pose proof (bridge [] (blk P 0) T (Forall_nil _) HT) as HB. rewrite He in HB. cbn [app] in HB.
-  eexists. unfold phiE. exact HB.
-Qed.
-Theorem conjO P s T : T = tE \/ T = t1 -> 1 <= s <= 2 * Lp P ->
-  exists c, roundT (enc (phiO P s)) T = Some (enc (phiO P (s - 1)), T, c).
-Proof.
-  intros HT Hs. destruct (odd_step P s Hs) as (h & r & Hh & Hr & A & B).
-  rewrite !phiO_hw, A, B. cbn [fst snd]. rewrite bridge by (exact HT || (constructor; [lia|constructor])).
-  destruct (rnd_blk _ _ Hr) as [e E]. rewrite E. eexists. destruct (r =? 0); reflexivity.
-Qed.
 Theorem shedO P T : roundT (enc (phiO P 0)) T = Some (enc (1 :: 0 :: dg (blk P (Lp P - 1)) ++ [0]), T, 0).
 Proof. reflexivity. Qed.
-Fixpoint cz (p : nat) : nat := match p with O => 0 | S p' => cz p' + Lp p' + 1 end.
-Lemma blk_cz p : cz p < Lp p /\ blk p (cz p) = repeat pC p.
-Proof.
-  induction p as [|p [IH1 IH2]]; [split; [cbn; lia | reflexivity]|].
-  split; [cbn [cz Lp]; lia|].
-  cbn [cz]. rewrite (blkS_C p) by lia. replace (cz p + Lp p + 1 - Lp p - 1) with (cz p) by lia.
-  rewrite IH2. reflexivity.
-Qed.
-Lemma dg_repC p : dg (repeat pC p) = repeat 0 (2 * p).
-Proof.
-  induction p as [|p IH]; [reflexivity|]. cbn [repeat dg pdig]. rewrite IH.
-  replace (2 * S p) with (S (S (2 * p))) by lia. reflexivity.
-Qed.
-Lemma enc_rep0 k : enc (repeat 0 k) = repeat T0 k.
-Proof. induction k as [|k IH]; [reflexivity|]. cbn. rewrite IH. reflexivity. Qed.
-Lemma qf_rep0 k : qf (repeat T0 k) (0%Z, 1%Z) = (0%Z, ((-2) ^ Z.of_nat k)%Z).
-Proof.
-  induction k as [|k IH]; [reflexivity|].
-  change (qf (repeat T0 (S k)) (0%Z, 1%Z)) with (qstep T0 (qf (repeat T0 k) (0%Z, 1%Z))).
-  rewrite IH. cbn [qstep]. rewrite Nat2Z.inj_succ, Z.pow_succ_r by lia. f_equal; ring.
-Qed.
-Lemma pT_01 T : T = tE \/ T = t1 -> pT T = (0%Z, 1%Z).
-Proof. intros [-> | ->]; reflexivity. Qed.
-Lemma QT_2zeros k T : T = tE \/ T = t1 ->
-  fst (QT (enc (2 :: repeat 0 k)) T) = (2 + 4 * (-2) ^ Z.of_nat k)%Z.
-Proof.
-  intro HT. unfold QT. rewrite (pT_01 T HT).
-  change (enc (2 :: repeat 0 k)) with (Tp :: T1 :: enc (repeat 0 k)). rewrite enc_rep0.
-  change (qf (Tp :: T1 :: repeat T0 k) (0%Z, 1%Z)) with (qstep Tp (qstep T1 (qf (repeat T0 k) (0%Z, 1%Z)))).
-  rewrite qf_rep0. cbn [qstep fst]. ring.
-Qed.
 Lemma Lp_Z p : (3 * Z.of_nat (Lp p) = 4 ^ Z.of_nat (S p) - 1)%Z.
 Proof.
   induction p as [|p IH]; [reflexivity|].
   cbn [Lp]. rewrite Nat2Z.inj_add, Nat2Z.inj_mul. rewrite (Nat2Z.inj_succ (S p)), Z.pow_succ_r by lia. lia.
 Qed.
-Lemma cz_Z p : (9 * Z.of_nat (cz p) = 4 ^ Z.of_nat (S p) - 4 + 6 * Z.of_nat p)%Z.
-Proof.
-  induction p as [|p IH]; [reflexivity|].
-  cbn [cz]. rewrite !Nat2Z.inj_add. pose proof (Lp_Z p) as HL.
-  rewrite (Nat2Z.inj_succ (S p)), Z.pow_succ_r by lia. rewrite Nat2Z.inj_succ. lia.
-Qed.
-Lemma pow_m2_even k : ((-2) ^ Z.of_nat (2 * k) = 4 ^ Z.of_nat k)%Z.
-Proof. rewrite Nat2Z.inj_mul, Z.pow_mul_r by lia. reflexivity. Qed.
-Lemma QE_lin P T : T = tE \/ T = t1 -> forall rho, rho < Lp P ->
-  fst (QT (enc (phiE P rho)) T) = (fst (QT (enc (phiE P 0)) T) + 3 * Z.of_nat rho)%Z.
-Proof.
-  intros HT rho. induction rho as [|rho IH]; intro Hr; [cbn; ring|].
-  destruct (conjE P (S rho) T HT ltac:(lia)) as [c Hc]. apply roundT_q in Hc.
-  replace (S rho - 1) with rho in Hc by lia.
-  unfold shiftq in Hc. apply (f_equal fst) in Hc. cbn [fst] in Hc. rewrite IH in Hc by lia. lia.
-Qed.
-Lemma QO_lin P T : T = tE \/ T = t1 -> forall s, s <= 2 * Lp P ->
-  fst (QT (enc (phiO P s)) T) = (fst (QT (enc (phiO P 0)) T) + 3 * Z.of_nat s)%Z.
-Proof.
-  intros HT s. induction s as [|s IH]; intro Hr; [cbn; ring|].
-  destruct (conjO P (S s) T HT ltac:(lia)) as [c Hc]. apply roundT_q in Hc.
-  replace (S s - 1) with s in Hc by lia.
-  unfold shiftq in Hc. apply (f_equal fst) in Hc. cbn [fst] in Hc. rewrite IH in Hc by lia. lia.
-Qed.
-Theorem QE P rho T : T = tE \/ T = t1 -> rho < Lp P ->
-  (3 * fst (QT (enc (phiE P rho)) T) = -7 * 4 ^ Z.of_nat (S P) - 6 * Z.of_nat (S P) + 16 + 9 * Z.of_nat rho)%Z.
-Proof.
-  intros HT Hr. destruct (blk_cz P) as [Hc1 Hc2].
-  pose proof (QE_lin P T HT rho Hr) as H1. pose proof (QE_lin P T HT (cz P) Hc1) as H2.
-  unfold phiE in H2 at 1. rewrite Hc2, dg_repC in H2.
-  replace (2 :: repeat 0 (2 * P) ++ [0]) with (2 :: repeat 0 (S (2 * P))) in H2
-    by (rewrite <- repeat_cons; reflexivity).
-  rewrite QT_2zeros in H2 by exact HT.
-  rewrite Nat2Z.inj_succ, Z.pow_succ_r, pow_m2_even in H2 by lia.
-  pose proof (cz_Z P) as H3. rewrite (Nat2Z.inj_succ P), Z.pow_succ_r in * by lia. lia.
-Qed.
-Theorem QO P s T : T = tE \/ T = t1 -> s <= 2 * Lp P ->
-  (3 * fst (QT (enc (phiO P s)) T) = 8 * 4 ^ Z.of_nat (S P) - 6 * Z.of_nat (S P) + 10 + 9 * Z.of_nat s)%Z.
-Proof.
-  intros HT Hs. destruct (blk_cz P) as [Hc1 Hc2].
-  pose proof (QO_lin P T HT s Hs) as H1. pose proof (QO_lin P T HT (cz (S P)) ltac:(cbn [cz]; lia)) as H2.
-  unfold phiO in H2 at 1. cbn [cz] in H2.
-  replace (cz P + Lp P + 1 =? 0) with false in H2 by (symmetry; apply Nat.eqb_neq; lia).
-  replace (cz P + Lp P + 1 <=? Lp P) with false in H2 by (symmetry; apply Nat.leb_gt; lia).
-  replace (cz P + Lp P + 1 - Lp P - 1) with (cz P) in H2 by lia.
-  rewrite Hc2, dg_repC in H2.
-  replace (2 :: 0 :: repeat 0 (2 * P) ++ [0]) with (2 :: repeat 0 (2 * S P)) in H2
-    by (replace (2 * S P) with (S (S (2 * P))) by lia; cbn [repeat]; rewrite <- repeat_cons; reflexivity).
-  rewrite QT_2zeros, pow_m2_even in H2 by exact HT.
-  pose proof (cz_Z (S P)) as H3. cbn [cz] in H3. rewrite !Nat2Z.inj_add in H3.
-  rewrite (Nat2Z.inj_succ (S P)), Z.pow_succ_r in H3 by lia. lia.
-Qed.
-Theorem shedO_machine P T l0 n r :
-  cfgR l0 n (enc (phiO P 0)) (tc T *> r) -[tm]->+
-  cfgR l0 (3 + n) (enc (1 :: 0 :: dg (blk P (Lp P - 1)) ++ [0])) (tc T *> r).
-Proof. exact (roundT_sound _ _ _ _ _ l0 n r (shedO P T)). Qed.
 Definition phi_ (x : ps) : nat := match x with pA | pB | pBp => 1 | _ => 0 end.
 Definition plo (x : ps) : nat := match x with pA | pC => 0 | pB | pD => 1 | _ => 2 end.
 Definition tailOf (lo : nat) : tailT := match lo with O => t11 | 1 => t011 | _ => t0011 end.
 Definition vbody (H : list nat) (w : list ps) : list nat := 2 :: H ++ dg (removelast w) ++ [phi_ (last w pA)].
-Definition vbodyc (c : bool) (H : list nat) (w : list ps) : list nat :=
-  addLast c (2 :: H) ++ dg (removelast w) ++ [phi_ (last w pA)].
 Definition vtail (w : list ps) : tailT := tailOf (plo (last w pA)).
 Lemma pdig_hl x : pdig x = [phi_ x; plo x].
 Proof. destruct x; reflexivity. Qed.
@@ -523,12 +408,13 @@ Proof.
 Qed.
 Theorem bridgeV H w x : Forall (fun y => y <= 1) H ->
   roundT (enc (vbody H (w ++ [x]))) (vtail (w ++ [x])) =
-  let '(w', c, e) := rnd (w ++ [x]) in Some (enc (vbodyc c H w'), vtail w', if e then 4 else 0).
+  let '(w', c, e) := rnd (w ++ [x]) in
+  Some (enc (addLast c (2 :: H) ++ dg (removelast w') ++ [phi_ (last w' pA)]), vtail w', if e then 4 else 0).
 Proof.
   intro HH. unfold vbody, vtail, rnd. rewrite removelast_snoc, last_snoc, roundT_head by exact HH.
   rewrite enc_app, rndc_cat, last_round.
   rewrite (rest_prefix w _ _ (cy x) _ _ _ (fun _ => rest_last x)) by discriminate.
-  destruct (rndc (cy x) w) as [[w' c] e]. unfold vbodyc. rewrite inc_head_addLast.
+  destruct (rndc (cy x) w) as [[w' c] e]. rewrite inc_head_addLast.
   destruct e; rewrite removelast_snoc, last_snoc, <- enc_app, <- app_assoc; reflexivity.
 Qed.
 Lemma blk_len p : forall rho, length (blk p rho) = p.
@@ -542,37 +428,50 @@ Proof.
   destruct (exists_last Hn) as [w [x Hx]]. exists w, x. exact Hx.
 Qed.
 Definition phiVE (P rho : nat) : list nat * tailT := (vbody [] (blk P rho), vtail (blk P rho)).
-Theorem conjVE P rho : 1 <= P -> 1 <= rho < Lp P ->
-  exists c, roundT (enc (fst (phiVE P rho))) (snd (phiVE P rho)) =
-            Some (enc (fst (phiVE P (rho - 1))), snd (phiVE P (rho - 1)), c).
-Proof.
-  intros HP Hr. unfold phiVE; cbn [fst snd].
-  destruct (blk_split P rho HP) as (w & x & Hw). rewrite Hw.
-  rewrite (bridgeV [] w x (Forall_nil _)), <- Hw.
-  destruct (rnd_blk P rho ltac:(lia)) as [e He]. rewrite He. eexists. unfold predw.
-  replace (rho =? 0) with false by (symmetry; apply Nat.eqb_neq; lia). reflexivity.
-Qed.
-Theorem ovfVE P : 1 <= P ->
-  exists c, roundT (enc (fst (phiVE P 0))) (snd (phiVE P 0)) =
-            Some (enc (vbodyc true [] (blk P (Lp P - 1))), vtail (blk P (Lp P - 1)), c).
-Proof.
-  intros HP. unfold phiVE; cbn [fst snd].
-  destruct (blk_split P 0 HP) as (w & x & Hw). rewrite Hw.
-  rewrite (bridgeV [] w x (Forall_nil _)), <- Hw.
-  destruct (rnd_blk P 0 (Lp_pos P)) as [e He]. rewrite He. eexists. reflexivity.
-Qed.
 Definition phiVO (P s : nat) : list nat * tailT :=
   (vbody (fst (phiVO_hw P s)) (snd (phiVO_hw P s)), vtail (snd (phiVO_hw P s))).
-Theorem conjVO P s : 1 <= P -> 1 <= s <= 2 * Lp P ->
-  exists c, roundT (enc (fst (phiVO P s))) (snd (phiVO P s)) =
-            Some (enc (fst (phiVO P (s - 1))), snd (phiVO P (s - 1)), c).
+(* A register is a digit head, a word and an ending: a last digit 0
+   before the tail T, or the low digit of the last pair in the tail. *)
+Definition regD (en : option tailT) (D : list nat) (w : list ps) : list nat * tailT :=
+  match en with
+  | Some T => (D ++ dg w ++ [0], T)
+  | None => (D ++ dg (removelast w) ++ [phi_ (last w pA)], vtail w)
+  end.
+Definition endingOK (en : option tailT) (P : nat) : Prop :=
+  match en with Some T => T = tE \/ T = t1 | None => 1 <= P end.
+Definition roundR (R R' : list nat * tailT) (c : nat) : Prop :=
+  roundT (enc (fst R)) (snd R) = Some (enc (fst R'), snd R', c).
+Theorem bridgeR en H w : Forall (fun x => x <= 1) H -> endingOK en (length w) ->
+  let '(w', c, e) := rnd w in roundR (regD en (2 :: H) w) (regD en (addLast c (2 :: H)) w') (if e then 4 else 0).
 Proof.
-  intros HP Hs. destruct (odd_step P s Hs) as (h & r & Hh & Hr & A & B).
-  unfold phiVO. rewrite A, B. cbn [fst snd].
-  destruct (blk_split P r HP) as (w & x & Hw). rewrite Hw, bridgeV, <- Hw by (constructor; [lia|constructor]).
-  destruct (rnd_blk _ _ Hr) as [e E]. rewrite E. eexists. destruct (r =? 0); reflexivity.
+  intros HH HE. unfold roundR. destruct en as [T|]; cbn [regD fst snd endingOK] in *.
+  - pose proof (bridge H w T HH HE) as B. destruct (rnd w) as [[w' c] e]. exact B.
+  - destruct (exists_last (l := w) ltac:(destruct w; [cbn in HE; lia|discriminate])) as (u & x & ->).
+    pose proof (bridgeV H u x HH) as B. destruct (rnd (u ++ [x])) as [[w' c] e]. exact B.
 Qed.
-Theorem shedVO P : exists c, roundT (enc (fst (phiVO P 0))) (snd (phiVO P 0)) =
-  Some (enc (1 :: 0 :: dg (removelast (blk P (Lp P - 1))) ++ [phi_ (last (blk P (Lp P - 1)) pA)]),
-        snd (phiVO P 0), c).
-Proof. exists 0. reflexivity. Qed.
+Definition regHw (o : bool) (P s : nat) : list nat * list ps := if o then phiVO_hw P s else ([], blk P s).
+Definition regF (o : bool) (P : nat) (en : option tailT) (s : nat) : list nat * tailT :=
+  regD en (2 :: fst (regHw o P s)) (snd (regHw o P s)).
+Theorem reg_step (o : bool) P en s : endingOK en P -> 1 <= s <= (if o then 2 * Lp P else Lp P - 1) ->
+  exists c, roundR (regF o P en s) (regF o P en (s - 1)) c.
+Proof.
+  intros HE Hs. unfold regF.
+  assert (A : exists H r, Forall (fun x => x <= 1) H /\ r < Lp P /\ regHw o P s = (H, blk P r) /\
+    2 :: fst (regHw o P (s - 1)) = addLast (r =? 0) (2 :: H) /\ snd (regHw o P (s - 1)) = blk P (predw P r)).
+  { destruct o; cbn [regHw].
+    - destruct (odd_step P s Hs) as (d & r & Hd & Hr & A & B). exists [d], r. rewrite A, B.
+      repeat split; [constructor; [exact Hd|constructor]|exact Hr|destruct (r =? 0); reflexivity].
+    - exists (@nil nat), s. unfold predw. replace (s =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
+      repeat split; [constructor|lia]. }
+  destruct A as (H & r & HH & Hr & A & B & C). rewrite A, B, C. destruct (rnd_blk P r Hr) as [e R].
+  pose proof (bridgeR en H (blk P r) HH ltac:(rewrite blk_len; exact HE)) as D. rewrite R in D. eexists. exact D.
+Qed.
+Theorem reg_end o P en : endingOK en P ->
+  exists c, roundR (regF o P en 0) (regD en (if o then [1; 0] else [3]) (blk P (Lp P - 1))) c.
+Proof.
+  intro HE. destruct o; [exists 0; destruct en; reflexivity|]. destruct (rnd_blk P 0 (Lp_pos P)) as [e R].
+  pose proof (bridgeR en [] (blk P 0) (Forall_nil _) ltac:(rewrite blk_len; exact HE)) as B. rewrite R in B. eexists. exact B.
+Qed.
+Theorem conjO P s T : T = tE \/ T = t1 -> 1 <= s <= 2 * Lp P ->
+  exists c, roundT (enc (phiO P s)) T = Some (enc (phiO P (s - 1)), T, c).
+Proof. rewrite !phiO_hw. exact (reg_step true P (Some T) s). Qed.

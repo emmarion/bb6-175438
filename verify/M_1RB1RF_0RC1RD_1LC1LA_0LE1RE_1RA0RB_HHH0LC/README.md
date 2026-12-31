@@ -36,26 +36,25 @@ The Makefile checks the Coq version and stops with an error if any file fails. A
 compiles the statement file. Coq prints the definitions and reports `Closed under the global context` twice.
 The first of these final reports covers `nonhalt`. The second also covers the machine table, blank tape,
 halting definitions and the theorem that the run reaches a configuration after any number of steps.
-Earlier in the build, the same message appears for the proof that the run reaches level 4.
 
-- **Stack:** some files need more than the usual 8 MB of stack. The Makefile raises the limit to 64 MB. If your system does not allow that,
-  it prints a warning, and some files will then stop with "Stack overflow" or a segmentation fault.
+- **Stack:** the Makefile raises the stack limit to 64 MB. If your system does not allow that, it prints a warning. This version also built with the usual 8 MB
+  on our machine; if a file stops with "Stack overflow" or a segmentation fault, the limit is the reason.
 - **Expected warnings:** Coq says that a folder was "previously bound to BusyCoq..." and is "remapped to L3". This is harmless.
 
 | Size and cost | |
 |---|---|
-| Files | 351 here, besides the statement file, and 17 of BusyCoq's |
-| Lines | 91,770 here, about 13,000 in BusyCoq's files |
-| Source text | about 5 MB |
-| Lemmas and theorems | 6,370 |
-| CPU time | 307 seconds |
-| Elapsed time | 73 seconds with 12 jobs |
-| Memory | about 1.9 GB for the largest process and 3.8 GB across the workers |
+| Files | 270 here, besides the statement file, and 17 of BusyCoq's |
+| Lines | 42,508 here, about 13,000 in BusyCoq's files |
+| Source text | about 2.5 MB |
+| Lemmas and theorems | 3,232 |
+| CPU time | 136 seconds |
+| Elapsed time | 44 seconds with 12 jobs |
+| Memory | about 0.5 GB for the largest process and 1.8 GB across the workers |
 
 The times and memory are for a clean build of the proof files on an Apple Mac Studio with Coq 8.20.1 on macOS.
-The statement file is checked separately. The example above uses eight jobs.
+The statement file is checked separately and takes about 0.8 GB. The example above uses eight jobs.
 
-**Version 1.3.0 proves the same theorem with a shorter argument.** The statement file is unchanged.
+**Version 1.4.0 proves the same theorem with a shorter argument.** The statement file is unchanged.
 
 | Version | Files | Lines |
 |---|---|---|
@@ -63,27 +62,24 @@ The statement file is checked separately. The example above uses eight jobs.
 | 1.1.0 | 795 | 287,839 |
 | 1.2.0 | 399 | 154,155 |
 | 1.3.0 | 351 | 91,770 |
+| 1.4.0 | 270 | 42,508 |
 
 The first release took 37 minutes to build with 12 jobs.
 
 ## How the proof goes
 
-The machine builds stacks of counters on its tape. Each round builds a deeper stack. Call a round a level.
-Coq checks the run from the blank tape to the opening of level 4. The proof then follows the counters
-to a checkpoint near the end of level 5, when the head reaches the back of the stack.
-From any configuration satisfying the checkpoint conditions, the machine reaches another such
-configuration four levels later. This gives checkpoints at levels 5, 9, 13 and so on.
-Each passage takes at least one step, so the machine can never halt.
+The machine builds a stack of number stores on its tape, turns round and starts a larger stack. Call one round of this a level.
+Coq evaluates the run from the blank tape to the start of level 3. General laws of the machine lead from there to a fixed moment
+in level 4, the tenth visit to one particular store of the stack.
+One theorem, [`lin3ybc_final.next`](proof/lin3ybc_final.v#L17), takes the machine from this moment in any level from 4 on to the same moment in the next level, in at least one step.
+So the run passes through infinitely many such moments, and the machine can never halt.
 
-A counting rule shows how stacks of different heights share one argument. On the way in, a row is visited nine times
-before the head goes on to the row above it. Each visit to that upper row then costs four more visits below. So *u* visits
-above need 4*u* + 9 visits below, and ten visits to the top row need 13 × 4^a − 3 visits to the row that lies *a* rows
-beneath it. With *a* = 0 this is just the ten visits themselves, so the shortest stack needs no separate case.
-See [SKETCH.md](SKETCH.md) for the argument and links to the proof.
+[PROOF.md](PROOF.md) explains the whole argument to a reader who knows Turing machines and nothing about this project.
+[SKETCH.md](SKETCH.md) is the reference behind it, with the exact bounds, the special cases and links to the theorems.
 
 ## What you have to trust
 
-- Coq 8.20.1's kernel, including its virtual machine: `vm_compute` is used widely. `native_compute` is not used.
+- Coq 8.20.1's kernel, including its virtual machine: 20 files use it (`vm_compute` or `vm_cast_no_check`). `native_compute` is not used.
 - That the statement file says what it should. It is short so that you can judge this yourself.
 
 The proof uses no axiom. One of BusyCoq's files, `LibTactics.v`, declares one (`inj_pair2`), which is loaded but not used: `Print Assumptions` would name it.
@@ -96,14 +92,14 @@ The proof uses no axiom. One of BusyCoq's files, `LibTactics.v`, declares one (`
   through BusyCoq, functors. We hope to port it to Rocq 9.3.1.
   That is more than a rebuild: our notes from the start of the work say that BusyCoq did not build with Rocq 9.1.
 
-Coq's separate checker `coqchk` checked the whole proof of v1.3.0, including the standard
+Coq's separate checker `coqchk` checked the whole proof of v1.4.0, including the standard
 library it loads. It reported "Modules were successfully checked". After `make`, you can repeat the check in this folder.
 
     ulimit -s 65520
     coqchk -bytecode-compiler yes -o -Q .. BusyCoq -Q proof L3 \
       BusyCoq.M_1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_HHH0LC
 
-It took 123 seconds and about 2.5 GB. `-bytecode-compiler yes` lets `coqchk` use Coq's virtual machine, so that is still trusted.
+It took 43 seconds and about 0.7 GB. `-bytecode-compiler yes` lets `coqchk` use Coq's virtual machine, so that is still trusted.
 The axioms that `-o` lists are those of every library loaded, used or not; `Print Assumptions` shows that the theorem uses none.
 
 ## How it was made
@@ -138,7 +134,7 @@ New are this folder, the statement file beside it, `.github/README.md` and `CITA
 | `proof/` | all files of the proof; the last one is `proof/lin3ybc_final.v` |
 
 **Merged files.** A file named `A_to_B.v` holds several former files, from A to B, each as a module of its old name.
-For example, [`lin3v11_rear.enter`](proof/v06_to_x47_face.v#L99) takes the first step of a cycle. To find a particular module, search for `Module NAME.` in `proof/`.
+For example, [`lin3v11_rear.enter`](proof/v06_to_x47_face.v#L56) leads from the end of one level to the start of the next. To find a particular module, search for `Module NAME.` in `proof/`.
 
 All files in `proof/` have the one Coq library name `L3`; BusyCoq is loaded from the folder above. The layout follows BusyCoq: one file `verify/M_<machine>.v` per
 machine, with `HHH` for the halting entry `---`.

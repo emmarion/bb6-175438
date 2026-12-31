@@ -1,108 +1,86 @@
-From L3 Require Import b2_to_s3_walk d0_to_e18_cycle d25_to_s5_absorb e101_to_i18_meter e111_conv_to_int e112_to_e216_room e122_to_i44_rear
- e131_to_f79_base e134_to_i06_rear e137_to_e293_walk e15_to_e17_bval e17_to_e54_endl e20_to_xh4_ser e210_to_e690_price e21_to_e196_balance
- e221_to_e308_gate e227_to_e373_lift e270_to_e615_leaf e331_to_e709_stage e37_to_e127_toti e445_to_i49_final e450_to_xw2_fold e453_to_e453_pinch
- e456_to_i05_res e478_to_e478_gen e478_to_f03_fits e708_to_v21_tight e74_to_e96_ind e83_to_e105_model e84_to_e734_frozen e89_to_e493_accept
- e89_to_e701_range f01_to_f03_head f01_to_xw2_walk f02_to_f02_last f10_to_f10_stage i38_to_x03_budget.
-From BusyCoq Require BB62 Helper TM.
-From L3 Require lin3e105_skel lin3v09_head lin3h94_tail.
-From L3 Require Import lin3e221_loop.
+From L3 Require Import b2_to_s3_walk e112_to_e216_room e122_to_i44_rear e131_to_f79_base e134_to_i06_rear e221_to_e308_gate e331_to_e709_stage
+ e450_to_xw2_fold e708_to_v21_tight e74_to_e96_ind f01_to_xw2_walk f80_to_xv9_deep e22_to_e57_ev d0_to_e18_cycle.
+From L3 Require lin3h94_tail.
+From L3 Require Import e556_to_i44_tape.
 From BusyCoq Require Import Individual62 ES_v3.
 From L3 Require lin3r_rules.
 Import lin3r_rules lin3b2_rle.
 From Coq Require Import List Arith Lia NArith ZArith Bool.
-From L3 Require lin3e108_l1s lin3e134_tok lin3e35_kap lin3e93_sweep lin3e707_cost lin3e456_mar lin3e705_end.
-Import lin3e108_l1s lin3e137_cnt lin3e368_origin lin3e36_res lin3e35_kap lin3e96_ind lin3e478_moves lin3e331_unit lin3e93_sweep lin3e707_token lin3e456_mar
- lin3e332_append lin3e705_end lin3f10_guard lin3i05_unit lin3i03_meter lin3xt6_core.
-Import ListNotations.
+From L3 Require lin3e108_l1s lin3e35_kap lin3e93_sweep lin3e705_end.
+Import lin3e108_l1s lin3e35_kap lin3e96_ind lin3e331_unit lin3e93_sweep lin3e707_token lin3e705_end lin3i03_meter lin3xt6_core.
 Local Open Scope nat_scope.
 Unset Lia Cache.
 Unset Nia Cache.
-(* The route interface.  A route, as far as the last turn's pass through the trail is concerned, is four numbers and one lemma:
-     rt_r  the residue bound of the register,  rt_x  its head digit (1 pinch, fold, line; 0 child),  rt_f  the side it starts on (true: KE, false: K1),  rt_w  its size when it reaches the trail;
-     rt_open  from the finished trail to that register: whatever the register then does (StepM, any exit Q) is a pass of the route (rt_land).
-   o = the origin of the pairs: false on pinch, fold, child; true on the line.  Instances: route_odd for the pinch (2 mod 4), route_even for the fold (3 mod 4) and the line (1 mod 4), route_kid for the child (0 mod 4). *)
-Definition landing : Type := nat -> nat -> nat -> N -> list run -> (sst->Prop) -> list run -> Prop.
-Record Route (o:bool) (n:nat) : Type := mkRoute {
- rt_r : Z; rt_x : nat; rt_f : bool; rt_w : nat;
- rt_land : landing;
- rt_bit : rt_x<=1 /\ (rt_x=0 -> rt_f=false);
- rt_res : rOK rt_r /\ (rOK (rt_r+1) /\ (rt_r<=536870911)%Z);
- rt_size : 64<=rt_w<=3*PK (level n)+20;
- rt_tag : lin3h94_tail.tailSeedO o (S n)<=7;
- rt_open : let k:=level n in let m:=S n in forall h a t g R (Q:sst->Prop) Rr,
-  4<=a -> firstIndex o h=i0K k+a -> 2*h+4<=cntA m o ->
-  (forall d0,phaseX rt_r k rt_x rt_f rt_w d0 -> exists obj len e,StepM d0 obj len e /\ Q e /\ den (lin3h94_fold.rearRunsO o n h a t g R) 0inf=obj (den Rr 0inf)) ->
-  rt_land h a t g R Q Rr }.
-Arguments rt_r {o n}. Arguments rt_x {o n}. Arguments rt_f {o n}. Arguments rt_w {o n}. Arguments rt_land {o n}.
-Arguments rt_bit {o n}. Arguments rt_res {o n}. Arguments rt_size {o n}. Arguments rt_tag {o n}. Arguments rt_open {o n}.
-(* what a pass is: with the machine and the meter (pinch, fold, line) ... *)
-Definition metLand (o:bool) n (M:Z) : landing := fun h a t g R Q Rr =>
- forall src,lin3h94_tail.tailAtO o n (Lres (S n)) h a t g R src -> exists dst,src -[tm]->+ dst /\ metAt M (S n) Q (den Rr) dst.
-(* ... and on the child: the register alone, from the child's start (the machine's run is put in front by the site law, lin3f02_last.tail_child) *)
-Definition kidLand n : landing := fun h a t g R Q Rr => let k:=level n in let m:=S n in
- exists e obj len,lin3f79_base.StepOKL (lin3e112_join.scE m) obj len e /\ Q e /\
-  lin3e706_join.incoming m (tailSeed m+1) (trlG k g (lin3e706_single.finalPlan n h)) (lin3e706_single.rearRuns n h a t g R) 0inf=obj (den Rr 0inf).
-(* The meters are notations, not constants: with a constant, Qed would unfold the meter itself, which takes minutes. *)
-Notation wP n := (lin3i08_pass.startMeter (S n)).
-Notation wF n := (lin3e395_band.initial_width (S n)).
-Theorem open_pinch n : let k:=level n in let m:=S n in Nat.even m=false -> leftCount m=2 -> forall h a t g R (Q:sst->Prop) Rr,
-  4<=a -> firstIndex false h=i0K k+a -> 2*h+4<=cntA m false ->
-  (forall d0,phaseX 8 k 1 true (sweep_size m+PK k+7) d0 -> exists obj len e,StepM d0 obj len e /\ Q e /\ den (lin3h94_fold.rearRunsO false n h a t g R) 0inf=obj (den Rr 0inf)) ->
-  metLand false n (wP n) h a t g R Q Rr.
+(* How the last turn's register comes back.  c = true: a pinch, a fold or a line; its head digit is 1 and the meter follows it.
+   c = false: a child; its head digit is 0, and the tape is the frozen child with a finite word behind it, which its register will read.
+   Both take the same steps (reaches_step), so a run that ends in either is one statement (reaches). *)
+Definition meets (c:bool) m (P:sst->Prop) (obj:side->side) (dst:Q*tape) : Prop :=
+ if c then metS m P obj dst else
+ exists X,lin3f79_base.reads_to (lin3e112_join.scE m) X (obj 0inf) P /\ lin3e25_body.Fin X /\ dst=lin3e112_join.leftC m X.
+Definition reaches c m P obj src := exists dst,src -[tm]->+ dst /\ meets c m P obj dst.
+Theorem reaches_step c m (P Q:sst->Prop) (obj obj2:side->side) src :
+ (forall s,P s -> lin3f79_base.reads_to s (obj 0inf) (obj2 0inf) Q) ->
+ reaches c m P obj src -> reaches c m Q obj2 src.
 Proof.
- intros k m Ev Two h a t g R Q Rr A4 Xa N Go src Start.
- destruct (lin3zg_pinch.pinch_start n h a t g R src Ev Two A4 Xa N Start) as (mid & P0 & Mt). fold m k in Mt.
- replace (sweep_size m+PK k+2+5) with (sweep_size m+PK k+7) in Mt by lia.
- refine (let '(ex_intro _ dst (conj Run Md)) := met_step _ _ _ Q _ (den Rr) _ _ Mt in
-   ex_intro _ dst (conj (progress_evstep_trans _ _ _ _ P0 Run) Md)).
- intros d F. destruct (Go d F) as (o & l & e & B & E). exists o,l,e. exact (conj B E).
+ intros H (mid & Move & At). destruct c.
+ - destruct (met_step _ _ _ _ _ _ _ H At) as (dst & Next & Hit). exists dst. exact (conj (progress_evstep_trans _ _ _ _ Move Next) Hit).
+ - destruct At as (X & (o & l & s & Run & -> & Ps) & Tape). exists mid. split;[exact Move|].
+   eexists. exact (conj (lin3f79_base.reads_then _ _ _ _ _ _ _ Run (H s Ps)) Tape).
 Qed.
-Theorem open_child_at n : let k:=level n in let m:=S n in Nat.even m=false -> leftCount m=1 -> forall h a t g R (Q:sst->Prop) Rr,
-  4<=a -> firstIndex false h=i0K k+a -> 2*h+4<=cntA m false ->
-  (forall d0,phaseX 17 k 0 false (PK k+4) d0 -> exists obj len e,StepM d0 obj len e /\ Q e /\ den (lin3h94_fold.rearRunsO false n h a t g R) 0inf=obj (den Rr 0inf)) ->
-  kidLand n h a t g R Q Rr.
+Lemma reaches_weaken c m (P Q:sst->Prop) obj src : (forall s,P s -> Q s) -> reaches c m P obj src -> reaches c m Q obj src.
+Proof. intro H. apply reaches_step. intros s At. exists (fun r:side=>r),0,s. exact (conj (lin3f79_base.StepOKL_id s) (conj eq_refl (H s At))). Qed.
+Lemma reaches_after c m P obj src mid : src -[tm]->* mid -> reaches c m P obj mid -> reaches c m P obj src.
+Proof. intros Run (dst & Move & At). exists dst. exact (conj (evstep_progress_trans _ _ _ _ Run Move) At). Qed.
+(* The head digit of the register in front of the trail. Its margin is lin3xs6_rel.entry on every route. *)
+Local Notation head := lin3f80_f55_rows.head.
+Local Notation entry := lin3xs6_rel.entry.
+Lemma head_bit c : head c<=1. Proof. destruct c;cbn;lia. Qed.
+Lemma entry_fit : (1<=entry<=536870911)%Z. Proof. split;discriminate. Qed.
+Lemma entry_size m : (1<=entry+1<=Z.of_nat (lin3e223_place.upperP (S m+2)))%Z.
+Proof. pose proof (proj1 (large_scale (S m+2) ltac:(lia))). unfold entry,lin3e223_place.upperP,lin3e20_zone.Pnx,PK. lia. Qed.
+Lemma seed_small o m : lin3e705_end.tailSeedO o m<=4.
+Proof. unfold lin3e705_end.tailSeedO,lin3e705_end.leftCountO. destruct (Nat.even m),(Nat.even _);repeat constructor. Qed.
+(* A route: the front on which the register starts (rt_f: true is FE, false is F1), its width there (rt_w), and the run to it from the finished trail.
+   o = the origin of the pairs: false on pinch, fold, child; true on the line. *)
+Record Route (c o:bool) (m:nat) : Type := mkRoute {
+ rt_f : bool; rt_w : nat;
+ rt_band : PK (S m+2)+4<=rt_w<=3*PK (S m+2)+20;
+ rt_open : let k:=S m+2 in forall os R src,lin3h94_tail.tailAt o m (Lres m) os R src ->
+  reaches c m (frontAt (head c) entry (p4 (PK k)) (facing rt_f) rt_w 2) (den (runsL k os R)) src }.
+Arguments rt_f {c o m}. Arguments rt_w {c o m}. Arguments rt_band {c o m}. Arguments rt_open {c o m}.
+Lemma rt_size {c o m} (RT:Route c o m) : 64<=rt_w RT<=3*PK (S m+2)+20.
+Proof. destruct (large_scale (S m+2) ltac:(lia)) as (Big & _). pose proof (rt_band RT) as W. assert (PK (S m+2)=2*P0K (S m+2)+2) by reflexivity. lia. Qed.
+(* A pass of a route: whatever the register does behind the trail, the route does. *)
+Definition lands c o m os R Q T := forall src,lin3h94_tail.tailAt o m (Lres m) os R src -> reaches c m Q (den T) src.
+Lemma landed {c o m os R Q T src mid} : src -[tm]->* mid -> lin3h94_tail.tailAt o m (Lres m) os R mid -> lands c o m os R Q T -> reaches c m Q (den T) src.
+Proof. intros Run At Land. exact (reaches_after _ _ _ _ _ _ Run (Land _ At)). Qed.
+Theorem route_read {c o m} (RT:Route c o m) os R (Q:sst->Prop) T : let k:=S m+2 in
+ (forall d0,frontAt (head c) entry (p4 (PK k)) (facing (rt_f RT)) (rt_w RT) 2 d0 ->
+  lin3f79_base.reads_to d0 (den (runsL k os R) 0inf) (den T 0inf) Q) ->
+ lands c o m os R Q T.
+Proof. intros k Go src At. exact (reaches_step _ _ _ _ _ _ _ Go (rt_open RT os R src At)). Qed.
+(* What the callers learn about the register behind the trail: it stands on one of the three fronts, and its width is w+1 or w+2. *)
+Definition leavesAt c m w (s:sst) := exists fr v,w<v<=w+2 /\ standsOn (head c) (entry+1) (p4 (lin3e223_place.upperP (S m+2))) fr v s.
+(* One turn costs PK+3 cells, so a visit that skips i turns can count from its own u or from u+i. *)
+Definition exitW {c o m} (RT:Route c o m) u t := rt_w RT+u*(PK (S m+2)+3)+t-(lin3e705_end.tailSeedO o m+2).
+Lemma exit_width {c o m} (RT:Route c o m) u i t :
+ exitW RT (u+i) t+lin3e705_end.tailSeedO o m+2=rt_w RT+u*(PK (S m+2)+3)+i*(PK (S m+2)+3)+t.
+Proof. unfold exitW. rewrite Nat.mul_add_distr_r. pose proof (rt_size RT). pose proof (seed_small o m). lia. Qed.
+Theorem open_child m : let k:=S m+2 in Nat.even m=false -> leftCountO false m=1 -> forall os R src,
+ lin3h94_tail.tailAt false m (Lres m) os R src -> reaches false m (frontAt 0 entry (p4 (PK k)) F1 (PK k+4) 2) (den (runsL k os R)) src.
 Proof.
- intros k m Ev Lc h a t g R Q Rr A4 Xa N Go. unfold kidLand. cbv zeta. fold k m.
- destruct (lin3f10_entry.child_entry m Ev) as (d0 & P0 & D0).
- change (S m+2) with k in P0,D0.
- destruct (Go d0 D0) as (obj & len & e & Step & Qe & Eq).
- exists e. do 2 eexists. split;[exact (lin3f79_base.StepOKL_trans _ _ _ _ _ _ _ (lin3f79_base.vtrainC_okL _ _ _ P0) Step)|]. split;[exact Qe|].
- assert (J:lin3e706_single.finalPlan n h<>[]).
- { unfold lin3e706_single.finalPlan. intro X. apply (f_equal (@length _)) in X. rewrite plan_length in X. discriminate. }
- change (den (lin3e706_single.rearRuns n h a t g R) 0inf=obj (den Rr 0inf)) in Eq.
- assert (Ts:tailSeed m=1) by (unfold tailSeed;rewrite Ev,Lc;reflexivity). rewrite Ts.
- unfold lin3e706_join.incoming. change (S m+2) with k.
- rewrite (reset_G k g _ J). rewrite Eq,!markers. reflexivity.
+ intros k Ev One os R src At. pose proof (lin3e112_join.EB_join m _ _ _ src Ev (lin3i03_fold.single_tail false m os R src One At)) as Move. fold k in Move.
+ destruct (lin3f10_entry.child_entry m Ev) as (d & Run & Front).
+ assert (Seed:tailSeedO false m=1) by (unfold tailSeedO;rewrite Ev,One;reflexivity). rewrite Seed in Move.
+ eexists. split;[exact Move|]. eexists. split;[do 3 eexists;exact (conj Run (conj eq_refl Front))|].
+ rewrite <-!markers. split;[apply lin3e112_join.Fin_trailR,lin3e25_body.Fin_den|reflexivity].
 Qed.
-(* Routes for the pinch, for the fold and line, and for the child. *)
+(* The routes: the pinch (2 mod 4), the fold (3 mod 4) and the line (1 mod 4), and the child (0 mod 4). *)
 Local Ltac Zify.zify ::= lin3r_rules.zify_std. (* the terms below are transparent and stay as they are *)
-Definition route_odd n (Ev:Nat.even (S n)=false) (Two:leftCount (S n)=2) : Route false n.
-Proof.
- assert (K:3<=level n) by (unfold level;lia).
- refine (mkRoute false n 8 1 true (sweep_size (S n)+PK (level n)+7) (metLand false n (wP n)) _ _ _ _ (open_pinch n Ev Two)).
- - split;[lia|discriminate].
- - unfold rOK;lia.
- - pose proof (pinch_size (S n)) as Sz. change (S (S n)+2) with (level n) in Sz. assert (PKe:PK (level n)=2*P0K (level n)+2) by reflexivity. destruct (large_scale (level n) ltac:(lia)) as (Big & _). lia.
- - change (tailSeed (S n)<=7). unfold tailSeed. rewrite Ev,Two. clear. lia.
-Defined.
-Definition route_even o n (Ev:Nat.even (S n)=true) (One:lin3h94_tail.leftCountO o (S n)=1) : Route o n.
-Proof.
- assert (K:3<=level n) by (unfold level;lia).
- refine (mkRoute o n 8 1 false (PK (level n)+7) (metLand o n (wF n)) _ _ _ _
-   (fun h a t g R Q Rr _ => lin3x07_ffold.fold_openO o n Ev One h a t g R Q Rr)).
- - split;[lia|discriminate].
- - unfold rOK;lia.
- - destruct (large_scale (level n) ltac:(lia)) as (Big & _). assert (PKe:PK (level n)=2*P0K (level n)+2) by reflexivity. lia.
- - unfold lin3h94_tail.tailSeedO. rewrite Ev,One. clear. lia.
-Defined.
-Lemma last_kid n (Ev:Nat.even (S n)=false) (Lc:leftCount (S n)=1) : lin3h94_tail.tailSeedO false (S n)<=7.
-Proof. change (tailSeed (S n)<=7). unfold tailSeed. rewrite Ev,Lc. clear. lia. Qed.
-Definition kid_at n (Ev:Nat.even (S n)=false) (Lc:leftCount (S n)=1) : Route false n.
-Proof.
- refine (mkRoute false n 17 0 false (PK (level n)+4) (kidLand n) _ _ _ (last_kid n Ev Lc) (open_child_at n Ev Lc)).
- - split;[lia|reflexivity].
- - unfold rOK;lia.
- - destruct (large_scale (level n) ltac:(unfold level;lia)) as (Big & _). assert (PKe:PK (level n)=2*P0K (level n)+2) by reflexivity. lia.
-Defined.
-Definition route_kid n (K:7<=level n) (Ev:Nat.even (S n)=false) (Lc:leftCount (S n)=1) : Route false n :=
- kid_at n Ev Lc.
+Local Ltac fits m := destruct (large_scale (S m+2) ltac:(lia)) as (Big & _);assert (PKe:PK (S m+2)=2*P0K (S m+2)+2) by reflexivity;lia.
+Definition route_odd m (Ev:Nat.even m=false) (Two:leftCountO false m=2) : Route true false m.
+Proof. refine (mkRoute true false m true (2*PK (S m+2)+P0K (S m+2)+15) _ (fun os R src=>lin3zg_pinch.pinch_start m os R src Ev Two)). abstract (fits m). Defined.
+Definition route_even o m (Ev:Nat.even m=true) (One:lin3e705_end.leftCountO o m=1) : Route true o m.
+Proof. refine (mkRoute true o m false (PK (S m+2)+7) _ (lin3x07_ffold.fold_start o m Ev One)). abstract (fits m). Defined.
+Definition kid_at m (Ev:Nat.even m=false) (One:leftCountO false m=1) : Route false false m.
+Proof. refine (mkRoute false false m false (PK (S m+2)+4) _ (open_child m Ev One)). abstract (fits m). Defined.

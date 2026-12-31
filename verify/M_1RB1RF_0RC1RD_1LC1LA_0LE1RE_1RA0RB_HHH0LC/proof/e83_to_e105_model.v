@@ -3,7 +3,6 @@ From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
 From L3 Require Import e21_to_e196_balance.
 From L3 Require lin3b1_jump lin3e35_kap lin3e93_sweep.
-Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 Local Open Scope Z_scope.
 
@@ -14,16 +13,16 @@ Lemma p2_pow n : p2 n = 2 ^ n.   Proof. apply Z.shiftl_1_l. Qed.
 Definition uK (ka : nat) : Z := 4 ^ Z.of_nat ka.
 Definition cqK (ka : nat) : Z := 87 + 30 * uK ka.
 Definition pK (ka : nat) : Z := Z.of_nat (P0K ka).
-(* The first amount is the combined charge, in fifteenths. The
-   register correction cancels before either coordinate is rounded. *)
+(* The first amount is the combined charge, in fifteenths. The two
+   coordinates of the child never enter it separately. *)
 Definition price_at ka i :=
-  29 * Z.of_N (GK ka i) + 2 * dZK ka - 3 * pZ ka - 11.
+  29 * Z.of_N (GK ka i) + 2 * dZK ka - 3 * pK ka - 11.
 Definition room_at ka i :=
-  2 * Z.of_N (GK ka i) + 6 * pZ ka + 30 + 8 * Z.of_N (LpN (P0K ka)).
+  2 * Z.of_N (GK ka i) + 6 * pK ka + 30 + 8 * Z.of_N (LpN (P0K ka)).
 Definition fee15 ka i :=
-  22 * (fZ ka * fZ ka) - 30 * (fZ ka * price_at ka i) + 90 * pZ ka + 98.
+  22 * (fZ ka * fZ ka) - 30 * (fZ ka * price_at ka i) + 90 * pK ka + 98.
 Definition tok15 ka i :=
-  fee15 ka i + 10 * fZ ka + 285 * Z.of_N (GK ka i) + 15 * dZK ka + 90 * pZ ka + 515.
+  fee15 ka i + 10 * fZ ka + 285 * Z.of_N (GK ka i) + 15 * dZK ka + 90 * pK ka + 515.
 Definition tok1 (ka i : nat) := tok15 ka i / 15.
 Definition Bq (ka : nat) : Z := let p := pK ka in 15 * p2 (3 * p + 7) + 3 * p2 (2 * p + 5) - p2 (p + 2).
 Definition Yq (ka i j : nat) : Z := 1479 * cqK ka * 1021 ^ Z.of_nat (j - 2) * p2 (4 * Z.of_nat i - 6 - 8 * Z.of_nat (j - 2)).
@@ -120,9 +119,9 @@ Proof.
   replace (320*uK k + 103 + (12 + 60*z)) with ((64*uK k + 23 + 12*z)*5) by ring.
   rewrite Z.div_mul by lia. ring.
 Qed.
-Theorem tokJ_m12 ka i j : (2 <= j)%nat -> 8 * Z.of_nat (j - 2) <= 4 * Z.of_nat i - 6 -> tokJ ka i j mod 12 = 11.
+Theorem tokJ_m12 ka i j : 8 * Z.of_nat (j - 2) <= 4 * Z.of_nat i - 6 -> tokJ ka i j mod 12 = 11.
 Proof.
-  intros Hj He. pose proof (tokJ_linear ka i j ltac:(lia)) as L.
+  intros He. pose proof (tokJ_linear ka i j ltac:(lia)) as L.
   destruct (Yq_shape ka i j ltac:(lia)) as [z [E _]], (pow4_3 (Z.of_nat ka) ltac:(lia)) as [v V].
   unfold uK in L. rewrite V,E,!p2_pow in L.
   assert (Hp : 0 <= pK ka) by (unfold pK;lia). set (p:=pK ka) in *.

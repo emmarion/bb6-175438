@@ -1,25 +1,17 @@
-(* 2 former files, each a module of its old name. *)
+(* 1 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
-From BusyCoq Require BB62 Helper TM.
-From L3 Require Import e17_to_e54_endl e54_to_e90_res e93_to_e191_boundary e98_frz0_to_wake r_to_t_count.
+From L3 Require lin3e93_sweep.
+From L3 Require Import e17_to_e54_endl r_to_t_count.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 Local Open Scope nat_scope.
 
 Module lin3e133_frzb.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3e82_word lin3c1_entry lin3e51_wakef.
-Lemma phiO_last p : 1 <= p -> phiO p (2 * Lp p - 1) = 2 :: 0 :: dg (blk p (Lp p - 2)) ++ [0].
-Proof.
-  intro Hp. pose proof (Lp_ge5 p Hp) as H5. unfold phiO.
-  replace (2 * Lp p - 1 =? 0) with false by (symmetry; apply Nat.eqb_neq; lia).
-  replace (2 * Lp p - 1 <=? Lp p) with false by (symmetry; apply Nat.leb_gt; lia).
-  replace (2 * Lp p - 1 - Lp p - 1) with (Lp p - 2) by lia. reflexivity.
-Qed.
+Import lin3r_round lin3t_round lin3k_phi lin3e82_word lin3c1_entry lin3e51_wakef.
 Lemma fzr_dg p : 1 <= p -> fzr p = T0 :: enc (dg (blk p (Lp p - 2)) ++ [0]).
 Proof.
-  intro Hp. pose proof (fzr_eq p) as E. rewrite (phiO_last p Hp) in E.
-  change (enc (2 :: 0 :: dg (blk p (Lp p - 2)) ++ [0])) with (Tp :: T1 :: T0 :: enc (dg (blk p (Lp p - 2)) ++ [0])) in E.
+  intro Hp. pose proof (fzr_eq p) as E. rewrite (top_code 1) in E by (pose proof (Lp_ge5 p Hp); lia).
   injection E as E. exact E.
 Qed.
 Lemma vtail_cells lo (r : side) : lo <= 2 -> tc (tailOf lo) *> [S1]^^7 *> r = rs (enc [lo; 0; 0]) r.
@@ -38,53 +30,3 @@ Proof.
   rewrite !rs_app. reflexivity.
 Qed.
 End lin3e133_frzb.
-
-Module lin3e240_wake.
-Import lin3r_rules lin3r_round lin3t_round lin3k_phi lin3b1_jump lin3e51_wakef lin3e82_word lin3e93_frz lin3e98_frz0 lin3e93_sweep lin3zg_touch lin3e107_cfold.
-Definition wakeCost q := 4*(mf q+1)+32*q+8.
-Definition wakeF q I := (-2*I-4+4*p4 q)%Z.
-(* The first contact rewrites the word into a train and an end.
-   Count the outstanding suffix on the same side of the balance
-   until the second step consumes it. *)
-Definition wake_step Hd q I p a :=
- forall obj beh,
-   lin3zg_core.Touches tE tE (aftE (bres I)) (fun r=>[S0]^^(bres I) *> obj r) beh (6*Lp p) ->
-   LandsAll KE KE Hd q I (6*Lp p) obj beh a.
-Lemma wake_word p Y far beh Mo Mb Hd q I a :
- Wakes Y far beh (6*Lp p) ->
- (forall r,[S1]^^7 *> rs (T1::Y) (far r)=Mo *> r) ->
- (forall r,beh r=Mb *> r) ->
- wake_step Hd q I p a ->
- before_word (KE,Hd,q,I) (fun r=>[S1]^^7 *> rs (T1::Y) (far r))
-   (length Mo) beh (length Mb) a.
-Proof.
- intros Run Start Rest E. refine (land_step KE Hd q I KE (6*Lp p) _ _ _ _ _ Start Rest _).
- intros _. exact (E _ _ (touch_wakes (bres I) Y far beh (6*Lp p) ltac:(destruct (bres_spec I);lia) Run)).
-Qed.
-Lemma wake_plain p Hd q I g a :
- 1<=p -> wake_step Hd q I p a ->
- before_word (KE,Hd,q,I) (fun r=>fzB p ([S0]^^(Nfz p+g) *> r))
-   (length (fzBL p (Nfz p+g))) (fbehind p g) (length (fbL p g)) a.
-Proof.
- intro P. exact (wake_word p _ _ _ _ _ Hd q I a
-   (frozen_wakes p _ g P (frz_room0 p)) (fzB_L p _) (fbehind_L p g)).
-Qed.
-Definition waking q I := (KE,[],q,I):sst.
-Definition wakeV q p I := (wakeF q I-Z.of_nat (6*Lp p))%Z.
-Definition awake q p I : sst := (KE,[0],q,wakeV q p I).
-Lemma wake_paid q p I :
- 1<=q -> (8<=I)%Z -> wakeCost q<=6*Lp p -> (0<=wakeV q p I)%Z ->
- wake_step [] q I p (awake q p I).
-Proof.
- intros Q L C A obj beh T. destruct (bres_spec I) as (_ & _ & D).
- assert (B:mE (bres I) q<=mf q) by (destruct (bres I);[unfold mE,mf;nia|reflexivity]).
- assert ((oE (bres I)<=4)%Z) by (destruct (bres I) as [|[|b]];cbn [oE];lia).
- unfold awake,wakeV,wakeF,wakeCost,LandsAll,lval in *. cbn [lin3e82_word.hv]. rewrite !p4_eq, ?p4S in *.
- split;[lia|]. intros X HX LX EX EL. subst q.
- pose proof (touchE_nil (bres I) _ _ _ ltac:(lia) T X) as W. feed W.
- destruct W as (h & Z & k & c & Hh & E & J & LZ & V & U & Run).
- assert (h=0) by (apply (proj1 (head_of Z h _ E J Hh eq_refl));lia). subst h.
- exists [0],Z,k,c. split; [intros ->;cbn [length] in *;lia|].
- split;[reflexivity|]. split;[lia|]. split;[apply sst_eq;lia|exact Run].
-Qed.
-End lin3e240_wake.

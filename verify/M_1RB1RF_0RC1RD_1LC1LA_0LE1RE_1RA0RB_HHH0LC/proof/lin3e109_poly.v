@@ -14,8 +14,8 @@ Definition K5 := 29 * G5 1 + 10 * d - 15 * pZ - 55.
 Definition T5 := 110 * (f * f) - 30 * f * K5 + 50 * f + 285 * G5 1 + 75 * d + 900 * pZ + 3065.
 Definition g75 := T5 - 30 * G5 256 - 675 * pZ - 2025.
 Definition b3 := 2048 * (P * P) - 18 * p - 32.
-Definition Y15 := if odd then 47040 * (P * P) - 167040 * (P * (4096 * Fi)) + 390 * P - 1044 * (4096 * Fi) + 1920 * a + 624
-  else 3840 * (P * P) - 684195840 * (P * Fi) - 345600 * (P * a) - 112200 * P - 17104896 * Fi - 6720 * a - 2184.
+Definition Y15 := let c := if odd then 1 else 4 in
+  480 * (128 - 30 * c) * (P * P) + (480 - 90 * c) * P - 348 * (480 * (P * (4096 * Fi)) + 3 * c * (4096 * Fi)) - (960 * a + 312) * (120 * (c - 1) * P + 3 * c - 5).
 Definition Iw15 := 4 * Y15 + 18 * G5 256 + 540 * p + 1770 - 7680 * (P * P).
 Definition V15 := 16 * (64 * (P * P) * Iw15 - 32768 * (P * P * P * P) + 1920 * (P * P) - 22) + 240.
 Definition I75 := 5 * V15 - g75 + 25 * b3.
@@ -72,32 +72,39 @@ Proof.
     pose proof (Z.mod_pos_bound v 4 ltac:(lia))
   end; lia.
 Qed.
-Section Odd.
-Variables X Fi a : Z.
+(* The value of the register that the left end starts is a multiple of four. *)
+Lemma T225_mod4 X Fi a : T225 X Fi a mod 4 = 0.
+Proof.
+  destruct (residues 16384 X Fi a) as [G _]. unfold T225. set (g := g75 16384 X Fi a) in *. clearbody g.
+  cbv [De Fe I75 V15 G5 b3 Iw15 Y15 f d pZ p A P].
+  match goal with |- ?v mod 4 = _ =>
+    pose proof (Z.div_mod v 4 ltac:(lia)); pose proof (Z.mod_pos_bound v 4 ltac:(lia))
+  end. pose proof (Z.div_mod g 4 ltac:(lia)). lia.
+Qed.
+Section Ratio.
+Variables (X Fi a : Z) (odd : bool).
 Hypothesis HF : 1 <= Fi.
-Hypothesis HX : 16 * Fi <= X.
+Hypothesis HX : (if odd then 16 else 64) * Fi <= X.
 Hypothesis Ha : 0 <= a.
 Hypothesis HA : 3 * a + 1 <= X.
-Let Hc : 1 <= 16 := ltac:(lia).
-Lemma o_ratio : let D := 16777216 * (P 65536 X * P 65536 X * P 65536 X * P 65536 X) in
-  1000000 * (qq a + 1) <= D /\ 25 * b3 65536 X a + 900 * qq a <= g75 65536 X Fi a /\
-  65 * (75 * D) <= 100 * I75 65536 X Fi a true /\ 100 * I75 65536 X Fi a true <= 67 * (75 * D) /\
-  122 * (320 * D) <= 1000 * H0 65536 X Fi a /\ 1000 * H0 65536 X Fi a <= 123 * (320 * D) /\
-  20 * 75 * H0 65536 X Fi a <= 1280 * I75 65536 X Fi a true.
-Proof using HF HX Ha HA. polyfin 16 X Fi a Hc HF HX Ha HA. Qed.
-End Odd.
-Section Even.
-Variables X Fi a : Z.
-Hypothesis HF : 1 <= Fi.
-Hypothesis HX : 64 * Fi <= X.
-Hypothesis Ha : 0 <= a.
-Hypothesis HA : 3 * a + 1 <= X.
-Let Hc : 1 <= 64 := ltac:(lia).
-Lemma e_ratio : let D := De X in
-  1000000 * (qq a + 1) <= D /\ 25 * b3 16384 X a + 900 * qq a <= g75 16384 X Fi a /\
-  75 * (16 * Fe X) <= g75 16384 X Fi a + 75 /\ 0 <= T225 X Fi a < 225 * D /\
-  37 * (75 * D) <= 2000 * I75 16384 X Fi a false /\ 1000 * I75 16384 X Fi a false <= 29 * (75 * D) /\
-  114 * (320 * D) <= 1000 * H0 16384 X Fi a /\ 1000 * H0 16384 X Fi a <= 116 * (320 * D) /\
-  2 * (24000 * D) <= 10000 * (75 * H0 16384 X Fi a - 1280 * I75 16384 X Fi a false).
-Proof using HF HX Ha HA. polyfin 64 X Fi a Hc HF HX Ha HA. Qed.
-End Even.
+Let C := if odd then 65536 else 16384.
+Let D := 16777216 * (P C X * P C X * P C X * P C X).
+(* 4800 times the value 4 I + 28 - h with which the woken register meets the list. *)
+Definition S4800 := 256 * I75 C X Fi a odd + 134400 - 15 * H0 C X Fi a.
+(* The sizes in the unit D are the same for both parities. Only the sign of the value differs. *)
+Lemma ratio :
+  1000000 * (qq a + 1) <= D /\ 25 * b3 C X a + 900 * qq a <= g75 C X Fi a <= 75 * D /\
+  75 * D <= 100 * I75 C X Fi a odd <= 67 * (75 * D) /\ 32 * D <= H0 C X Fi a <= 320 * D /\
+  if odd then 19 * (4800 * D) <= 8 * S4800 <= 24 * (4800 * D)
+  else 4800 * D <= - 8192 * S4800 /\ - 20 * S4800 <= 4800 * D.
+Proof using HF HX Ha HA.
+  unfold S4800, D, C. clear C D. destruct odd.
+  - polyfin 16 X Fi a (ltac:(lia) : 1 <= 16) HF HX Ha HA.
+  - polyfin 64 X Fi a (ltac:(lia) : 1 <= 64) HF HX Ha HA.
+Qed.
+End Ratio.
+(* What a level with a child needs besides: the gap in front of the pinch, and the value of the register that the left end
+   starts there. *)
+Lemma child_ratio X Fi a : 1 <= Fi -> 64 * Fi <= X -> 0 <= a -> 3 * a + 1 <= X ->
+  75 * (16 * Fe X) <= g75 16384 X Fi a + 75 /\ 45 * De X <= T225 X Fi a < 225 * De X.
+Proof. intros HF HX Ha HA. polyfin 64 X Fi a (ltac:(lia) : 1 <= 64) HF HX Ha HA. Qed.

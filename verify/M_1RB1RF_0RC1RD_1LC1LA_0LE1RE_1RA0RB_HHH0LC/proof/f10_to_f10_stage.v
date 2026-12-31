@@ -1,161 +1,50 @@
-(* 6 former files, each a module of its old name. *)
+(* 4 former files, each a module of its old name. *)
 From BusyCoq Require Import Individual62 ES_v3.
 From Coq Require Import Bool Arith List NArith ZArith Lia.
-From L3 Require Import e0_to_e0_fastphi e107_to_e472_return e111_conv_to_int e126_to_e402_gate e134_to_i06_rear e15_to_e17_bval e331_to_e709_stage
- e478_to_e478_gen.
+From L3 Require Import d18_to_d26_hand e111_conv_to_int e126_to_e402_gate e134_to_i06_rear e331_to_e709_stage e478_to_e478_gen e131_to_f79_base
+ e33_to_e108_tow.
+From L3 Require lin3e105_skel lin3e35_kap lin3e707_cost lin3e93_sweep.
 Import ListNotations.
 Unset Lia Cache. Unset Nia Cache.
 
 Module lin3f10_guard.
-Import lin3e105_skel lin3e111_marg lin3e35_kap lin3e707_train lin3e714_reserve lin3e714_step lin3e93_sweep.
+Import lin3e105_skel lin3e111_marg lin3e35_kap lin3e714_reserve lin3e714_step lin3e93_sweep lin3e126_read lin3f79_train.
 Local Open Scope Z_scope.
-Definition rOK r := 1<=r<=r.
-Lemma bounds_r r X k h q b s :
- rOK r -> 64<=X -> (64<=q)%nat -> margin r X k h q b s ->
- exists m,Mg s m /\ BQ q<=m /\ lin3xs6_rel.dn r*zl s<=lin3xs6_rel.nu r*(m-keep k X).
-Proof. intros (R0 & _) A Q. exact (lin3xs6_rel.boundsF r X k h q b s R0 A (or_introl Q)). Qed.
-Definition marker_r r X k h q b s g (R:rOK r) := marker_any r X k h q b s g (proj1 R).
 Theorem end_r r X k h q s g k' h' q' :
- rOK r -> 64<=X -> (64<=q)%nat -> k<>KV -> margin r X k h q 2 s ->
- BQ q<=Z.of_N g -> Z.of_N g<=64*X ->
- kend (k,h,q,2%nat) true (rN g)=Some (k',h',q',rN g) ->
- exists d,vend s true g=Some d /\ margin r X k' h' q' (rN g) d.
-Proof. intros (R & _) A Q K F L U E. exact (end_any r X k h q s true g _ R A Q K F (conj L U) E). Qed.
-Theorem unwrap_r r X h q s g :
- rOK r -> 64<=X -> (64<=q)%nat -> margin r X KV h q 1 s ->
- BQ q<=Z.of_N g -> Z.of_N g<=64*X ->
- exists d,vmk s g=Some d /\
- margin r X K1 (flipH h) (if Nat.eqb h 1 then q else q-1)%nat (4+rN g mod 2) d.
-Proof.
- intros R0 A Q F L U.
- destruct (open_any _ _ _ _ _ _ _ (proj1 R0) A (or_introl Q) F) as (Hd & I & m & -> & _ & R & Fi & M & B & C).
- assert (J:bres I=1%nat) by (unfold bokP in R;lia).
- destruct (vmk_mgR KV Hd q I g m ltac:(lia) M B
-    ltac:(rewrite J;exact L)) as (d & E & H & D).
- exists d. split;[exact E|]. split.
- - eapply vmk_sk;[exact E|exact Fi|reflexivity].
- - eexists. split;[exact H|].
-   rewrite J in D |- *. change (2*zl d=1*zl (KV,Hd,q,I)) in D.
-   change (lin3xs6_rel.dn r*zl (KV,Hd,q,I)<=lin3xs6_rel.nu r*(m-256*X)) in C.
-   change (lin3xs6_rel.dn r*zl d<=lin3xs6_rel.nu r*(m/2-Z.of_N g-4-32*X)).
-   destruct R0 as (R0 & _). lin3xs6_rel.resc.
-Qed.
+ (1<=r)%Z -> 256<=X -> margin r X k h q 2 s ->
+ BQ q<=Z.of_N g<=64*X ->
+ after (k,h,q,2%nat) Long g=Some (k',h',q',rN g) ->
+ exists d,Read s Long g d /\ margin r X k' h' q' (rN g) d.
+Proof. intros R A F U E. exact (read_to r X k h q 2 s Long g _ _ _ _ R A ltac:(lia) F U E). Qed.
 Definition snugR r k := margin r (p4 (PK k)).
-Lemma snugR_mono r r' k j h q b s :
- 1<=r<=r' -> snugR r k j h q b s -> snugR r' k j h q b s.
-Proof. exact (lin3xs6_rel.marginF_mono r r' (p4 (PK k)) j h q b s). Qed.
+
 End lin3f10_guard.
 
-Module lin3f43_vend.
-Import lin3e714_reserve lin3e126_foldz lin3e111_marg lin3e82_word lin3e105_skel lin3f10_guard lin3e93_sweep.
-Local Open Scope nat_scope.
-Local Opaque p4.
-Lemma mde_bound q : (4*(mdeZ (Z.of_nat q)+1)+32*Z.of_nat q+76<=BQ q)%Z.
-Proof.
- unfold BQ,mdeZ. cbv zeta. polys q. unfold mfZ in *. nia.
-Qed.
-Local Opaque BQ.
-Lemma bres_end V g : (exists j,(V=4*j-Z.of_N g)%Z) -> bres V=rN g.
-Proof.
- intros (j & ->). destruct (bres_spec (4*j-Z.of_N g)) as (d & D & L).
- unfold rN. pose proof (N.mod_lt g 4 ltac:(lia)). pose proof (N.div_mod g 4 ltac:(lia)). lia.
-Qed.
-Ltac iftrue := match goal with |- context[if ?c then _ else _] =>
-  let H:=fresh in assert (H:c=true) by (rewrite ?andb_true_iff,?Z.leb_le,?Z.ltb_lt;lia);rewrite H;clear H end.
-Ltac iffalse := match goal with |- context[if ?c then _ else _] =>
-  let H:=fresh in assert (H:c=false) by (apply Z.leb_gt;lia);rewrite H;clear H end.
-Lemma vend_e2 r X h q b s g :
- rOK r -> (64<=X)%Z -> 64<=q -> (BQ q<=Z.of_N g<=64*X)%Z -> margin r X KE h q b s ->
- exists a h' q',vendV s g=Some a /\ margin r X KE h' q' (rN g) a /\ q+1<=q'<=q+2.
-Proof.
- intros R0 A Q [L U] F. pose proof R0 as [R1 _].
- destruct (bounds_r r _ _ _ _ _ _ R0 A Q F) as (m & M & B & D).
- destruct F as (F & _). destruct s as [[[j Hd] v] I].
- destruct F as (-> & Len & -> & _).
- pose proof (mde_bound q) as MB. assert (ME:(0<=mdeZ (Z.of_nat q))%Z) by (unfold mdeZ;nia). pose proof (bres_lt I) as BL.
- assert (RN:rN g<4) by (unfold rN;pose proof (N.mod_lt g 4 ltac:(lia));lia).
- unfold keep in D. cbn [isV zl] in D.
- destruct Hd as [|hd [|i l]];cbn [Mg] in M.
- - cbn [vendV]. unfold lval. cbn [hv].
-   destruct M as [M|M].
-   + iftrue. iftrue. eexists. exists 1,(1+q). split;[reflexivity|]. split;[|lia].
-     split.
-     * cbn [fits length]. repeat split. unfold bokP. left. split;[exact RN|]. apply bres_end.
-       exists (-2*I-4+4*p4 q)%Z. lia.
-     * exists (8*m-Z.of_N g-16)%Z. cbn [Mg zl Z.of_nat]. change (1+q) with (S q). rewrite !p4S'.
-       unfold keep. cbn [isV]. split;[split;lia|lin3xs6_rel.resc].
-   + iftrue. iffalse. iftrue. eexists. exists 1,(1+q). split;[reflexivity|]. split;[|lia].
-     split.
-     * cbn [fits length]. repeat split. unfold bokP. left. split;[exact RN|]. apply bres_end.
-       exists (-2*I-4+4*p4 q)%Z. lia.
-     * exists (8*m-Z.of_N g-16)%Z. cbn [Mg zl Z.of_nat]. change (1+q) with (S q). rewrite !p4S'.
-       unfold keep. cbn [isV]. split;[split;lia|lin3xs6_rel.resc].
- - destruct M as [Hh M].
-   assert (Cases:hd=0 \/ hd=1) by lia. clear Hh.
-   destruct Cases as [-> | ->];cbn [Z.of_nat Pos.of_succ_nat] in M;
-   cbn [vendV];unfold lval;cbn [hv];rewrite p4S';cbn [Z.of_nat Pos.of_succ_nat];
-   (iftrue;exists ((KE,[],2+q,(-8*I-16+32*p4 q-Z.of_N g)%Z):sst),0,(2+q);split;[reflexivity|];split;[|lia];
-    split;
-    [cbn [fits length];repeat split;unfold bokP;left;split;[exact RN|];apply bres_end;
-     exists (-2*I-4+8*p4 q)%Z;lia
-    |exists (8*m-Z.of_N g-16)%Z;cbn [Mg zl];change (2+q) with (S (S q));rewrite !p4S';
-     unfold keep;cbn [isV];split;[|lin3xs6_rel.resc]]).
-   + left. lia.
-   + right. lia.
- - destruct M.
-Qed.
-End lin3f43_vend.
-
-Module lin3i05_turn.
-Import lin3e93_sweep lin3e105_skel lin3e111_marg lin3e714_reserve lin3e714_step lin3f10_guard.
-Local Open Scope nat_scope. Local Open Scope Z_scope.
-Theorem turn_v r X h q s g :
- rOK r -> 64<=X -> (64<=q)%nat -> margin r X KV h q 3 s ->
- BQ q<=Z.of_N g -> Z.of_N g<=64*X ->
- exists d,vmk s g=Some d /\ margin r X KE h q (rN g) d.
-Proof.
- intros (R & _) A Q F L U. exact (turn_any r X h q 3 s g R A ltac:(lia) (or_introl Q) (or_intror eq_refl) F L ltac:(lia)).
-Qed.
-Local Open Scope nat_scope.
-End lin3i05_turn.
-
 Module lin3f10_train.
-Import lin3e105_skel lin3e123_tg lin3e35_kap lin3e707_cost lin3e17_val lin3e707_token lin3e707_train lin3e714_train lin3f10_guard lin3e93_sweep.
+Import lin3f79_train lin3e714_step lin3e105_skel lin3e35_kap lin3e707_cost lin3e17_val lin3e707_token lin3e707_train lin3e714_train lin3f10_guard
+ lin3e93_sweep.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
-Lemma broad_read_r r k j h q b s g :
- rOK r -> 3<=k -> 64<=q<=ceiling k -> j<>KV -> snugR r k j h q b s ->
- broad k g -> exists d,vmk s g=Some d /\ snugR r k j h (S q) (rN g) d.
-Proof.
- intros R0 K (Q & U) J F (L & H).
- destruct (large_scale k K) as (A & B & C).
- apply (marker_r r) with (b:=b);try assumption;try lia.
- pose proof (small_cost (P0K k) q ltac:(lia) U).
- unfold mkGc. destruct j,b as [|[|[|[|[|b]]]]];lia.
-Qed.
 Theorem broad_train_r r k j h gs g :
- rOK r -> 3<=k -> j<>KV -> Forall (broad k) gs -> broad k g ->
- forall q b s,64<=q -> q+length gs+1<=ceiling k ->
+ (1<=r)%Z -> 3<=k -> j<>KV -> Forall (broad k) gs -> broad k g ->
+ forall q b s,q+length gs+1<=ceiling k ->
  snugR r k j h q b s ->
- exists d,vtrain s (gs++[g])=Some d /\ snugR r k j h (q+length gs+1) (rN g) d.
+ exists d,Train s (gs++[g]) d /\ snugR r k j h (q+length gs+1) (rN g) d.
 Proof.
- intros R0 K J L G. induction L as [|x xs X L IH];intros q b s Q U F;cbn [length] in *.
- - destruct (broad_read_r r k j h q b s _ R0 K ltac:(lia) J F G) as (d & E & D).
-   exists d. cbn [app vtrain]. rewrite E. replace (q+0+1) with (S q) by lia. auto.
- - destruct (broad_read_r r k j h q b s _ R0 K ltac:(lia) J F X) as (d & E & D).
-   cbn [app vtrain]. rewrite E.
-   replace (q+S (length xs)+1) with (S q+length xs+1) by lia.
-   exact (IH (S q) _ _ ltac:(lia) ltac:(lia) D).
+ intros R K J L G q b s U F. destruct (large_scale k K) as (A & B & C).
+ assert (W:Forall (broad k) (gs++[g])) by (apply Forall_app;auto).
+ destruct (floor_train r (p4 (PK k)) j h (p4 (P0K k)) (gs++[g]) R ltac:(lia) J W q b s) as (d & T & M);[|exact F|].
+ - apply small_cost;[lia|]. rewrite length_app. cbn [length]. unfold ceiling in U. unfold limit. lia.
+ - exists d. split;[exact T|]. rewrite endRes_snoc,length_app,Nat.add_assoc in M. exact M.
 Qed.
 Theorem units_read_r r k j h p :
- rOK r -> 3<=k -> j<>KV -> p<=PK k ->
- forall q s,64<=q -> snugR r k j h q 2 s ->
- exists d,vtrain s (dtsN p)=Some d /\ snugR r k j h (q+p) 2 d.
-Proof. intros (R0 & _) K J P. pose proof (large_scale k K). exact (six_train r (PK k) j h p R0 ltac:(unfold PK;lia) J P). Qed.
+ (1<=r)%Z -> 3<=k -> j<>KV -> p<=PK k ->
+ forall q s,snugR r k j h q 2 s ->
+ exists d,Train s (dtsN p) d /\ snugR r k j h (q+p) 2 d.
+Proof. intros R0 K J P. pose proof (large_scale k K). exact (six_train r (PK k) j h p R0 ltac:(unfold PK;lia) J (le_S _ _ P)). Qed.
 End lin3f10_train.
 
 Module lin3f10_body.
-Import lin3e111_int lin3e0_fastphi lin3e35_kap lin3e17_val lin3e707_token lin3e707_train lin3e331_unit lin3e709_body lin3f10_guard lin3f10_train
- lin3e93_sweep.
+Import lin3f79_train lin3e111_int lin3e35_kap lin3e17_val lin3e707_token lin3e707_train lin3e709_body lin3f10_guard lin3f10_train lin3e93_sweep.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
 (* Both lean and fallen heads consist of broad gaps, the last with
    residue two, followed by a possibly shorter train of units. *)
@@ -163,20 +52,21 @@ Definition head_train k n ts :=
  exists gs g p,ts=(gs++[g])++dtsN p /\ n=length gs+1+p /\ p<=PK k /\
   Forall (broad k) gs /\ broad k g /\ lin3e105_skel.rN g=2.
 Lemma head_read_r r k j h q s n ts :
- rOK r -> 3<=k -> j<>KV -> 64<=q -> q+n<=ceiling k ->
+ (1<=r)%Z -> 3<=k -> j<>KV -> q+n<=ceiling k ->
  head_train k n ts -> snugR r k j h q 2 s ->
- exists d,vtrain s ts=Some d /\ snugR r k j h (q+n) 2 d.
+ exists d,Train s ts d /\ snugR r k j h (q+n) 2 d.
 Proof.
- intros R0 K J Q C (gs & g & p & -> & -> & P & A & B & G) F.
- destruct (broad_train_r r k j h gs g R0 K J A B q 2 s Q ltac:(lia) F) as (a & E & D).
- rewrite G in D. rewrite vtrain_app,E. replace (q+(length gs+1+p)) with (q+length gs+1+p) by lia.
- exact (units_read_r r k j h p R0 K J P (q+length gs+1) a ltac:(lia) D).
+ intros R0 K J C (gs & g & p & -> & -> & P & A & B & G) F.
+ destruct (broad_train_r r k j h gs g R0 K J A B q 2 s ltac:(lia) F) as (a & E & D).
+ rewrite G in D. replace (q+(length gs+1+p)) with (q+length gs+1+p) by lia.
+ destruct (units_read_r r k j h p R0 K J P (q+length gs+1) a D) as (d & T & M).
+ exists d. exact (conj (train_app _ _ _ _ _ E T) M).
 Qed.
 Lemma lean_train k p t : P0K k<=p<PK k -> broad k (t-2)%N ->
- head_train k (PK k+1) (fast_lean p (PK k-p-1) t++dtsN p).
+ head_train k (PK k+1) (lin3e108_l1.leanGs p (PK k-p-1) t++dtsN p).
 Proof.
- intros P T. unfold fast_lean.
- exists (map (fun i=>(6*LpF (p+i))%N) (rev (seq 1 (PK k-p-1)))++[(t-2)%N]),(6*LpF p)%N,p.
+ intros P T. unfold lin3e108_l1.leanGs.
+ exists (map (fun i=>(6*lin3b1_jump.LpN (p+i))%N) (rev (seq 1 (PK k-p-1)))++[(t-2)%N]),(6*lin3b1_jump.LpN p)%N,p.
  split;[rewrite <-!app_assoc;reflexivity|].
  split;[rewrite length_app,length_map,length_rev,length_seq;cbn [length];lia|].
  split;[lia|]. split;[|exact (conj (inner_gap k p P) (six_res p))].
@@ -187,21 +77,19 @@ Qed.
 End lin3f10_body.
 
 Module lin3f10_stage.
-Import lin3e35_kap lin3e17_val lin3e707_train lin3e708_shape lin3e331_unit lin3e709_body lin3f10_guard lin3f10_train lin3f10_body lin3e93_sweep.
+Import lin3f79_train lin3e35_kap lin3e17_val lin3e707_train lin3e708_shape lin3e709_body lin3f10_guard lin3f10_train lin3f10_body lin3e93_sweep.
 Local Open Scope Z_scope. Local Open Scope nat_scope.
-Definition phase_r r k (f:bool) q :=
- if f then snugR r k KE 1 q 2 else snugR r k K1 0 q 2.
 Lemma core_read_r r k G n m o j h q s :
- rOK r -> 3<=k -> j<>KV -> 64<=q -> q+PK k+1<=ceiling k ->
+ (1<=r)%Z -> 3<=k -> j<>KV -> q+PK k+1<=ceiling k ->
  emitted k G n m o -> snugR r k j h q 2 s ->
- exists d,vtrain s (core k o)=Some d /\ snugR r k j h (q+length (core k o)) 2 d.
+ exists d,Train s (core k o) d /\ snugR r k j h (q+length (core k o)) 2 d.
 Proof.
- intros R0 K J Q C D F. destruct D as [g xs A B X Y|p t g xs L T A B X Y].
- - cbn [core]. rewrite dtsN_length. exact (units_read_r r k j h _ R0 K J (le_n _) _ _ Q F).
+ intros R0 K J C D F. destruct D as [g xs A B X Y|p t g xs L T A B X Y].
+ - cbn [core]. rewrite dtsN_length. exact (units_read_r r k j h _ R0 K J (le_n _) _ _ F).
  - cbn [core]. rewrite app_length,dtsN_length.
-   assert (H:length (fast_lean p (PK k-p-1) t)=PK k-p-1+2).
-   { unfold fast_lean. rewrite app_length,length_map,length_rev,length_seq. reflexivity. }
+   assert (H:length (lin3e108_l1.leanGs p (PK k-p-1) t)=PK k-p-1+2).
+   { unfold lin3e108_l1.leanGs. rewrite app_length,length_map,length_rev,length_seq. reflexivity. }
    rewrite H. replace (q+(PK k-p-1+2+p)) with (q+(PK k+1)) by lia.
-   exact (head_read_r r k j h q s (PK k+1) _ R0 K J Q ltac:(lia) (lean_train k p t L T) F).
+   exact (head_read_r r k j h q s (PK k+1) _ R0 K J ltac:(lia) (lean_train k p t L T) F).
 Qed.
 End lin3f10_stage.

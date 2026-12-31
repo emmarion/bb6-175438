@@ -1,15 +1,15 @@
 (* 1 former file, as a module of its old name. *)
 From Coq Require Import Bool Arith List NArith ZArith Lia.
-From L3 Require Import d0_to_e18_cycle e221_to_e308_gate e237_to_xx0_contact e270_to_e615_leaf e306_to_e534_residue e311_to_e525_entry
- e37_to_e127_toti e39_to_e311_floor e39_to_w48_pow e83_to_e105_model e89_to_e701_range.
+From L3 Require lin3e27_geo.
+From L3 Require Import e237_to_xx0_contact e39_to_e311_floor.
 Unset Lia Cache. Unset Nia Cache.
 Local Open Scope Z_scope.
 
 Module lin3exv_law.
 (* The recursion of the rows as one factored identity, on numbers only.
      l = growth of a row, m = l (4l-3) (so the next row's growth is m^2), X = 4^P of the row, V = (l-1) x + kap the mass of a value x.
-   At visit 4t on an ordinary row or 4t-1 on the root, take marker
-   2t. The next row's marker zero at visit t-3 satisfies
+   At date 4t of any entry of the table (for the root this is its physical
+   date 4t-1), take marker 2t. The next row's marker zero at visit t-3 satisfies
      m^3 * V' = Sp l * Gr l X * V       (exact, lin3exv_rows.four_exact)
    Dividing a mass by its price coefficient and row width, its
    value grows by a factor between three and four. *)
@@ -39,7 +39,6 @@ Proof.
  assert (Zb:(m*m-1)*(8*x)<=8*z<=(m*m-1)*(8*x+X)).
  { rewrite <-S. unfold z. pose proof (Z.mul_le_mono_nonneg_l _ _ _ T (proj1 A)).
    pose proof (Z.mul_le_mono_nonneg_l _ _ _ T (proj2 A)). lia. }
- replace (Sp l*Gr l X*((l-1)*x+a)) with (Gr l X*z) in E by (unfold z;ring).
  assert (H:0<=Y) by (unfold Y;apply Z.mul_nonneg_nonneg;[lia|apply Z.pow_nonneg;lia]).
  assert (U:0<m^3) by (apply Z.pow_pos_nonneg;lia).
  assert (R:0<m^3*(m*m-1)) by (apply Z.mul_pos_pos;[lia|clear - M;nia]).

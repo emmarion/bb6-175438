@@ -50,7 +50,6 @@ Lemma AK_ct K'' pp d : AK (0 :: pp :: K'') -> Z.le (hf d) (fst (st (0 :: pp :: K
 Proof.
   cbn [AK st]. unfold step. destruct (st K'') as [s t]. cbn [fst snd]. intros (H1 & H2 & H3) H4 H5.
   pose proof (hf_spec d). pose proof (hf_spec (d - 4)). pose proof (hf_spec pp). pose proof (hf_spec (S pp)).
-  change (hf 0) with 0%Z in *.
   split; [lia|]. split; [lia|]. split; [lia|exact H3].
 Qed.
 Lemma AK_end0 K2 b : AK (0 :: b :: K2) -> Z.le 2 (fst (st (0 :: b :: K2))) -> AK (0 :: S b :: K2).
@@ -61,139 +60,115 @@ Proof.
 Qed.
 Lemma AK_end1 K1 f : AK (S f :: K1) -> AK (f :: K1).
 Proof. cbn [AK]. intros [H1 H2]. pose proof (hf_spec f). pose proof (hf_spec (S f)). split; [lia|exact H2]. Qed.
-Fixpoint potD (pos : nat) (D : list nat) : nat :=
-  match D with
-  | [] => 0
-  | d :: D' => match D' with
-               | [] => 2 * pos * d
-               | _ => (if Nat.even (length D') then 2 * pos * (d - 1) else d - 1) + potD (S pos) D'
-               end
-  end.
-Fixpoint potK (hi : bool) (K : list nat) : nat :=
-  match K with [] => 0 | d :: K' => (if hi then 2 * length K * (d - 1) else d - 1) + potK (negb hi) K' end.
-Lemma evS n : Nat.even (S n) = negb (Nat.even n).
-Proof. rewrite Nat.even_succ, <- Nat.negb_even. reflexivity. Qed.
-Lemma potD_cons pos d D' : D' <> [] ->
-  potD pos (d :: D') = (if Nat.even (length D') then 2 * pos * (d - 1) else d - 1) + potD (S pos) D'.
-Proof. destruct D'; [congruence|reflexivity]. Qed.
-Lemma pot_zip K : forall D, D <> [] -> potD 1 (rev K ++ D) = potK (Nat.even (length D)) K + potD (S (length K)) D.
+(* ds : the digit sum; a pass that turns takes 3 off it.
+   tame k D : the digits at an even distance below k from the right end are at most 1.  No pass spoils this,
+   and a pass that reads carries it from k to k + 2: a carry leaves a 2 two places to the left of a digit which was too large.
+   settled k r K : the same for the stack K with r digits to the right of it; there all digits are at most 2. *)
+Fixpoint ds (D : list nat) : nat := match D with [] => 0 | d :: D' => d + ds D' end.
+Lemma ds_app A : forall B, ds (A ++ B) = ds A + ds B.
+Proof. induction A as [|a A IH]; intro B; [reflexivity|]. cbn [app ds]. rewrite IH. lia. Qed.
+Lemma ds_rev K : ds (rev K) = ds K.
+Proof. induction K as [|a K IH]; [reflexivity|]. cbn [rev ds]. rewrite ds_app, IH. cbn [ds]. lia. Qed.
+Fixpoint tame (k : nat) (D : list nat) : Prop :=
+  match D with [] => True | d :: D' => (Nat.even (length D') = true -> length D' < k -> d <= 1) /\ tame k D' end.
+Fixpoint settled (k r : nat) (K : list nat) : Prop :=
+  match K with [] => True | d :: K' => d <= 2 /\ (Nat.even r = true -> r < k -> d <= 1) /\ settled k (S r) K' end.
+Definition bits (K : list nat) : Prop := match K with [] => True | a :: K' => a <= 1 /\ match K' with [] => True | b :: _ => b <= 1 end end.
+Lemma tame0 D : tame 0 D.
+Proof. induction D as [|d D IH]; [exact I|]. split; [lia|exact IH]. Qed.
+Lemma settled_tame k K : forall D j, j <= k -> settled k (length D) K -> tame j D -> tame j (rev K ++ D).
 Proof.
-  induction K as [|d K IH]; intros D HD; [reflexivity|].
-  cbn [rev]. rewrite <- app_assoc. cbn [app]. rewrite IH by discriminate. rewrite (potD_cons _ d D HD).
-  cbn [length potK]. rewrite evS. destruct (Nat.even (length D)); cbn [negb]; lia.
+  induction K as [|d K IH]; intros D j L S T; [exact T|]. destruct S as (_ & S1 & S2).
+  cbn [rev]. rewrite <- app_assoc. apply (IH (d :: D)); [exact L|exact S2|]. split; [intros; apply S1; lia || assumption|exact T].
 Qed.
-Lemma pot_zip1 K f : potD 1 (rev (f :: K)) = potK false K + 2 * S (length K) * f.
-Proof. cbn [rev]. rewrite pot_zip by discriminate. reflexivity. Qed.
-Lemma pot_turn K' p d D' : 2 <= d -> 1 <= p ->
-  potD 1 (rev ((d - 2) :: (p - 1) :: K') ++ D') + 1 <= potD 1 (rev (p :: K') ++ d :: D').
-Proof.
-  intros Hd Hp. destruct D' as [|d2 D2].
-  - rewrite app_nil_r, pot_zip1, (pot_zip (p :: K') [d]) by discriminate. cbn [potK potD length Nat.even negb]. nia.
-  - rewrite !pot_zip by discriminate. rewrite (potD_cons _ d (d2 :: D2)) by discriminate.
-    cbn [length]. rewrite !evS. cbn [potK length]. destruct (Nat.even (length D2)); cbn [negb]; nia.
-Qed.
-Lemma pot_carry K'' pp d D' : 2 <= d ->
-  potD 1 (rev ((d - 2) :: 1 :: S pp :: K'') ++ D') + (if Nat.even (length D') then 2 else 0) <= potD 1 (rev (0 :: pp :: K'') ++ d :: D').
-Proof.
-  intros Hd. destruct D' as [|d2 D2].
-  - rewrite app_nil_r, pot_zip1, (pot_zip (0 :: pp :: K'') [d]) by discriminate. cbn [potK potD length Nat.even negb]. nia.
-  - rewrite !pot_zip by discriminate. rewrite (potD_cons _ d (d2 :: D2)) by discriminate.
-    cbn [length]. rewrite !evS. cbn [potK length]. destruct (Nat.even (length D2)); cbn [negb]; nia.
-Qed.
-Lemma pot_ct K'' pp d D' : 4 <= d ->
-  potD 1 (rev ((d - 4) :: 0 :: S pp :: K'') ++ D') + 1 <= potD 1 (rev (0 :: pp :: K'') ++ d :: D').
-Proof.
-  intros Hd. destruct D' as [|d2 D2].
-  - rewrite app_nil_r, pot_zip1, (pot_zip (0 :: pp :: K'') [d]) by discriminate. cbn [potK potD length Nat.even negb]. nia.
-  - rewrite !pot_zip by discriminate. rewrite (potD_cons _ d (d2 :: D2)) by discriminate.
-    cbn [length]. rewrite !evS. cbn [potK length]. destruct (Nat.even (length D2)); cbn [negb]; nia.
-Qed.
-Lemma pot_end1 K1 f : potD 1 (rev (f :: K1)) + 1 <= potD 1 (rev (S f :: K1)).
-Proof. rewrite !pot_zip1. nia. Qed.
-Lemma pot_end0 K2 b : potD 1 (rev (0 :: S b :: K2)) <= potD 1 (rev (0 :: b :: K2)) + 1.
-Proof. rewrite !pot_zip1. cbn [potK length]. lia. Qed.
+Lemma settled_shift k K : forall r, settled k r K -> settled k (S (S r)) K.
+Proof. induction K as [|d K IH]; intros r S; [exact I|]. destruct S as (S1 & S2 & S3). split; [exact S1|]. split; [intros X Y; apply S2; [exact X|lia]|exact (IH _ S3)]. Qed.
 Fixpoint alt (lo : bool) (K : list nat) : Prop :=
   match K with [] => True | d :: K1 => d <= (if lo then 2 else 1) /\ alt (negb lo) K1 end.
-Definition good (hi : bool) (K : list nat) : Prop :=
-  match K with
-  | [] => True
-  | d :: K1 => d <= 1 /\ (if hi then match K1 with [] => True | b :: K2 => b <= 1 /\ alt false K2 end else alt false K1)
-  end.
 Definition PF (D : list nat) : Prop := exists K1, rev D = 0 :: K1 /\ alt true K1.
-Lemma good_push e K d : good (negb e) K -> d <= 1 -> good e (d :: K).
+Lemma evS n : Nat.even (S n) = negb (Nat.even n).
+Proof. rewrite Nat.even_succ, <- Nat.negb_even. reflexivity. Qed.
+Lemma settled_alt k K : forall r, r + length K <= k -> settled k r K -> alt (negb (Nat.even r)) K.
 Proof.
-  destruct e; cbn [negb good]; intros G Hd; (split; [exact Hd|]).
-  - destruct K as [|b K2]; [exact I|]. exact G.
-  - destruct K as [|p K1]; [exact I|]. cbn [alt negb]. destruct G as [G1 G2]. split; [exact G1|].
-    destruct K1 as [|b K2]; [exact I|]. cbn [alt negb]. destruct G2. split; [lia|assumption].
+  induction K as [|d K IH]; intros r L S; [exact I|]. destruct S as (S1 & S2 & S3). cbn [length] in L. split.
+  - destruct (Nat.even r); [apply S2; [reflexivity|lia]|exact S1].
+  - rewrite <- evS. apply IH; [lia|exact S3].
 Qed.
-Lemma scan K0 : forall D K, D <> [] -> J K D ->
+Lemma settled_end k K : settled k 0 (0 :: K) -> tame k (rev (0 :: K)) /\ (length (0 :: K) <= k -> PF (rev (0 :: K))).
+Proof.
+  intro S. split.
+  - rewrite <- (app_nil_r (rev (0 :: K))). exact (settled_tame k (0 :: K) [] k (le_n k) S I).
+  - intro L. exists K. rewrite rev_involutive. split; [reflexivity|]. exact (settled_alt k K 1 L (proj2 (proj2 S))).
+Qed.
+(* One pass, from the stack K with K0 below it. *)
+Lemma scan K0 : forall D K, J K D ->
   match dsc (K ++ K0) D with
-  | DTurn D' => exists D1, D' = rev K0 ++ D1 /\ Inv D1 /\ fin D1 = stD (st K) D /\ length D1 = length K + length D /\
-                 potD 1 D1 + 1 <= potD 1 (rev K ++ D)
-  | DEnd K' => exists K1, K' = K1 ++ K0 /\ AK K1 /\ st K1 = stD (st K) D /\ length K1 = length K + length D /\
-                 potD 1 (rev K1) <= potD 1 (rev K ++ D) /\
-                 (potD 1 (rev K1) + 2 <= potD 1 (rev K ++ D) \/ (good (Nat.even (length D)) K -> good true K1))
+  | DTurn D' => exists D1, D' = rev K0 ++ D1 /\ Inv D1 /\ fin D1 = stD (st K) D /\ length D1 = length K + length D /\ ds D1 + 3 = ds K + ds D /\
+                 forall k, tame k D -> bits K -> settled (k + 2) (length D) K -> tame k D1
+  | DEnd K' => exists K1, K' = K1 ++ K0 /\ AK K1 /\ st K1 = stD (st K) D /\ length K1 = length K + length D /\ ds K1 = ds K + ds D /\
+                 forall k, tame k D -> bits K -> settled (k + 2) (length D) K -> bits K1 /\ settled (k + 2) 0 K1
   | DFail => False
   end.
 Proof.
-  induction D as [|d D' IH]; intros K Hne [HA HD]; [congruence|]. clear Hne.
-  cbn [AD] in HD. destruct HD as [Hd HD']. pose proof (hf_spec d) as Hhf.
-  cbn [dsc]. destruct (Nat.leb_spec d 1) as [Hd1|Hd2].
-  -
-    assert (HJ : J (d :: K) D') by (split; [cbn [AK]; split; assumption|exact HD']).
-    destruct D' as [|d2 D2].
-    + cbn [dsc]. exists (d :: K). split; [reflexivity|]. split; [exact (proj1 HJ)|]. split; [reflexivity|].
-      split; [cbn [length]; lia|]. split; [cbn [rev]; lia|]. right. intro G. apply (good_push true K d G Hd1).
-    + specialize (IH (d :: K) ltac:(discriminate) HJ). change ((d :: K) ++ K0) with (d :: K ++ K0) in IH.
-      replace (rev (d :: K) ++ d2 :: D2) with (rev K ++ d :: d2 :: D2) in IH by (cbn [rev]; rewrite <- app_assoc; reflexivity).
-      destruct (dsc (d :: K ++ K0) (d2 :: D2)) as [Dt|Ke|]; [| |exact IH].
-      * destruct IH as (D1 & E1 & E2 & E3 & E4 & E5). exists D1. split; [exact E1|]. split; [exact E2|].
-        split; [exact E3|]. split; [cbn [length] in *; lia|exact E5].
-      * destruct IH as (K1 & E1 & E2 & E3 & E4 & E5 & E6). exists K1. split; [exact E1|]. split; [exact E2|].
-        split; [exact E3|]. split; [cbn [length] in *; lia|]. split; [exact E5|].
-        destruct E6 as [E6|E6]; [left; exact E6|right]. intro G. apply E6. apply good_push; [|exact Hd1].
-        rewrite <- evS. exact G.
-  - destruct K as [|p K'].
-    + exfalso. cbn [st fst] in Hd. lia.
-    + cbn [app]. destruct (Nat.leb_spec 1 p) as [Hp|Hp].
-      *
-        exists (rev ((d - 2) :: (p - 1) :: K') ++ D').
-        split; [cbn [rev]; rewrite rev_app_distr, <- !app_assoc; reflexivity|].
-        assert (HJ : J ((d - 2) :: (p - 1) :: K') D').
-        { split; [apply AK_turn; assumption|]. rewrite st_turn by assumption. exact HD'. }
-        destruct (J_unzip _ _ HJ) as [I1 I2]. split; [exact I1|]. split; [rewrite I2, st_turn by assumption; reflexivity|].
-        split; [rewrite length_app; cbn [rev length]; rewrite !length_app, length_rev; cbn [length]; lia|].
-        apply pot_turn; assumption.
-      * assert (p = 0) by lia. subst p. destruct K' as [|pp K''].
-        { exfalso. cbn [st step fst snd] in Hd. lia. }
-        cbn [app].
-        destruct (Nat.leb_spec d 3) as [Hd3|Hd4].
-        --
-           assert (HJ : J ((d - 2) :: 1 :: S pp :: K'') D').
-           { split; [apply AK_carry; assumption|]. rewrite st_carry by assumption. exact HD'. }
-           pose proof (pot_carry K'' pp d D' Hd2) as HP.
-           destruct D' as [|d2 D2].
-           ++ cbn [dsc]. exists ((d - 2) :: 1 :: S pp :: K''). split; [reflexivity|]. split; [exact (proj1 HJ)|].
-              split; [rewrite st_carry by assumption; reflexivity|]. split; [cbn [length]; lia|].
-              rewrite app_nil_r in HP. cbn [length Nat.even] in HP. split; [lia|left; lia].
-           ++ specialize (IH ((d - 2) :: 1 :: S pp :: K'') ltac:(discriminate) HJ).
-              change (((d - 2) :: 1 :: S pp :: K'') ++ K0) with ((d - 2) :: 1 :: S pp :: K'' ++ K0) in IH.
-              destruct (dsc ((d - 2) :: 1 :: S pp :: K'' ++ K0) (d2 :: D2)) as [Dt|Ke|]; [| |exact IH].
-              ** destruct IH as (D1 & E1 & E2 & E3 & E4 & E5). exists D1. split; [exact E1|]. split; [exact E2|].
-                 split; [rewrite E3, st_carry by assumption; reflexivity|]. split; [cbn [length] in *; lia|lia].
-              ** destruct IH as (K1 & E1 & E2 & E3 & E4 & E5 & E6). exists K1. split; [exact E1|]. split; [exact E2|].
-                 split; [rewrite E3, st_carry by assumption; reflexivity|]. split; [cbn [length] in *; lia|]. split; [lia|].
-                 destruct E6 as [E6|E6]; [left; lia|].
-                 destruct (Nat.even (length (d2 :: D2))) eqn:EV; [left; lia|right].
-                 intro G. apply E6. change (length (d :: d2 :: D2)) with (S (length (d2 :: D2))) in G. rewrite evS, EV in G. cbn [negb good] in G. destruct G as (_ & G1 & G2).
-                 cbn [good alt negb]. repeat split; try lia. exact G2.
-        --
-           exists (rev ((d - 4) :: 0 :: S pp :: K'') ++ D').
-           split; [cbn [rev]; rewrite rev_app_distr, <- !app_assoc; reflexivity|].
-           assert (HJ : J ((d - 4) :: 0 :: S pp :: K'') D').
-           { split; [apply AK_ct; assumption|]. rewrite st_ct by assumption. exact HD'. }
-           destruct (J_unzip _ _ HJ) as [I1 I2]. split; [exact I1|]. split; [rewrite I2, st_ct by assumption; reflexivity|].
-           split; [rewrite length_app; cbn [rev length]; rewrite !length_app, length_rev; cbn [length]; lia|].
-           apply pot_ct; assumption.
+  induction D as [|d D' IH]; intros K [HA HD].
+  { exists K. cbn [length ds stD]. repeat (split; [first [reflexivity|assumption|lia]|]). auto. }
+  cbn [AD] in HD. destruct HD as [Hd HD']. cbn [dsc].
+  (* the rest of the pass goes on with the stack K2 *)
+  assert (GO : forall K2, AK K2 -> st K2 = st (d :: K) -> length K2 = S (length K) -> ds K2 = ds K + d ->
+    (forall k, tame k (d :: D') -> bits K -> settled (k + 2) (S (length D')) K -> bits K2 /\ settled (k + 2) (length D') K2) ->
+    match dsc (K2 ++ K0) D' with
+    | DTurn D'' => exists D1, D'' = rev K0 ++ D1 /\ Inv D1 /\ fin D1 = stD (st K) (d :: D') /\ length D1 = length K + length (d :: D') /\
+                     ds D1 + 3 = ds K + ds (d :: D') /\
+                     forall k, tame k (d :: D') -> bits K -> settled (k + 2) (length (d :: D')) K -> tame k D1
+    | DEnd K' => exists K1, K' = K1 ++ K0 /\ AK K1 /\ st K1 = stD (st K) (d :: D') /\ length K1 = length K + length (d :: D') /\
+                     ds K1 = ds K + ds (d :: D') /\
+                     forall k, tame k (d :: D') -> bits K -> settled (k + 2) (length (d :: D')) K -> bits K1 /\ settled (k + 2) 0 K1
+    | DFail => False
+    end).
+  { intros K2 A S L U W. assert (HJ : J K2 D') by (split; [exact A|rewrite S; exact HD']).
+    specialize (IH K2 HJ). rewrite S, L, U in IH. cbn [length ds].
+    destruct (dsc (K2 ++ K0) D') as [Dt|Ke|]; [| |exact IH]; destruct IH as (R & E1 & E2 & E3 & E4 & E5 & E6);
+      exists R; (split; [exact E1|]); (split; [exact E2|]); (split; [exact E3|]); (split; [lia|]); (split; [lia|]);
+      intros k T1 T2 T3; destruct (W k T1 T2 T3); apply E6; first [exact (proj2 T1)|assumption]. }
+  (* the pass turns: the stack K3 stays, the digits F come back *)
+  assert (TURN : forall K3 F, J (rev F ++ K3) D' -> st (rev F ++ K3) = st (d :: K) -> length F + length K3 = S (length K) -> ds F + ds K3 + 3 = ds K + d ->
+    (forall k, tame k (d :: D') -> bits K -> settled (k + 2) (S (length D')) K -> tame k (F ++ D') /\ settled (k + 2) (length (F ++ D')) K3) ->
+    exists D1, rev (K3 ++ K0) ++ F ++ D' = rev K0 ++ D1 /\ Inv D1 /\ fin D1 = stD (st K) (d :: D') /\ length D1 = length K + length (d :: D') /\
+      ds D1 + 3 = ds K + ds (d :: D') /\
+      forall k, tame k (d :: D') -> bits K -> settled (k + 2) (length (d :: D')) K -> tame k D1).
+  { intros K3 F HJ S L U W. exists (rev K3 ++ F ++ D'). destruct (J_unzip _ _ HJ) as [I1 I2].
+    rewrite rev_app_distr, rev_involutive, <- app_assoc in I1, I2.
+    split; [rewrite rev_app_distr, <- app_assoc; reflexivity|]. split; [exact I1|]. split; [rewrite I2, S; reflexivity|].
+    split; [rewrite !length_app, length_rev; cbn [length]; lia|]. split; [rewrite !ds_app, ds_rev; cbn [ds]; lia|].
+    intros k T1 T2 T3. destruct (W k T1 T2 T3) as [W1 W2]. apply (settled_tame (k + 2)); [lia|exact W2|exact W1]. }
+  destruct (Nat.leb_spec d 1) as [Hd1|Hd2].
+  - apply (GO (d :: K)); [split; assumption|reflexivity|reflexivity|cbn [ds]; lia|].
+    intros k [T1 _] B S. split; [split; [exact Hd1|destruct K; [exact I|exact (proj1 B)]]|]. repeat split; [lia|lia|exact S].
+  - pose proof (hf_spec d) as Hhf. destruct K as [|p K']; [exfalso; cbn [st fst] in Hd; lia|]. cbn [app].
+    destruct (Nat.leb_spec 1 p) as [Hp|Hp].
+    + apply (TURN K' [p - 1; d - 2]); cbn [rev app length ds].
+      * split; [apply AK_turn; assumption|]. rewrite st_turn by assumption. exact HD'.
+      * apply st_turn; assumption.
+      * lia.
+      * lia.
+      * intros k [T1 T2] _ (S1 & S2 & S3). split; [|exact S3]. repeat split; [intros; specialize (S2 ltac:(assumption) ltac:(cbn [length] in *; lia)); lia|intros X Y; specialize (T1 X Y); lia|exact T2].
+    + assert (p = 0) by lia. subst p. destruct K' as [|pp K'']; [exfalso; cbn [st step fst snd] in Hd; lia|]. cbn [app].
+      destruct (Nat.leb_spec d 3) as [Hd3|Hd4].
+      * apply (GO ((d - 2) :: 1 :: S pp :: K'')); [apply AK_carry; assumption|apply st_carry; assumption|reflexivity|cbn [ds]; lia|].
+        intros k [T1 _] [_ B] (_ & _ & _ & _ & S). split; [split; lia|]. split; [lia|]. split; [lia|]. split; [lia|]. split; [lia|].
+        split; [lia|]. split; [|exact S]. intros X Y. specialize (T1 X ltac:(lia)). lia.
+      * apply (TURN K'' [S pp; 0; d - 4]); cbn [rev app length ds].
+        -- split; [apply AK_ct; assumption|]. rewrite st_ct by assumption. exact HD'.
+        -- apply st_ct; assumption.
+        -- lia.
+        -- lia.
+        -- intros k [T1 T2] _ (_ & _ & _ & _ & S). split; [|exact S]. split; [|split; [lia|split; [|exact T2]]]; intros X Y.
+           ++ specialize (T1 X ltac:(cbn [length] in Y; lia)). lia.
+           ++ specialize (T1 X Y). lia.
 Qed.
+(* m + 1 passes bring D into form: its digits are tame up to k, and e passes that read do the rest. *)
+Definition within (m : nat) (D : list nat) : Prop := exists k e, tame k D /\ length D <= k + 2 * e /\ 1 <= e /\ ds D + 4 * e <= 3 * (m + 1).
+Lemma within_len m D : ds D + 2 * length D + 4 <= 3 * (m + 1) -> within m D.
+Proof. intro H. pose proof (Nat.div2_odd (length D)) as E. exists 0, (S (Nat.div2 (length D))). destruct (Nat.odd (length D)); cbn [Nat.b2n] in E; repeat split; first [apply tame0|lia]. Qed.
+Lemma within_tame m D : (forall k, tame k D) -> ds D + 4 <= 3 * (m + 1) -> within m D.
+Proof. intros T H. exists (length D), 1. repeat split; first [apply T|lia]. Qed.

@@ -1,73 +1,36 @@
-From L3 Require Import b2_to_s3_walk d0_to_e18_cycle d18_to_d26_hand d25_to_s5_absorb e0_to_e0_fastphi e111_conv_to_int e112_to_e216_room
- e122_to_i44_rear e131_to_f79_base e134_to_i06_rear e15_to_e17_bval e17_to_e54_endl e20_to_xh4_ser e210_to_e690_price e221_to_e308_gate
- e331_to_e709_stage e33_to_e108_tow e37_to_e127_toti e445_to_i49_final e450_to_xw2_fold e478_to_e478_gen e708_to_v21_tight e741_to_v07_marg
- f01_to_f03_head f10_to_f10_stage.
-From BusyCoq Require BB62 Helper.
+From L3 Require Import f01_to_xw2_walk b2_to_s3_walk d0_to_e18_cycle e112_to_e216_room e122_to_i44_rear e17_to_e54_endl e221_to_e308_gate
+ e331_to_e709_stage e450_to_xw2_fold e708_to_v21_tight e126_to_e402_gate h95_to_xx3_read xv3_to_ya5_walk.
 From BusyCoq Require Import Individual62 ES_v3.
-Import lin3b2_rle lin3e17_val.
+Import lin3b2_rle.
 From Coq Require Import List Arith Lia NArith ZArith Bool.
-From L3 Require lin3e108_l1s lin3e35_kap lin3e707_cost lin3e105_skel lin3e93_sweep.
-Import lin3e108_l1s lin3e35_kap lin3e707_train lin3e709_render lin3e709_stage lin3e709_walk lin3e707_token lin3e707_cost lin3e108_l1 lin3e20_zone
- lin3v21_tight lin3e111_marg lin3e714_reserve lin3f10_guard lin3f13_dead lin3i03_meter lin3e105_skel lin3e37_lean lin3e51_wakef lin3e216_room lin3e223_place
- lin3e734_hold lin3e93_sweep lin3xt6_core.
-Import ListNotations.
+From L3 Require lin3e35_kap lin3e105_skel lin3e93_sweep.
+Import lin3e35_kap lin3e20_zone lin3i03_meter lin3e105_skel lin3e223_place lin3e93_sweep lin3xt6_core lin3xs8_wcore.
+Import lin3e126_read.
 Local Open Scope nat_scope.
 Unset Lia Cache.
 Unset Nia Cache.
-(* The train may be full (lean head) or shortened by any fall.
-   In normalized size its cost is independent of the entering side. *)
-Lemma close_train r k x b q s gl w p :
- x<=1 -> rOK r -> rOK (r+1) -> (r<=536870911)%Z -> 3<=k ->
- P0K k<p<=PK k -> 4*PK k+42<=q+p -> q+PK k+5<=lin3e707_train.ceiling k ->
- (p4 (P0K k)<=Z.of_N gl<=64*p4 (PK k))%Z -> rN gl=2 ->
- (p4 (P0K k)<=Z.of_N w<=64*p4 (upperP k))%Z -> phaseQ r (p4 (PK k)) x b q 2 s ->
- exists a d,vend s true gl=Some a /\ vobj a (lin3e51_sweepv.OA (dtsN p) w)=Some d /\
-  margin (r+1) (p4 (upperP k)) KV x (q+p+6-x) (rN w) d.
-Proof.
- intros X R0 R1 Rc K P Q C G G2 W H.
- destruct (large_scale k K) as (Big & B1 & B2).
- assert (PKe:PK k=2*P0K k+2) by reflexivity.
- assert (UPe:upperP k=4*PK k+8) by (unfold upperP,Pnx;lia).
- pose proof (compare_p4 (PK k) (upperP k) ltac:(lia)) as Up.
- destruct (phase_bounds x b q X) as (Start & End).
- assert (Sc:forall y,y<=q+PK k+4 -> (BQ y<=p4 (P0K k))%Z).
- { intros y Hy. apply small_cost;[lia|]. unfold lin3e707_train.ceiling in C. lia. }
- pose proof (Sc (startQ x b q) ltac:(lia)).
- destruct (close_gap r (p4 (PK k)) x b q s gl X R0 ltac:(lia) ltac:(lia) ltac:(lia) H) as (a & E & M).
- rewrite G2 in M. exists a.
- pose proof (Sc (endQ x b q+(p-1)) ltac:(lia)) as Sv.
- pose proof (Sc (endQ x b q+p) ltac:(lia)) as Se.
- destruct b.
- - replace (q+p+6-x) with (endQ x true q+p+2) by (unfold endQ;lia).
-   destruct (short_v r k x p (endQ x true q) w (p4 (upperP k)) a R0 R1 K ltac:(lia) P ltac:(lia)
-     ltac:(lia) (lin3xs6_rel.liftR_ok r (upperP k) (endQ x true q+(p-1)) ltac:(lia)) ltac:(lia) M) as (d & V & D).
-   exists d. auto.
- - replace (q+p+6-x) with (endQ x false q+p+3) by (unfold endQ;lia).
-   destruct (short_e r k x p (endQ x false q) w (p4 (upperP k)) a R0 R1 K ltac:(lia) ltac:(lia)
-     ltac:(lia) (lin3xs6_rel.liftR_ok r (upperP k) (endQ x false q+p) ltac:(lia)) ltac:(lia) M) as (d & V & D).
-   exists d. auto.
-Qed.
-(* The two trains have a fixed total length. The extra markers on the
-   first train are precisely the missing markers on the second. *)
-Theorem two_trains r k x f w0 t u n gl extra p path w d0 :
- x<=1 -> (x=0 -> f=false) -> rOK r -> (rOK (r+1) /\ (r<=536870911)%Z) -> 3<=k ->
- headed k gl n t u extra path -> extra+p=PK k -> P0K k<p ->
+(* The first word of the trail ends at the gap gl and has lost extra markers.
+   The train behind it has the p that are left. *)
+Theorem two_trains r k x f w0 t u n gl extra p path closed w d0 :
+ x<=1 -> (1<=r<=536870911)%Z -> 3<=k ->
+ firstWord k gl n t u extra path closed -> extra+p=PK k -> P0K k<p ->
  4<=u<=P0K k -> n<=P0K k -> t<=8 -> 64<=w0<=3*PK k+20 ->
  (p4 (P0K k)<=Z.of_N gl<=64*p4 (PK k))%Z -> rN gl=2 ->
  (p4 (P0K k)<=Z.of_N w<=64*p4 (upperP k))%Z ->
- phaseX r k x f w0 d0 ->
- exists q obj len e,StepM d0 obj len e /\ q+t+x=w0+u*(PK k+3)+n+PK k+4 /\
-  margin (r+1) (p4 (upperP k)) KV x q (rN w) e /\
-  (forall R (y:side),den R 0inf=lin3e212_merge.trainS p w y -> den (path R) 0inf=obj y).
+ frontAt x r (p4 (PK k)) (facing f) w0 2 d0 ->
+ exists b obj len e,StepM d0 obj len e /\
+  frontAt x (r+1) (p4 (upperP k)) (past b) (w0+u*(PK k+3)+n-t+PK k+2) (rN w) e /\
+  (forall R,den (path (runsA p (Some w) R)) 0inf=obj (den R 0inf)).
 Proof.
- intros X01 Xf R0 R1 K H Sum P (U4 & Ub) Tb T8 (W0l & W0h) Lr Gl2 Wb D0.
- destruct (lin3h96_series.scales k u K (conj U4 Ub)) as ((Big & B1 & B2) & PKe & _ & Mu & Mu4 & Sq & Mv & Cl).
- destruct (head_walk r k gl n t u extra path x X01 R0 K H f w0 d0 Xf W0l ltac:(lia) D0) as (d1 & w1 & obj & len & Step & Ph & W0 & Eq).
- set (b:=lastSide f u) in *.
- destruct (close_train r k x b w1 d1 gl w p X01 R0 (proj1 R1) (proj2 R1) K
-   ltac:(lia) ltac:(lia) ltac:(lia) Lr Gl2 Wb Ph) as (d2 & d5 & E2 & E5 & Me).
- pose proof (StepM_trans _ _ _ _ _ _ _ Step (StepM_trans _ _ _ _ _ _ _ (fullM_motion _ [] _ _ E2) (fullM_motion _ _ _ _ E5))) as Run.
- eexists. do 2 eexists. exists d5. split;[exact Run|]. split;[|split;[exact Me|]].
- - clear -X01 W0 Sum;lia.
- - intros R y HR. cbv beta. rewrite Eq,HR,lin3v21_three.end_obj. reflexivity.
+ intros X R0 K First Sum P U N T W0 Gl Gl2 Wb D0.
+ destruct (lin3h96_series.scales k u K U) as ((Big & B1 & B2) & PKe & UPe & Mu & Mu4 & Sq & Mv & Cl).
+ pose proof (lin3e216_room.compare_p4 (PK k) (upperP k) ltac:(lia)) as Up.
+ destruct (trail_front r k x f w0 n t u extra path gl closed d0 X R0 K U N T W0 ltac:(lia) ltac:(lia) First D0) as (c & obj & len & d & Step & M & C & Eq).
+ set (fr:=if closed then _ else _) in M,C. rewrite Gl2 in C. change (4+2 mod 2) with 4 in C.
+ pose proof (lag_le fr x) as Lg.
+ destruct (lin3xx3_read.payment fr (PK k) (P0K k) x (w0+u*(PK k+3)+n+extra-t) c p w (r+1) d (lin3ya5_price.level_floor k K) ltac:(lia) Wb X ltac:(lia)
+   ltac:(apply (Nat.le_trans _ (lin3e707_train.ceiling k));[lia|apply Nat.pow_le_mono_l;lia]) C M) as (e & V & D).
+ exists (match fr with F1=>false | _=>true end). do 2 eexists. exists e. split;[exact (StepM_trans _ _ _ _ _ _ _ Step V)|]. split.
+ - replace (w0+u*(PK k+3)+n-t+PK k+2) with (w0+u*(PK k+3)+n+extra-t+p+2) by lia. destruct fr;exact D.
+ - intro R. rewrite (Eq _),denA_some,lin3e51_sweepv.train_A,N2Nat.id. reflexivity.
 Qed.

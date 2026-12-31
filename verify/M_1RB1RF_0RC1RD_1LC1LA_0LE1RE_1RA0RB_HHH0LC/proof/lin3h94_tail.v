@@ -1,24 +1,13 @@
-From L3 Require Import b2_to_s3_walk c6_to_z09_h2 e0_to_e0_fastphi e115_to_e211_gate e121_to_e202_path e134_to_i06_rear e137_to_e293_walk
- e206_to_e618_low e210_to_e690_price e21_to_e196_balance e221_to_e308_gate e227_to_e373_lift e326_to_e326_convert e37_to_e127_toti e478_to_f03_fits
- e494_to_h10_route e83_to_e105_model e89_to_e701_range.
-From BusyCoq Require TM.
+From L3 Require Import e37_to_e127_toti e134_to_i06_rear e137_to_e293_walk e227_to_e373_lift e21_to_e196_balance e83_to_e105_model.
 From BusyCoq Require Import Individual62 ES_v3.
-From L3 Require lin3r_rules lin3k_phi.
-Import lin3r_rules lin3b2_rle.
 From Coq Require Import List Arith Lia NArith ZArith Bool.
-From L3 Require lin3e221_loop lin3e705_trail lin3b1_jump lin3e108_l1s lin3e134_tok lin3e35_kap lin3e477_index lin3e478_seed.
-Import lin3e221_loop lin3e451_pairs lin3e478_moves lin3e108_l1s lin3e134_tok lin3e137_cnt lin3e368_origin lin3e36_res lin3e36_resK lin3e115_entry lin3e83_law
- lin3e35_kap lin3e477_index lin3e478_seed lin3e478_ratio lin3f01_tight.
-Import ListNotations.
+From L3 Require lin3e108_l1s lin3e478_seed lin3e477_index.
+From L3 Require Export lin3e705_end.
+Import lin3e37_lean lin3e451_pairs lin3e108_l1s lin3e137_cnt lin3e368_origin lin3e83_law lin3e478_seed lin3e478_ratio.
 Local Open Scope Z_scope.
 Local Open Scope nat_scope.
 Unset Lia Cache.
 Unset Nia Cache.
-Definition leftCountO (o:bool) m := if Nat.even (cntA m o) then 2 else 1.
-Definition tailOffsetO o m : Z := ((if Nat.even m then 19 else 17)+4*Z.of_nat (leftCountO o m))%Z.
-Definition tailSeedO o m := if Nat.even m then 2*leftCountO o m else 2*leftCountO o m-1.
-Definition turnsLeftO o m h := (cntA m o-2*h-leftCountO o m)/2.
-Definition trailIndexO ka o h := pairBase ka o h+2.
 Lemma seed_casesO o m :
  let k:=m+3 in
  1<=tailSeedO o m<8 /\ bracket (cqK k) (start_at k (tailOffsetO o m)) (tailSeedO o m).
@@ -32,17 +21,8 @@ Lemma align_lastO o m i u :
  let k:=m+3 in cntA m o+origin o=i+2+2*u+leftCountO o m ->
  (start_at k (tailOffsetO o m)+8*Z.of_nat u=pK k+6-4*Z.of_nat i)%Z.
 Proof.
- intros k E. pose proof (last_margin m o) as H. fold k in H.
- unfold expZ,last_index in H. cbn [Nat.add] in H.
- unfold start_at,tailOffsetO. destruct o;cbn [origin] in E;lia.
-Qed.
-Lemma fits_endO o m a u :
- let k:=m+3 in 4<=a -> cntA m o+origin o=i0K k+a+2*u+leftCountO o m ->
- fitsK k (a+2*u-1).
-Proof.
- intros k A E. pose proof (last_margin m o) as H. fold k in H.
- unfold expZ,last_index,pK in H. unfold fitsK,PbK.
- destruct o;cbn [origin] in E;destruct (Nat.even m);lia.
+ intros k E. pose proof (list_length o m) as H. cbv zeta in H. replace (S m+2) with k in H by (unfold k;lia).
+ unfold start_at,tailOffsetO. destruct (Nat.even m);lia.
 Qed.
 Lemma turns_specO o m h : 2*h+4<=cntA m o ->
  let u:=turnsLeftO o m h in 1<=u /\ cntA m o=2*h+2*u+leftCountO o m.
@@ -64,18 +44,11 @@ Proof.
  intros E N. destruct (turns_specO o m h ltac:(lia)) as (_ & A).
  destruct (turns_specO o m k N) as (_ & B). lia.
 Qed.
-Lemma slot_indexO ka o h :
- i0K ka+4<=firstIndex o h ->
- 4<=trailIndexO ka o h /\ firstIndex o h=i0K ka+trailIndexO ka o h /\
- firstIndex o h-2=i0K ka+(trailIndexO ka o h-2) /\
- i0K ka+(trailIndexO ka o h-2)+2=firstIndex o h.
-Proof. unfold trailIndexO,pairBase. lia. Qed.
-Definition tailAtO o n l h a t (g:N) (R:list run) dst :=
- let m:=S n in let k:=level n in let r:=leftCountO o m in
- let u:=turnsLeftO o m h in let i:=i0K k+(a-2) in
- let ms:=plan k (tailOffsetO o m) (u-1) in
- TrL k (a+2*u) (tailSeedO o m+1) (trlG k g ms) (trlO k i t g [] ms) R
-  (residual k (a+2*u) r l) dst.
-Definition headFitsO o n h t :=
- let m:=S n in let k:=level n in
- firstRoom k (tailOffsetO o m) (tailSeedO o m) (turnsLeftO o m h-1) t.
+Definition trailEnd o m := cntA m o+origin o-leftCountO o m.
+(* A pass through the trail ends at the same place from every pair. What it leaves there are the words os. *)
+Definition tailAt o m l os R dst :=
+ TrL (S m+2) (trailEnd o m) (tailSeedO o m+1) (L6K (S m+2)) os R (leftFrom (S m+2) (trailEnd o m) l) dst.
+Definition exactRoom k i t (g:N) :=
+ (4*((tokJ k (i+2) (t+2)-14)/3)+12<=Z.of_N g)%Z.
+(* what is left of the gap after one object has gone into it *)
+Definition leanGap k i t (g:N) : N := Z.to_N (Z.of_N g-4*((tokJ k (i+2) (t+2)-14)/3)-12).

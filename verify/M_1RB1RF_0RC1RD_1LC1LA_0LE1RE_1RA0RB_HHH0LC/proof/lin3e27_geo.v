@@ -1,5 +1,4 @@
 From Coq Require Import List ZArith Lia.
-Import ListNotations.
 Local Open Scope Z_scope.
 Definition vL (lam kap r : Z) : Z := (lam - 1) * r + kap.
 Definition muL (lam : Z) : Z := 4 * lam - 3.

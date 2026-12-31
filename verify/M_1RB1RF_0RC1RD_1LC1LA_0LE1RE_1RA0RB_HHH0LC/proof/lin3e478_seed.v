@@ -1,7 +1,7 @@
-From L3 Require Import e134_to_i06_rear e478_to_e478_gen e83_to_e105_model.
+From L3 Require lin3e134_pat lin3e134_tok.
+From L3 Require Import e134_to_i06_rear e83_to_e105_model.
 From Coq Require Import Arith ZArith NArith Lia List Bool.
-Import lin3e83_law lin3e134_fast lin3e478_ratio lin3e478_gen.
-Import ListNotations.
+Import lin3e134_tok lin3e134_pat lin3e83_law lin3e478_ratio.
 Local Open Scope Z_scope.
 Unset Lia Cache.
 Unset Nia Cache.
@@ -19,19 +19,14 @@ Proof.
  unfold bracket. rewrite T. unfold price,cqK,start_at.
  destruct C as [[-> ->]|[[-> ->]|[[-> ->]|[-> ->]]]];lia.
 Qed.
-Definition initial ka y := fst (upF (cqK ka) (start_at ka y) 8 0 1).
-Theorem all_schedules ka y a k :
- (1<=a<8)%nat -> bracket (cqK ka) (start_at ka y) a ->
- let x:=start_at ka y in let m:=final_count (cqK ka) x a k in
- (1<=m)%nat /\ bracket (cqK ka) (x+8*Z.of_nat k) m /\ initial ka y=a.
+(* A crossing is allowed exactly while the price is below the limit. *)
+Lemma token_price ka i x a : (3<=ka)%nat -> x+8=pK ka+6-4*Z.of_nat i ->
+  0<=expZ (i+2) (a+2) ->
+  (5*Yq ka (i+2) (a+2) < 2^pK ka <-> price (cqK ka) a < limit x a).
 Proof.
- intros A B x. induction k as [|k IH].
- - cbv zeta. replace (x+8*Z.of_nat 0) with x by lia.
-   split; [exact (proj1 A)|]. split; [exact B|].
-   unfold initial. pose proof (choose _ _ _ B 8 0 ltac:(lia)) as T.
-   change (1021^Z.of_nat 0) with 1 in T. rewrite T. reflexivity.
- - destruct IH as (P & J & I). cbv zeta.
-   split; [pose proof (count_step (cqK ka) x a k); lia|]. split; [|exact I].
-   replace (x+8*Z.of_nat (S k)) with (x+8*Z.of_nat k+8) by lia.
-   exact (next_bracket _ _ _ J).
+  intros K X E.
+  pose proof (scaled_lt ka K (i+2) (a+2) 5 0 E ltac:(lia) ltac:(lia)) as T.
+  unfold xiZ in T. rewrite !Z.add_0_r in T.
+  replace (a+2-2)%nat with a in T by lia.
+  replace (pK ka+6-4*Z.of_nat (i+2)) with x in T by lia. exact T.
 Qed.
