@@ -1,4 +1,4 @@
-# Builds the proof and prints the statement and its assumptions.   make -j8
+# Builds the proof and the statement file, and prints what the theorem assumes.   make -j8
 # Needs Coq 8.20.1. Any file that fails stops the build with an error and a nonzero exit code.
 # Some files may need more than the usual 8 MB of stack: raise the limit for the build, or say that it was not possible.
 STACK = ulimit -s 65520 2>/dev/null || echo 'WARNING: the stack limit could not be raised to 64 MB (now:' `ulimit -s` 'kB). If a file ends with "Stack overflow" or a segmentation fault, this is the reason, not the proof.';

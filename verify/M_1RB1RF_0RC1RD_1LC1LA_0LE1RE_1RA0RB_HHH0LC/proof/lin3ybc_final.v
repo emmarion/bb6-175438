@@ -1,45 +1,34 @@
-(* The recurrence is one step from each level to the next, from level four
+(* The recurrence is one step from the end of each level to the end of the next, from level three
    on. Its condition describes the machine and no history. *)
-From L3 Require Import e573_to_e601_four e623_to_w03_size xz1_to_ze1_level zl3_start_to_rear.
-From L3 Require lin3e221_loop lin3z08_st.
+From L3 Require contact_height contact_over level_child_end level_number level_three root_return start_run.
+From L3 Require Import stack_tower stop_opening.
 From BusyCoq Require Import Individual62 ES_v3.
-From Coq Require Import Arith Lia.
-From L3 Require lin3r_rules.
-Import lin3r_rules.
+From Coq Require Import Bool Arith Lia.
+From L3 Require machine_rules.
+Import machine_rules.
 Local Open Scope nat_scope.
-(* at_level d c: in the machine c the contact row of level d+4 has just had
-   its tenth visit. The level has d rows between its root and the contact
-   row. The root and those rows have had the visits that this takes, and
-   the size of the suffix behind the contact row lies in bounds fixed by d.
-   The flag is true on a line (d mod 4 = 1), whose root starts one block
-   later. *)
-Definition at_level d c := lin3e623_top.tenth (d mod 4 =? 1) d (lin3f49_tail.tailWidth d) c.
-Theorem next d c : at_level d c -> exists c',c -[tm]->+ c' /\ at_level (S d) c'.
+Notation at_level := contact_over.at_level.
+(* From the end of level n+3 to the end of level n+4. Behind a child the next level is a line, and its register from the
+   left end is the parent (child_end). Every other level starts in one way (next_level). Then the root makes its
+   last turn and the register reads the level (over_contact). *)
+Theorem next n c : at_level n c -> exists c',c -[tm]->+ c' /\ at_level (S n) c'.
 Proof.
- unfold at_level. intro At. pose proof (Nat.div_mod_eq d 4) as Eq. pose proof (Nat.mod_upper_bound d 4 ltac:(lia)) as Lt.
- set (r:=d mod 4) in *.
- assert (Then:S d mod 4=(r+1) mod 4).
- { replace (S d) with (r+1+d/4*4) by lia. apply Nat.Div0.mod_add. }
- assert (Kind:lin3e221_loop.level d mod 4=r).
- { replace (lin3e221_loop.level d) with (d+1*4) by (unfold lin3e221_loop.level;lia). apply Nat.Div0.mod_add. }
- rewrite Then. clearbody r. destruct r as [|[|[|[|r]]]];[| | | |lia].
- - exact (lin3ya4_cover14.step_child d c Kind At).
- - exact (lin3ze1_cover.level_step true d c Kind At).
- - exact (lin3ze1_cover.level_step false d c (or_introl Kind) At).
- - exact (lin3ze1_cover.level_step false d c (or_intror Kind) At).
+ intro At. unfold at_level in At. pose proof (Nat.div_mod_eq n 4) as Eq. pose proof (Nat.mod_upper_bound n 4 ltac:(lia)) as Lt.
+ assert (Kind:stop_opening.kindOf (negb (S n mod 4 =? 1)) (n mod 4 =? 1) (level_number.level n)).
+ { assert (Up:level_number.level n mod 4=n mod 4) by (replace (level_number.level n) with (n+1*4) by (unfold level_number.level;lia);apply Nat.Div0.mod_add).
+   assert (Then:S n mod 4=(n mod 4+1) mod 4) by (replace (S n) with (n mod 4+1+n/4*4) by lia;apply Nat.Div0.mod_add).
+   unfold stop_opening.kindOf. rewrite Then,Up. destruct (n mod 4) as [|[|[|[|r]]]];cbn;lia. }
+ assert (Last:exists dst,c -[tm]->+ dst /\ stack_tower.atLast (n mod 4 =? 1) n (contact_height.tailWidth n) dst).
+ { destruct (Nat.eqb_spec (n mod 4) 1) as [One|_];[|exact (contact_over.next_level n c At)].
+   refine (level_child_end.child_end n c _ At). rewrite Eq,One. replace (4*(n/4)+1) with (1+2*(2*(n/4))) by lia. exact (Nat.even_add_mul_2 1 _). }
+ destruct Last as (mid & Go & Last). destruct (root_return.over_contact _ _ n mid Kind Last) as (dst & Run & End).
+ exists dst. exact (conj (progress_trans _ _ _ _ Go Run) End).
 Qed.
 Theorem never_halts : ~halts tm c0.
 Proof.
- destruct lin3zl3_root.level4_ten as (c & R & At).
- rewrite (halts_evstep_iff _ _ _ (evstep_trans _ _ _ _ lin3z08_st.blank_start3 (progress_evstep _ _ _ R))).
+ destruct level_three.level3_end as (c & R & At).
+ rewrite (halts_evstep_iff _ _ _ (evstep_trans _ _ _ _ start_run.blank_start3 (progress_evstep _ _ _ R))).
  apply (progress_nonhalt tm (fun c=>exists d,at_level d c) c).
  - intros e [d D]. destruct (next d e D) as (e' & Run & E). exists e'. split;[exists (S d);exact E|exact Run].
  - exists 0. exact At.
-Qed.
-(* The same without "halts": for every n there is a configuration that the machine reaches after exactly n steps. *)
-Theorem runs_forever : forall n,exists d,multistep tm n c0 d.
-Proof.
- induction n as [|n (d & R)];[eexists;constructor|].
- destruct (no_halted_step tm d) as (e & T);[intro Hd;apply never_halts;exists n,d;split;assumption|].
- exists e. replace (S n) with (n+1) by (rewrite Nat.add_1_r;reflexivity). eapply multistep_trans;[exact R|econstructor;[exact T|constructor]].
 Qed.

@@ -14,15 +14,17 @@ It settles one machine. It does not settle BB(6).
 **Names.** The text above defines the machine and is its real name. `175438` is the number printed beside it in the community's
 [list of 608 holdouts](https://wiki.bbchallenge.org/wiki/Holdouts_lists) of 30 October 2026; newer lists carry no numbers. It is a BB(6) number:
 bbchallenge.org numbers five-state machines separately. Inside the proof and our notes the machine is called `L3`, which is why the
-Coq library has that name and most of its modules begin with `lin3`.
+Coq library has that name.
 
 ## The statement
 
-[`M_1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_HHH0LC.v`](../M_1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_HHH0LC.v), beside this folder, is the file to read. It spells out the machine as a table of twelve entries, the blank tape, one step,
-and what halting means (state F reads 0, the only missing entry). It states the result in BusyCoq’s usual form.
+[`M_1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_HHH0LC.v`](../M_1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_HHH0LC.v), beside this folder, is the file to read. It has the usual form of a BusyCoq proof:
 
-    Definition tm : TM := TM_from_str "1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_---0LC"%string.
-    Theorem nonhalt : ~ halts tm c0.
+    Definition tm := Eval compute in (TM_from_str "1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_---0LC").
+    Theorem nonhalt: ~halts tm c0.
+
+`TM_from_str` reads the machine from its text, `c0` is the start (state A on the blank tape), and `halts` means that the machine reaches
+a configuration without a next step. These are BusyCoq's definitions, in [`TM.v`](../TM.v), [`BB62.v`](../BB62.v) and [`Individual62.v`](../Individual62.v).
 
 ## Check it yourself
 
@@ -33,9 +35,7 @@ You need Coq 8.20.1 and GNU make.
     make -j8
 
 The Makefile checks the Coq version and stops with an error if any file fails. At the end it
-compiles the statement file. Coq prints the definitions and reports `Closed under the global context` twice.
-The first of these final reports covers `nonhalt`. The second also covers the machine table, blank tape,
-halting definitions and the theorem that the run reaches a configuration after any number of steps.
+compiles the statement file. Coq then reports `Closed under the global context`: the theorem `nonhalt` rests on no axiom.
 
 - **Stack:** the Makefile raises the stack limit to 64 MB. If your system does not allow that, it prints a warning. This version also built with the usual 8 MB
   on our machine; if a file stops with "Stack overflow" or a segmentation fault, the limit is the reason.
@@ -43,18 +43,20 @@ halting definitions and the theorem that the run reaches a configuration after a
 
 | Size and cost | |
 |---|---|
-| Files | 270 here, besides the statement file, and 17 of BusyCoq's |
-| Lines | 42,508 here, about 13,000 in BusyCoq's files |
-| Source text | about 2.5 MB |
-| Lemmas and theorems | 3,232 |
-| CPU time | 136 seconds |
-| Elapsed time | 44 seconds with 12 jobs |
-| Memory | about 0.5 GB for the largest process and 1.8 GB across the workers |
+| Files | 193 here, besides the statement file, and 17 of BusyCoq's |
+| Lines | 18,542 here, about 13,000 in BusyCoq's files |
+| Source text | about 1.4 MB |
+| Lemmas and theorems | 1,634 |
+| CPU time | 88 seconds |
+| Elapsed time | 38 seconds with 12 jobs |
+| Memory | about 0.5 GB for the largest process and 1.6 GB across the workers |
 
 The times and memory are for a clean build of the proof files on an Apple Mac Studio with Coq 8.20.1 on macOS.
-The statement file is checked separately and takes about 0.8 GB. The example above uses eight jobs.
+The example above uses eight jobs.
 
-**Version 1.4.0 proves the same theorem with a shorter argument.** The statement file is unchanged.
+**Version 1.5.0 proves the same theorem with a shorter argument.** The statement file is shorter too: besides a title and a credit line
+it now has only the machine, the theorem and the report of its assumptions, as other BusyCoq proofs do. Up to version 1.4.0 it also spelled out the machine as a table and
+the meaning of halting, and stated that the machine runs for any number of steps (BusyCoq's `nonhalt_iff` in `TM.v` says that this is the same).
 
 | Version | Files | Lines |
 |---|---|---|
@@ -63,15 +65,16 @@ The statement file is checked separately and takes about 0.8 GB. The example abo
 | 1.2.0 | 399 | 154,155 |
 | 1.3.0 | 351 | 91,770 |
 | 1.4.0 | 270 | 42,508 |
+| 1.5.0 | 193 | 18,542 |
 
 The first release took 37 minutes to build with 12 jobs.
 
 ## How the proof goes
 
 The machine builds a stack of number stores on its tape, turns round and starts a larger stack. Call one round of this a level.
-Coq evaluates the run from the blank tape to the start of level 3. General laws of the machine lead from there to a fixed moment
-in level 4, the tenth visit to one particular store of the stack.
-One theorem, [`lin3ybc_final.next`](proof/lin3ybc_final.v#L17), takes the machine from this moment in any level from 4 on to the same moment in the next level, in at least one step.
+Coq evaluates the run from the blank tape to the start of level 3. General laws of the machine lead from there to a fixed moment,
+the end of level 3: one large register, a word of digits that walks over the tape, has read everything on its right (in every fourth level the moment is a little earlier).
+One theorem, [`lin3ybc_final.next`](proof/lin3ybc_final.v#L14), takes the machine from this moment in any level from 3 on to the same moment in the next level, in at least one step.
 So the run passes through infinitely many such moments, and the machine can never halt.
 
 [PROOF.md](PROOF.md) explains the whole argument to a reader who knows Turing machines and nothing about this project.
@@ -79,7 +82,7 @@ So the run passes through infinitely many such moments, and the machine can neve
 
 ## What you have to trust
 
-- Coq 8.20.1's kernel, including its virtual machine: 20 files use it (`vm_compute` or `vm_cast_no_check`). `native_compute` is not used.
+- Coq 8.20.1's kernel, including its virtual machine: 14 files use it (`vm_compute` or `vm_cast_no_check`). `native_compute` is not used.
 - That the statement file says what it should. It is short so that you can judge this yourself.
 
 The proof uses no axiom. One of BusyCoq's files, `LibTactics.v`, declares one (`inj_pair2`), which is loaded but not used: `Print Assumptions` would name it.
@@ -88,25 +91,25 @@ The proof uses no axiom. One of BusyCoq's files, `LibTactics.v`, declares one (`
 
 - We do not claim independent external verification.
 - It has not been built with Rocq 9.3.1. Coq 8.20 has [known kernel bugs](https://github.com/rocq-prover/rocq/blob/master/dev/doc/critical-bugs.md).
-  The proof does not use universe polymorphism, SProp, rewrite rules or primitive projections; it does use nested and mutual fixpoints and,
-  through BusyCoq, functors. We hope to port it to Rocq 9.3.1.
+  The proof does not use universe polymorphism, SProp, rewrite rules or primitive projections; through
+  BusyCoq it does use functors. We hope to port it to Rocq 9.3.1.
   That is more than a rebuild: our notes from the start of the work say that BusyCoq did not build with Rocq 9.1.
 
-Coq's separate checker `coqchk` checked the whole proof of v1.4.0, including the standard
+Coq's separate checker `coqchk` checked the whole proof of v1.5.0, including the standard
 library it loads. It reported "Modules were successfully checked". After `make`, you can repeat the check in this folder.
 
     ulimit -s 65520
     coqchk -bytecode-compiler yes -o -Q .. BusyCoq -Q proof L3 \
       BusyCoq.M_1RB1RF_0RC1RD_1LC1LA_0LE1RE_1RA0RB_HHH0LC
 
-It took 43 seconds and about 0.7 GB. `-bytecode-compiler yes` lets `coqchk` use Coq's virtual machine, so that is still trusted.
+It took 33 seconds and up to 0.8 GB. `-bytecode-compiler yes` lets `coqchk` use Coq's virtual machine, so that is still trusted.
 The axioms that `-o` lists are those of every library loaded, used or not; `Print Assumptions` shows that the theorem uses none.
 
 ## How it was made
 
-Eric Marion directed the work. AI agents from Anthropic (Claude Opus 5.5, Fable 5.2 and Opus 5.6)
+[Eric Marion](https://github.com/emmarion) directed the work. AI agents from Anthropic (Claude Opus 5.5, Fable 5.2 and Opus 5.6)
 and OpenAI (Astra in Codex) wrote the first proof. Claude, Astra and Kimi K3.1 Pro (Moonshot AI) have since shortened it
-and reduced the time to check it. The file names reflect stages of development. See [CREDITS.md](CREDITS.md) and [PROVENANCE.md](PROVENANCE.md).
+and reduced the time to check it. See [CREDITS.md](CREDITS.md) and [PROVENANCE.md](PROVENANCE.md).
 
 ## Related work on this machine
 
@@ -133,8 +136,7 @@ New are this folder, the statement file beside it, `.github/README.md` and `CITA
 |---|---|
 | `proof/` | all files of the proof; the last one is `proof/lin3ybc_final.v` |
 
-**Merged files.** A file named `A_to_B.v` holds several former files, from A to B, each as a module of its old name.
-For example, [`lin3v11_rear.enter`](proof/v06_to_x47_face.v#L56) leads from the end of one level to the start of the next. To find a particular module, search for `Module NAME.` in `proof/`.
+**File names.** The files are named by topic. Some files hold several modules; to find a particular one, search for `Module NAME.` in `proof/`.
 
-All files in `proof/` have the one Coq library name `L3`; BusyCoq is loaded from the folder above. The layout follows BusyCoq: one file `verify/M_<machine>.v` per
-machine, with `HHH` for the halting entry `---`.
+All files in `proof/` have the one Coq library name `L3`; BusyCoq is loaded from the folder above. As in BusyCoq, the machine has its own file in
+`verify/`. Its name is `M_` and the machine, with `HHH` for the halting entry `---`.
