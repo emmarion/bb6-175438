@@ -21,5 +21,7 @@ and the tactics for running machines.
 | Astra 6.3 (OpenAI) | v1.3.0: one argument for different stacks and visits | 364 |
 | Claude Opus 5.6 (Anthropic) | v1.4.0: one step from each level to the next, more general laws, PROOF.md | 429 |
 | Claude Opus 5.6 (Anthropic) | v1.5.0: one law for each thing that a register, a row or the root does, and files named by topic | 358 |
+| Claude Opus 5.6 (Anthropic) | v1.6.0: fewer and more general laws, the blank tape as the start of level 2, the proof as one file | 329 |
+| Astra 6.3 (OpenAI) | v1.6.0: one induction for the trail and all rows, and one law for their prices | 272 |
 
 Commits differ greatly in size and do not measure contribution.
